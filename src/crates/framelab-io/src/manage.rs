@@ -79,7 +79,16 @@ fn reported_name(node: u32) -> Option<String> {
 }
 
 pub fn known() -> io::Result<Vec<Known>> {
-    let root = LOCAL_MACHINE.open(format!(r"{ENUM}\USB")).map_err(io::Error::other)?;
+    known_in(&format!(r"{ENUM}\USB"))
+}
+
+fn known_in(path: &str) -> io::Result<Vec<Known>> {
+    let root = match LOCAL_MACHINE.open(path) {
+        Ok(k) => k,
+        // Máy chưa từng cắm thiết bị USB nào, thường là máy ảo.
+        Err(e) if e.code().0 as u32 == 0x8007_0002 => return Ok(Vec::new()),
+        Err(e) => return Err(io::Error::other(e)),
+    };
     let mut out = Vec::new();
     for device in children(&root) {
         let Ok(key) = root.open(&device) else { continue };
@@ -348,6 +357,11 @@ mod tests {
             assert_eq!(forget(other), Err(Refusal::NotOurs));
         }
         assert_eq!(forget(&instance_of("chưa từng có", None)), Err(Refusal::NotOurs));
+    }
+
+    #[test]
+    fn a_machine_without_usb_has_no_ports() {
+        assert_eq!(known_in(&format!(r"{ENUM}\KHONG-CO")).unwrap(), []);
     }
 
     #[test]

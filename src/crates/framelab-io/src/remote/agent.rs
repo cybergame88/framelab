@@ -240,8 +240,10 @@ impl Agent {
     /// Đóng mọi phiên và báo cho các máy đang dùng biết.
     pub async fn stop(mut self) {
         self.inner.endpoint.close().await;
-        self.task.abort();
-        let _ = (&mut self.task).await;
+        if tokio::time::timeout(Duration::from_secs(5), &mut self.task).await.is_err() {
+            self.task.abort();
+            let _ = (&mut self.task).await;
+        }
         for d in self.inner.devices.values() {
             let (tx, rx) = oneshot::channel();
             let _ = d.commands.send(ToDevice::Stop(tx)).await;
@@ -386,7 +388,8 @@ async fn accept(inner: Arc<Inner>) {
             incoming = inner.endpoint.accept() => match incoming {
                 Some(i) if peers.len() >= MAX_CONNECTIONS => i.refuse(),
                 Some(i) => _ = peers.spawn(serve(inner.clone(), i)),
-                None => return,
+                // Đợi các phiên nhả hết, để bật lại ngay thì khoá và cổng UDP đã trống.
+                None => return peers.shutdown().await,
             },
             Some(_) = peers.join_next() => {}
         }

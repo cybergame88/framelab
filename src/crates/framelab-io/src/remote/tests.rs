@@ -234,7 +234,7 @@ async fn the_simulated_part_goes_along() {
 async fn one_controls_while_others_view() {
     let (da, d1, d2, d3) = (Dir::new(), Dir::new(), Dir::new(), Dir::new());
     let device = TcpListener::bind("127.0.0.1:0").await.unwrap();
-    let a = agent(&da, NO_RELAY, &device, 30).await;
+    let a = agent(&da, NO_RELAY, &device, 250).await;
     let [c1, c2, c3] = [&d1, &d2, &d3].map(|d| Arc::new(Client::open(&d.0).unwrap()));
     let m = pair(&c1, &a, Access::Control).await;
     pair(&c2, &a, Access::Control).await;

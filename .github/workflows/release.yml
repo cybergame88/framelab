@@ -14,8 +14,8 @@ jobs:
         shell: bash
         working-directory: src
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
       - name: Check the version and the signing key
@@ -27,7 +27,13 @@ jobs:
       - run: rustup toolchain install 1.99.1 --profile minimal --component clippy && rustup default 1.99.1
       - run: node app/ui/build.mjs
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
-      - run: cargo test --workspace --locked
+      - name: Test
+        run: |
+          if ! cargo test --workspace --locked --no-fail-fast 2>&1 | tee test.log; then
+            # Ghi ra phần chú thích để biết bài nào lỗi mà không cần mở nhật ký.
+            grep -A2 "panicked at" test.log | sed 's/^/::error::/'
+            exit 1
+          fi
       - name: Package and sign
         env:
           FRAMELAB_SIGNING_KEY: ${{ secrets.FRAMELAB_SIGNING_KEY }}

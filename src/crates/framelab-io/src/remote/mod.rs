@@ -358,12 +358,17 @@ async fn endpoint(key: &SecretKey, relay: &str, relay_only: bool, port: u16) -> 
         }
         b.bind_addr((Ipv4Addr::UNSPECIFIED, port)).map_err(io::Error::other)
     };
-    match build(port)?.bind().await {
-        Ok(e) => Ok(e),
+    // Các máy đã ghép nối nhớ cổng cũ, mà Windows có thể nhả nó chậm một chút sau lần chạy trước.
+    if port != 0 {
+        for _ in 0..20 {
+            if let Ok(e) = build(port)?.bind().await {
+                return Ok(e);
+            }
+            tokio::time::sleep(Duration::from_millis(100)).await;
+        }
         // Cổng cũ đang bị chương trình khác dùng.
-        Err(_) if port != 0 => build(0)?.bind().await.map_err(io::Error::other),
-        Err(e) => Err(io::Error::other(e)),
     }
+    build(0)?.bind().await.map_err(io::Error::other)
 }
 
 /// Phần giả lập (khung, bản tin, biến, luồng) của một thiết bị trong project, đã kiểm tra là chạy được.
