@@ -1,0 +1,8 @@
+[package]
+name = "em27-sim"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+serial2 = "0.2"

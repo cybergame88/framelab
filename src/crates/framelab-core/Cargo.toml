@@ -1,0 +1,11 @@
+[package]
+name = "framelab-core"
+description = "Mô hình thiết bị, tách khung, codec và máy trạng thái. Không gọi I/O."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+indexmap.workspace = true
+serde.workspace = true
+serde_json.workspace = true

@@ -1,0 +1,163 @@
+//! Những việc cần quyền quản trị: cài driver, đổi số và xoá cổng COM ảo.
+//!
+//! Ứng dụng chạy lại chính nó với quyền đó (Windows hỏi người dùng), chỉ để làm một việc rồi thoát.
+//! Kết quả trả về qua exit code. Bản có quyền tự kiểm tra lại mọi thứ được yêu cầu.
+
+use framelab_core::{tr, ts};
+use framelab_io::manage::{self, Refusal};
+use sha2::{Digest, Sha256};
+use std::ffi::OsString;
+use std::fs::File;
+use std::io::Read;
+use std::os::windows::fs::OpenOptionsExt;
+use std::path::PathBuf;
+use std::process::Command;
+use windows_sys::Win32::Foundation::{CloseHandle, ERROR_CANCELLED, GetLastError};
+use windows_sys::Win32::Storage::FileSystem::FILE_SHARE_READ;
+use windows_sys::Win32::System::Com::{COINIT_APARTMENTTHREADED, COINIT_DISABLE_OLE1DDE, CoInitializeEx, CoUninitialize};
+use windows_sys::Win32::System::Threading::{GetExitCodeProcess, INFINITE, WaitForSingleObject};
+use windows_sys::Win32::UI::Shell::{SEE_MASK_NOASYNC, SEE_MASK_NOCLOSEPROCESS, SHELLEXECUTEINFOW, ShellExecuteExW};
+
+pub const FLAG: &str = "--admin";
+const INSTALLER: &str = "USBip-0.9.8.1-x64.exe";
+const INSTALLER_SHA256: &str = "38cad6d4432b52d5bb9409d9ad03b72fdffc4ada4cd3a48fbeca1a2752a8518a";
+
+const NO_INSTALLER: i32 = 30;
+const BAD_INSTALLER: i32 = 31;
+/// Exit code mà bộ cài được yêu cầu dùng khi cần khởi động lại Windows.
+const RESTART: i32 = 3010;
+/// Exit code của bộ cài được cộng thêm số này, để không lẫn với mã ở trên.
+const SETUP: i32 = 100;
+
+fn installer() -> Option<PathBuf> {
+    Some(std::env::current_exe().ok()?.with_file_name("driver").join(INSTALLER)).filter(|p| p.is_file())
+}
+
+/// Bộ cài driver có nằm trong gói không.
+pub fn can_install() -> bool {
+    installer().is_some()
+}
+
+/// Phần chạy với quyền quản trị.
+pub fn run(args: impl Iterator<Item = String>) -> i32 {
+    let args: Vec<String> = args.collect();
+    match args.first().map(String::as_str) {
+        Some("install") => install(),
+        Some("ports") => ports(&args[1..]).err().map_or(0, |r| r as i32),
+        _ => Refusal::Failed as i32,
+    }
+}
+
+fn install() -> i32 {
+    let Some(path) = installer() else { return NO_INSTALLER };
+    // Giữ file mở và cấm ghi tới khi cài xong, để không ai thay được nó sau khi đã kiểm tra.
+    let Ok(mut file) = File::options().read(true).share_mode(FILE_SHARE_READ).open(&path) else { return NO_INSTALLER };
+    let mut bytes = Vec::new();
+    if file.read_to_end(&mut bytes).is_err() || hex(&Sha256::digest(&bytes)) != INSTALLER_SHA256 {
+        return BAD_INSTALLER;
+    }
+    let args = ["/SILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/SP-", "/RESTARTEXITCODE=3010"];
+    match Command::new(&path).args(args).status().ok().and_then(|s| s.code()) {
+        Some(0) => 0,
+        Some(RESTART) => RESTART,
+        Some(c) => SETUP + c,
+        None => Refusal::Failed as i32,
+    }
+}
+
+fn hex(bytes: &[u8]) -> String {
+    bytes.iter().map(|b| format!("{b:02x}")).collect()
+}
+
+/// `TÊN=SỐ` để đổi số, `TÊN` để xoá. Xoá trước, để số vừa trống dùng lại được ngay.
+fn ports(args: &[String]) -> Result<(), Refusal> {
+    let (changes, gone): (Vec<_>, Vec<_>) = args.iter().partition(|a| a.contains('='));
+    for g in gone {
+        manage::forget(g)?;
+    }
+    for c in changes {
+        let (instance, to) = c.split_once('=').ok_or(Refusal::Failed)?;
+        manage::renumber(instance, to.parse().map_err(|_| Refusal::BadNumber)?)?;
+    }
+    Ok(())
+}
+
+/// Chạy lại ứng dụng với quyền quản trị và chờ nó xong. Err(None) là người dùng không đồng ý.
+fn elevate(window: isize, args: &[String]) -> Result<i32, Option<String>> {
+    let wide = |s: OsString| {
+        use std::os::windows::ffi::OsStrExt;
+        s.encode_wide().chain([0]).collect::<Vec<u16>>()
+    };
+    let exe = wide(std::env::current_exe().map_err(|e| Some(e.to_string()))?.into());
+    let line = [FLAG.to_string()].iter().chain(args).map(|a| format!("\"{a}\"")).collect::<Vec<_>>().join(" ");
+    let (verb, line) = (wide("runas".into()), wide(line.into()));
+    // SAFETY: mọi chuỗi kết thúc bằng 0 và sống tới khi hàm trả về; tiến trình được đóng sau khi chờ xong.
+    unsafe {
+        let com = CoInitializeEx(std::ptr::null(), (COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE) as u32);
+        let mut info: SHELLEXECUTEINFOW = std::mem::zeroed();
+        info.cbSize = size_of::<SHELLEXECUTEINFOW>() as u32;
+        info.fMask = SEE_MASK_NOCLOSEPROCESS | SEE_MASK_NOASYNC;
+        info.hwnd = window as _;
+        info.lpVerb = verb.as_ptr();
+        info.lpFile = exe.as_ptr();
+        info.lpParameters = line.as_ptr();
+        let started = ShellExecuteExW(&mut info) != 0;
+        let error = GetLastError();
+        if com >= 0 {
+            CoUninitialize();
+        }
+        if !started {
+            return Err((error != ERROR_CANCELLED).then(|| std::io::Error::from_raw_os_error(error as i32).to_string()));
+        }
+        let mut code = 0;
+        WaitForSingleObject(info.hProcess, INFINITE);
+        GetExitCodeProcess(info.hProcess, &mut code);
+        CloseHandle(info.hProcess);
+        Ok(code as i32)
+    }
+}
+
+async fn ask(window: isize, args: Vec<String>) -> Result<i32, String> {
+    let done = tokio::task::spawn_blocking(move || elevate(window, &args)).await.map_err(|e| e.to_string())?;
+    done.map_err(|e| e.unwrap_or_else(|| ts!("Bạn chưa đồng ý ở hộp thoại của Windows, nên chưa có gì thay đổi", "You did not agree in the Windows dialog, so nothing was changed", "您未在 Windows 对话框中同意，因此未作任何更改").into()))
+}
+
+/// Trả về true khi cần khởi động lại Windows.
+pub async fn install_driver(window: isize) -> Result<bool, String> {
+    match ask(window, vec!["install".into()]).await? {
+        0 => Ok(false),
+        RESTART => Ok(true),
+        NO_INSTALLER => Err(tr!("Không thấy driver\\{INSTALLER} cạnh ứng dụng. Giải nén lại cả gói FrameLab", "driver\\{INSTALLER} is not next to the application. Extract the whole FrameLab package again", "应用程序旁没有 driver\\{INSTALLER}。请重新解压整个 FrameLab 包")),
+        BAD_INSTALLER => Err(tr!("driver\\{INSTALLER} không đúng bản gốc nên không được chạy. Giải nén lại gói FrameLab", "driver\\{INSTALLER} is not the original file, so it was not run. Extract the FrameLab package again", "driver\\{INSTALLER} 不是原始文件，因此未运行。请重新解压 FrameLab 包")),
+        c => Err(tr!("Bộ cài driver dừng với mã {}", "The driver installer stopped with code {}", "驱动安装程序以代码 {} 停止", c - SETUP)),
+    }
+}
+
+pub async fn change_ports(window: isize, renumber: Vec<(String, u16)>, forget: Vec<String>) -> Result<(), String> {
+    let mut args = vec!["ports".to_string()];
+    args.extend(forget);
+    args.extend(renumber.into_iter().map(|(i, n)| format!("{i}={n}")));
+    if args.iter().any(|a| a.contains(['"', ' '])) {
+        return Err(Refusal::NotOurs.to_string());
+    }
+    match ask(window, args).await? {
+        0 => Ok(()),
+        c => Err(Refusal::from_code(c).unwrap_or(Refusal::Failed).to_string()),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn refuses_foreign_ports_and_unknown_jobs() {
+        let run = |a: &[&str]| run(a.iter().map(|s| s.to_string()));
+        assert_ne!(run(&[]), 0);
+        assert_ne!(run(&["format"]), 0);
+        assert_eq!(run(&["ports", r"USB\VID_1EAB&PID_1D06\EP050132"]), Refusal::NotOurs as i32);
+        assert_eq!(run(&["ports", r"USB\VID_1EAB&PID_1D06\EP050132=9"]), Refusal::NotOurs as i32);
+        assert_eq!(run(&["ports", "x=70000"]), Refusal::BadNumber as i32);
+        assert_eq!(run(&["install"]), NO_INSTALLER);
+    }
+}

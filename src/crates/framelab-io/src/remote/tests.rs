@@ -1,0 +1,409 @@
+//! Agent và client thật nối với nhau trong một tiến trình; thiết bị là một máy chủ TCP.
+
+use super::agent::{Agent, Config, Pending, Shared as SharedDevice};
+use super::client::{self, Client, Machine, RemoteStatus, Shared};
+use super::*;
+use crate::link::{Conn, Hub, LinkEvent, Out};
+use crate::{LogSink, start_bridge};
+use framelab_core::config::{Bridge, Remote, Transport};
+use std::sync::Arc;
+use std::sync::atomic::{AtomicU32, Ordering};
+use tokio::io::{AsyncReadExt, AsyncWriteExt};
+use tokio::net::{TcpListener, TcpStream};
+use tokio::sync::mpsc;
+use tokio::task::JoinHandle;
+use tokio::time::{sleep, timeout};
+
+struct Dir(PathBuf);
+
+impl Dir {
+    fn new() -> Self {
+        static N: AtomicU32 = AtomicU32::new(0);
+        let n = N.fetch_add(1, Ordering::Relaxed);
+        Self(std::env::temp_dir().join(format!("framelab-remote-{}-{n}", std::process::id())))
+    }
+}
+
+impl Drop for Dir {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
+fn sink() -> LogSink {
+    let (s, mut rx) = LogSink::new(256);
+    std::thread::spawn(move || while let Some((_, e)) = rx.blocking_recv() { println!("{e}") });
+    s
+}
+
+async fn within<T>(f: impl Future<Output = T>) -> T {
+    timeout(Duration::from_secs(30), f).await.expect("quá thời gian chờ")
+}
+
+async fn until(what: &str, mut ok: impl FnMut() -> bool) {
+    for _ in 0..2000 {
+        if ok() {
+            return;
+        }
+        sleep(Duration::from_millis(10)).await;
+    }
+    panic!("không thấy: {what}");
+}
+
+async fn agent(dir: &Dir, relay: &str, device: &TcpListener, gap_ms: u64) -> Agent {
+    let transport = Transport::TcpClient { connect: device.local_addr().unwrap().to_string(), reconnect_ms: 50 };
+    let devices = vec![SharedDevice { name: "em27".into(), transport, gap_ms, definition: None }];
+    Agent::start(&dir.0, Config { name: "Bàn thử".into(), relay: relay.into(), devices }, sink()).await.unwrap()
+}
+
+fn rights(a: Access) -> Rights {
+    [("em27".to_string(), a)].into()
+}
+
+async fn pending(a: &Agent) -> Pending {
+    until("yêu cầu ghép nối", || !a.status().pending.is_empty()).await;
+    a.status().pending.remove(0)
+}
+
+async fn pair(c: &Client, a: &Agent, access: Access) -> Machine {
+    let code = a.invite(rights(access), Some(Duration::from_secs(60))).await.unwrap();
+    let (m, _) = tokio::join!(c.pair(&code, || {}), async { assert!(a.answer(pending(a).await.no, true)) });
+    m.unwrap()
+}
+
+/// Một đầu nối tới thiết bị ở xa.
+struct Peer {
+    shared: Arc<Shared>,
+    events: mpsc::Receiver<LinkEvent>,
+    task: JoinHandle<()>,
+}
+
+impl Peer {
+    fn open(c: &Arc<Client>, m: &Machine) -> Self {
+        let cfg = Remote { machine: m.id.clone(), device: "em27".into(), view: false, reconnect_ms: 100 };
+        let (hub, events) = Hub::new(sink(), 16);
+        let shared = Arc::new(Shared::new(&cfg));
+        let task = tokio::spawn(client::run(c.clone(), cfg, shared.clone(), hub));
+        Self { shared, events, task }
+    }
+    fn status(&self) -> RemoteStatus {
+        self.shared.status.lock().unwrap().clone()
+    }
+    async fn opened(&mut self) -> Conn {
+        match within(self.events.recv()).await.unwrap() {
+            LinkEvent::Opened(_, c) => c,
+            _ => panic!("cần Opened"),
+        }
+    }
+    async fn data(&mut self) -> Vec<u8> {
+        match within(self.events.recv()).await.unwrap() {
+            LinkEvent::Data(_, b) => b,
+            _ => panic!("cần Data"),
+        }
+    }
+    async fn closed(&mut self) {
+        assert!(matches!(within(self.events.recv()).await.unwrap(), LinkEvent::Closed(_)));
+    }
+}
+
+async fn read(s: &mut TcpStream, n: usize) -> Vec<u8> {
+    let mut b = vec![0; n];
+    within(s.read_exact(&mut b)).await.unwrap();
+    b
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn invites_are_confirmed_single_use_and_revocable() {
+    let (da, dc, dx) = (Dir::new(), Dir::new(), Dir::new());
+    let device = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let a = agent(&da, NO_RELAY, &device, 0).await;
+    let c = Arc::new(Client::open(&dc.0).unwrap());
+
+    assert!(Client::open(&dc.0).is_err(), "hai chương trình không được dùng chung khoá");
+    assert!(a.invite([("khác".to_string(), Access::View)].into(), Some(Duration::from_secs(60))).await.is_err());
+
+    // Mã đọc được trước khi dùng, kể cả khi bị ngắt dòng.
+    let code = a.invite(rights(Access::Control), Some(Duration::from_secs(60))).await.unwrap();
+    let (head, tail) = code.split_at(40);
+    let shown = Invite::decode(&format!(" {head}\r\n{tail}\n")).unwrap();
+    assert_eq!((shown.name.as_str(), &shown.devices), ("Bàn thử", &rights(Access::Control)));
+    assert!(Invite::decode(head).is_err());
+
+    // Không đồng ý: không vào được, và mã đã mất.
+    let (r, p) = tokio::join!(c.pair(&code, || {}), async {
+        let p = pending(&a).await;
+        a.answer(p.no, false);
+        p
+    });
+    assert_eq!(p.key, c.key());
+    assert_eq!(r.unwrap_err(), Refusal::Denied.text());
+    assert_eq!(c.pair(&code, || {}).await.unwrap_err(), Refusal::BadInvite.text());
+    assert!(a.trusted().is_empty());
+
+    // Mã không giới hạn thời gian vẫn chỉ dùng một lần và huỷ được, kể cả sau khi khởi động lại.
+    let always = a.invite(rights(Access::Control), None).await.unwrap();
+    assert_eq!(Invite::decode(&always).unwrap().expires, NEVER);
+    assert_eq!(a.status().invites, 1);
+    a.stop().await;
+    let a = agent(&da, NO_RELAY, &device, 0).await;
+    assert_eq!(a.status().invites, 1);
+    let (r, _) = tokio::join!(c.pair(&always, || {}), async { a.answer(pending(&a).await.no, false) });
+    assert_eq!(r.unwrap_err(), Refusal::Denied.text());
+    assert_eq!(c.pair(&always, || {}).await.unwrap_err(), Refusal::BadInvite.text());
+
+    let late = a.invite(rights(Access::Control), Some(Duration::ZERO)).await.unwrap();
+    assert_eq!(c.pair(&late, || {}).await.unwrap_err(), Refusal::BadInvite.text());
+    let cancelled = a.invite(rights(Access::Control), Some(Duration::from_secs(60))).await.unwrap();
+    a.cancel_invites().unwrap();
+    assert_eq!(c.pair(&cancelled, || {}).await.unwrap_err(), Refusal::BadInvite.text());
+
+    let m = pair(&c, &a, Access::Control).await;
+    assert_eq!((m.name.as_str(), &m.devices), ("Bàn thử", &rights(Access::Control)));
+
+    // Cấu hình của máy mời đi cùng mã mời, và còn sau khi ghép nối.
+    let want: Setups = [("em27".to_string(), Setup { tcp_port: Some(device.local_addr().unwrap().port()), ..Setup::default() })].into();
+    assert_eq!((&shown.setups, &m.setups), (&want, &want));
+    let end = Remote { machine: m.id.clone(), device: "em27".into(), view: false, reconnect_ms: 50 };
+    assert_eq!(c.setup(&end).as_ref(), want.get("em27"));
+
+    // Người cầm địa chỉ mà không được tin thì không làm được gì.
+    let x = Arc::new(Client::open(&dx.0).unwrap());
+    std::fs::copy(dc.0.join("machines.json"), dx.0.join("machines.json")).unwrap();
+    drop(x);
+    let x = Arc::new(Client::open(&dx.0).unwrap());
+    assert_eq!(x.refresh(&m.id).await.unwrap_err(), Refusal::NotTrusted.text());
+
+    // Danh sách tin cậy còn sau khi khởi động lại, ở cùng cổng UDP.
+    a.stop().await;
+    let a = agent(&da, NO_RELAY, &device, 0).await;
+    assert_eq!(c.refresh(&m.id).await.unwrap().devices, rights(Access::Control));
+
+    // Thu hồi: phiên đang mở bị cắt ngay và không nối lại được.
+    let mut peer = Peer::open(&c, &m);
+    peer.opened().await;
+    assert!(a.revoke(&a.trusted()[0].id).unwrap());
+    peer.closed().await;
+    assert_eq!(c.refresh(&m.id).await.unwrap_err(), Refusal::NotTrusted.text());
+    assert!(timeout(Duration::from_secs(1), peer.events.recv()).await.is_err());
+    assert!(!peer.status().connected);
+    peer.task.abort();
+    a.stop().await;
+}
+
+/// Phần giả lập đi theo thiết bị được chia sẻ, chỉ tới máy được tin, và không mang theo thứ thuộc về máy này.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_simulated_part_goes_along() {
+    let (da, dc, dx) = (Dir::new(), Dir::new(), Dir::new());
+    let mut device = serde_json::from_str::<serde_json::Value>(include_str!("../../../../examples/em27.json")).unwrap()["devices"][0].take();
+    device["record"] = "C:/bi-mat.jsonl".into();
+    // Dài hơn một khung, để đi qua phần chia nhỏ.
+    device["variables"]["to"] = "x".repeat(200_000).into();
+    let shared = |name: &str, definition| SharedDevice {
+        name: name.into(),
+        transport: Transport::TcpClient { connect: "127.0.0.1:1".into(), reconnect_ms: 1000 },
+        gap_ms: 0,
+        definition,
+    };
+    let start = async |devices| Agent::start(&da.0, Config { name: "m".into(), relay: NO_RELAY.into(), devices }, sink()).await;
+    let broken = serde_json::json!({ "framing": { "type": "raw" }, "flow": { "initial": "?", "states": {} } });
+    assert!(start(vec![shared("em27", Some(broken))]).await.is_err());
+
+    let a = start(vec![shared("em27", Some(device.clone())), shared("plc", None), shared("kho", Some(device.clone()))]).await.unwrap();
+    let c = Arc::new(Client::open(&dc.0).unwrap());
+    let code = a.invite([("em27".to_string(), Access::View), ("plc".to_string(), Access::View)].into(), None).await.unwrap();
+    let (m, _) = tokio::join!(c.pair(&code, || {}), async { assert!(a.answer(pending(&a).await.no, true)) });
+    let m = m.unwrap();
+    assert!(m.setups["em27"].simulated && !m.setups["plc"].simulated);
+
+    let got = c.definition(&m.id, "em27").await.unwrap();
+    for k in ["name", "transport", "record"] {
+        device.as_object_mut().unwrap().remove(k);
+    }
+    assert_eq!(got, device);
+    assert!(c.definition(&m.id, "plc").await.is_err());
+    assert!(c.definition(&m.id, "kho").await.is_err(), "không được mời dùng thiết bị này");
+
+    std::fs::create_dir_all(&dx.0).unwrap();
+    std::fs::copy(dc.0.join("machines.json"), dx.0.join("machines.json")).unwrap();
+    let x = Client::open(&dx.0).unwrap();
+    assert_eq!(x.definition(&m.id, "em27").await.unwrap_err(), Refusal::NotTrusted.text());
+    a.stop().await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn one_controls_while_others_view() {
+    let (da, d1, d2, d3) = (Dir::new(), Dir::new(), Dir::new(), Dir::new());
+    let device = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let a = agent(&da, NO_RELAY, &device, 30).await;
+    let [c1, c2, c3] = [&d1, &d2, &d3].map(|d| Arc::new(Client::open(&d.0).unwrap()));
+    let m = pair(&c1, &a, Access::Control).await;
+    pair(&c2, &a, Access::Control).await;
+    pair(&c3, &a, Access::View).await;
+
+    // Chưa ai dùng thì thiết bị không bị mở.
+    assert!(timeout(Duration::from_millis(300), device.accept()).await.is_err());
+    let mut one = Peer::open(&c1, &m);
+    let (mut dev, _) = within(device.accept()).await.unwrap();
+    let w1 = one.opened().await.writer;
+    let mut two = Peer::open(&c2, &m);
+    let w2 = two.opened().await.writer;
+    let mut three = Peer::open(&c3, &m);
+    let w3 = three.opened().await.writer;
+    until("vai trò", || one.status().control && !two.status().control && two.status().controller.is_some()).await;
+    assert!(two.status().allowed && !three.status().allowed);
+    until("độ trễ", || one.status().direct == Some(true) && one.status().latency_ms.is_some()).await;
+
+    // Khung tới thành hai mẩu cách nhau ngắn: mọi máy nhận nguyên một khung.
+    dev.set_nodelay(true).unwrap();
+    dev.write_all(&[1, 2]).await.unwrap();
+    sleep(Duration::from_millis(5)).await;
+    dev.write_all(&[3, 4]).await.unwrap();
+    for p in [&mut one, &mut two, &mut three] {
+        assert_eq!(p.data().await, [1, 2, 3, 4]);
+    }
+
+    // Chỉ máy đang điều khiển ghi được.
+    let send = async |w: &mpsc::Sender<Out>, b: &[u8]| w.send(Out::Data(b.to_vec())).await.unwrap();
+    send(&w2, b"xx").await;
+    send(&w3, b"yy").await;
+    sleep(Duration::from_millis(300)).await;
+    send(&w1, b"one").await;
+    assert_eq!(read(&mut dev, 3).await, b"one");
+
+    // Xin quyền không cướp được quyền; phải được giao.
+    assert!(three.shared.control(true).is_err());
+    two.shared.control(true).unwrap();
+    until("lời xin", || one.status().asking.len() == 1).await;
+    assert!(one.status().control);
+    one.shared.control(false).unwrap();
+    until("giao quyền", || two.status().control && !one.status().control).await;
+    send(&w1, b"zz").await;
+    sleep(Duration::from_millis(300)).await;
+    send(&w2, b"two").await;
+    assert_eq!(read(&mut dev, 3).await, b"two");
+
+    // Người điều khiển rời đi thì người đang xin được thay.
+    one.shared.control(true).unwrap();
+    until("lời xin", || two.status().asking.len() == 1).await;
+    two.task.abort();
+    until("thay người điều khiển", || one.status().control).await;
+
+    // Thiết bị thật mất: mọi máy thấy kết nối đóng, rồi mở lại.
+    drop(dev);
+    one.closed().await;
+    three.closed().await;
+    let (dev, _) = within(device.accept()).await.unwrap();
+    one.opened().await;
+    three.opened().await;
+
+    // Không còn ai dùng thì thiết bị được trả lại.
+    let mut dev = dev;
+    one.task.abort();
+    three.task.abort();
+    let mut rest = Vec::new();
+    within(dev.read_to_end(&mut rest)).await.unwrap();
+    assert!(rest.is_empty());
+    a.stop().await;
+}
+
+/// Relay riêng chạy trong bài test, client không có đường nào khác.
+#[tokio::test(flavor = "multi_thread")]
+async fn works_through_a_relay_only() {
+    use iroh_relay::server::{RelayConfig, Server, ServerConfig};
+    let mut config = ServerConfig::default();
+    config.relay = Some(RelayConfig::new((Ipv4Addr::LOCALHOST, 0)));
+    let relay = Server::spawn(config).await.unwrap();
+    let url = format!("http://{}", relay.http_addr().unwrap());
+
+    let (da, dc) = (Dir::new(), Dir::new());
+    let device = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let a = agent(&da, &url, &device, 0).await;
+    let c = Arc::new(Client::open(&dc.0).unwrap());
+    c.set_relay_only(true).await.unwrap();
+    let m = within(pair(&c, &a, Access::Control)).await;
+    assert_eq!(a.status().relay_connected, Some(true));
+    let mut peer = Peer::open(&c, &m);
+    let (mut dev, _) = within(device.accept()).await.unwrap();
+    let w = peer.opened().await.writer;
+    until("quyền", || peer.status().control).await;
+    w.send(Out::Data(b"hello".to_vec())).await.unwrap();
+    assert_eq!(read(&mut dev, 5).await, b"hello");
+    dev.write_all(b"world").await.unwrap();
+    assert_eq!(peer.data().await, b"world");
+    until("đường đi", || peer.status().direct == Some(false)).await;
+
+    // Cho đi trực tiếp: nối lại và bỏ relay.
+    c.set_relay_only(false).await.unwrap();
+    until("đi trực tiếp", || peer.status().direct == Some(true)).await;
+    peer.task.abort();
+    a.stop().await;
+}
+
+/// Mất máy ở xa thì phần mềm thấy cổng đóng; nối lại thì cổng mở lại, không gửi lệnh cũ.
+#[tokio::test(flavor = "multi_thread")]
+async fn software_sees_the_loss() {
+    let (da, dc) = (Dir::new(), Dir::new());
+    let device = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let a = agent(&da, NO_RELAY, &device, 0).await;
+    let c = Arc::new(Client::open(&dc.0).unwrap());
+    let m = pair(&c, &a, Access::Control).await;
+    client::install(c.clone());
+    let cfg = Bridge {
+        name: "xa".into(),
+        a: Transport::TcpServer { listen: "127.0.0.1:0".into() },
+        b: Transport::Remote(Remote { machine: m.id, device: "em27".into(), view: false, reconnect_ms: 100 }),
+        extra: vec![], record: None,
+    };
+    let bridge = start_bridge(&cfg, sink()).await.unwrap();
+    let (mut dev, _) = within(device.accept()).await.unwrap();
+    until("cổng cho phần mềm", || !bridge.status()[0].waiting && bridge.addresses()[0].starts_with("tcp://")).await;
+    let address = bridge.addresses()[0].strip_prefix("tcp://").unwrap().to_string();
+    let mut app = TcpStream::connect(&address).await.unwrap();
+    app.write_all(b"ON").await.unwrap();
+    assert_eq!(read(&mut dev, 2).await, b"ON");
+    dev.write_all(b"ok").await.unwrap();
+    assert_eq!(read(&mut app, 2).await, b"ok");
+
+    a.stop().await;
+    let mut b = [0; 1];
+    assert!(matches!(within(app.read(&mut b)).await, Ok(0) | Err(_)));
+    until("chờ máy ở xa", || bridge.status()[0].waiting).await;
+    until("cổng đóng", || !bridge.addresses()[0].starts_with("tcp://")).await;
+    assert!(TcpStream::connect(&address).await.is_err());
+
+    let a = agent(&da, NO_RELAY, &device, 0).await;
+    let (mut dev, _) = within(device.accept()).await.unwrap();
+    until("cổng mở lại", || bridge.addresses()[0].starts_with("tcp://")).await;
+    let mut app = TcpStream::connect(&address).await.unwrap();
+    app.write_all(b"new").await.unwrap();
+    assert_eq!(read(&mut dev, 3).await, b"new");
+
+    // Người dùng rút đầu phần mềm thì nó không tự cắm lại.
+    bridge.unplug(0).await.unwrap();
+    assert!(!bridge.status()[0].plugged && TcpStream::connect(&address).await.is_err());
+    bridge.plug(0).await.unwrap();
+    until("cắm lại", || bridge.addresses()[0].starts_with("tcp://")).await;
+    bridge.stop().await;
+    a.stop().await;
+}
+
+/// Bản cũ gửi mã mời và danh sách thiết bị không có cấu hình.
+#[test]
+fn understands_older_versions() {
+    let r: Reply = serde_json::from_str(r#"{"type":"devices","name":"B","devices":{"em27":"control"}}"#).unwrap();
+    assert!(matches!(r, Reply::Devices { setups, .. } if setups.is_empty()));
+    let addr = EndpointAddr::new(SecretKey::generate().public());
+    let old = serde_json::json!({ "a": addr, "r": "none", "s": "x", "n": "B", "d": { "em27": "view" }, "e": 5 });
+    let code = format!("{INVITE_PREFIX}{}", BASE64URL_NOPAD.encode(old.to_string().as_bytes()));
+    assert!(Invite::decode(&code).unwrap().setups.is_empty());
+}
+
+#[test]
+fn refuses_unsafe_shares() {
+    let parse = |t: &str| Config::parse(&format!(r#"{{"devices":[{{"name":"d","transport":{t}}}]}}"#));
+    assert!(parse(r#"{"type":"serial","port":"COM5"}"#).is_ok());
+    assert!(parse(r#"{"type":"serial","port":"virtual"}"#).is_err());
+    assert!(parse(r#"{"type":"tcpServer","listen":"0.0.0.0:1"}"#).is_err());
+    assert!(Config::parse(r#"{"relay":"relay.example.com"}"#).is_err());
+    assert!(Config::parse("{}").unwrap().devices.is_empty());
+}

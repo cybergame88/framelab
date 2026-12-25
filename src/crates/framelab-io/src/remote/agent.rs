@@ -1,0 +1,810 @@
+//! Chia sẻ thiết bị ở máy này cho máy khác.
+//!
+//! Chỉ mở những thiết bị có trong cấu hình, và chỉ cho máy nằm trong danh sách tin cậy. Máy mới vào
+//! danh sách bằng mã mời dùng một lần, sau khi người ở máy này đồng ý.
+
+use super::*;
+use crate::LogSink;
+use crate::link::{Conn, Control, Hub, Line, Link, LinkEvent, Out};
+use data_encoding::BASE32_NOPAD;
+use framelab_core::LogEvent;
+use framelab_core::config::{PortRef, Transport};
+use iroh::Watcher;
+use iroh::endpoint::{Connection, Incoming};
+use std::collections::{HashMap, HashSet, VecDeque};
+use std::sync::{Arc, Mutex};
+use tokio::sync::{mpsc, oneshot};
+use tokio::task::{JoinHandle, JoinSet};
+use tokio::time::{Instant, sleep_until, timeout};
+
+/// Thời gian chờ người ở máy này trả lời một yêu cầu ghép nối.
+const ANSWER_TIME: Duration = Duration::from_secs(180);
+const HELLO_TIME: Duration = Duration::from_secs(10);
+/// Số bản tin chờ gửi cho một máy. Mạng chậm hơn mức này thì phiên bị cắt.
+const QUEUE: usize = 256;
+const MAX_CONNECTIONS: usize = 128;
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Config {
+    /// Tên máy hiện cho người khác; bỏ trống thì lấy tên máy tính.
+    #[serde(default)]
+    pub name: String,
+    /// "public", "none", hoặc địa chỉ relay riêng, cách nhau bằng dấu phẩy.
+    #[serde(default = "public")]
+    pub relay: String,
+    #[serde(default)]
+    pub devices: Vec<Shared>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Shared {
+    pub name: String,
+    pub transport: Transport,
+    /// Cho giao thức nhận khung theo khoảng lặng (Modbus RTU): gom byte tới khi im lặng chừng này ms.
+    #[serde(default)]
+    pub gap_ms: u64,
+    /// Thiết bị giả lập gửi kèm cho máy được mời, viết như một mục trong `devices` của project.
+    #[serde(default)]
+    pub definition: Option<serde_json::Value>,
+}
+
+fn public() -> String {
+    PUBLIC_RELAY.into()
+}
+
+impl Default for Config {
+    fn default() -> Self {
+        Self { name: String::new(), relay: public(), devices: vec![] }
+    }
+}
+
+impl Config {
+    pub fn parse(text: &str) -> Result<Self, String> {
+        let config: Self = serde_json::from_str(text).map_err(|e| e.to_string())?;
+        config.check()?;
+        Ok(config)
+    }
+
+    fn check(&self) -> Result<(), String> {
+        check_relay(&self.relay)?;
+        let mut names = HashSet::new();
+        for d in &self.devices {
+            let bad = |why: String| tr!("Thiết bị chia sẻ '{}': {why}", "Shared device '{}': {why}", "共享设备 '{}'：{why}", d.name);
+            if d.name.trim().is_empty() || clean_name(&d.name) != d.name {
+                return Err(bad(ts!("tên chỉ gồm chữ, số, dấu cách và - _ . ( ), tối đa 40 ký tự", "the name may only contain letters, digits, spaces and - _ . ( ), up to 40 characters", "名称只能包含字母、数字、空格和 - _ . ( )，最多 40 个字符").into()));
+            }
+            if !names.insert(&d.name) {
+                return Err(bad(ts!("trùng tên", "duplicate name", "名称重复").into()));
+            }
+            d.transport.validate().map_err(bad)?;
+            let real = match &d.transport {
+                Transport::Serial(s) => s.port_ref().is_ok_and(|p| p != PortRef::Virtual),
+                Transport::TcpClient { .. } => true,
+                _ => false,
+            };
+            if !real {
+                return Err(bad(ts!("chỉ chia sẻ được cổng COM có sẵn hoặc thiết bị TCP", "only an existing COM port or a TCP device can be shared", "只能共享已有的串口或 TCP 设备").into()));
+            }
+            if let Some(x) = &d.definition
+                && definition(x.clone()).map_err(bad)?.to_string().len() > MAX_DEFINITION
+            {
+                return Err(bad(ts!("phần giả lập quá lớn", "the simulated part is too large", "模拟部分过大").into()));
+            }
+            if d.gap_ms > 1000 {
+                return Err(bad(ts!("gapMs tối đa 1000", "gapMs can be at most 1000", "gapMs 最大为 1000").into()));
+            }
+        }
+        Ok(())
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct Trusted {
+    /// Khoá công khai của máy.
+    pub id: String,
+    pub name: String,
+    pub devices: Rights,
+    /// Giây Unix
+    pub added: u64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+struct Issued {
+    secret: String,
+    devices: Rights,
+    expires: u64,
+}
+
+#[derive(Default, Serialize, Deserialize)]
+#[serde(default)]
+struct State {
+    /// Giữ nguyên cổng UDP, để máy trong mạng LAN tìm lại được mà không cần relay.
+    port: u16,
+    trusted: Vec<Trusted>,
+    invites: Vec<Issued>,
+}
+
+/// Yêu cầu ghép nối đang chờ người ở máy này trả lời.
+#[derive(Debug, Clone, Serialize)]
+pub struct Pending {
+    pub no: u64,
+    pub name: String,
+    /// Đầu khoá của máy xin vào, để đọc cho nhau so.
+    pub key: String,
+    pub devices: Rights,
+}
+
+#[derive(Debug, Clone, Default, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DeviceStatus {
+    pub name: String,
+    pub open: bool,
+    pub controller: Option<String>,
+    /// Mọi máy đang dùng, kể cả máy điều khiển.
+    pub users: Vec<String>,
+    pub asking: Vec<String>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Status {
+    pub name: String,
+    pub key: String,
+    /// None khi không dùng relay.
+    pub relay_connected: Option<bool>,
+    pub devices: Vec<DeviceStatus>,
+    pub pending: Vec<Pending>,
+    pub trusted: Vec<Trusted>,
+    /// Số mã mời còn dùng được.
+    pub invites: usize,
+}
+
+struct Inner {
+    dir: PathBuf,
+    name: String,
+    relay: String,
+    endpoint: Endpoint,
+    state: Mutex<State>,
+    devices: HashMap<String, Handle>,
+    pending: Mutex<BTreeMap<u64, (Pending, oneshot::Sender<bool>)>>,
+    connections: Mutex<HashMap<u64, (EndpointId, Connection)>>,
+    next: std::sync::atomic::AtomicU64,
+    log: LogSink,
+    _identity: Identity,
+}
+
+struct Handle {
+    commands: mpsc::Sender<ToDevice>,
+    status: Arc<Mutex<DeviceStatus>>,
+    transport: Transport,
+    definition: Option<String>,
+    gap_ms: u64,
+    order: usize,
+    task: JoinHandle<()>,
+}
+
+impl Drop for Handle {
+    fn drop(&mut self) {
+        self.task.abort();
+    }
+}
+
+/// Agent đang chạy.
+pub struct Agent {
+    inner: Arc<Inner>,
+    task: JoinHandle<()>,
+}
+
+impl Drop for Agent {
+    fn drop(&mut self) {
+        self.task.abort();
+    }
+}
+
+impl Agent {
+    pub async fn start(dir: &Path, config: Config, log: LogSink) -> io::Result<Self> {
+        config.check().map_err(io::Error::other)?;
+        let identity = Identity::open(dir)?;
+        let mut state: State = read_json(&dir.join("state.json"))?;
+        let endpoint = endpoint(&identity.key, &config.relay, false, state.port).await?;
+        if let Some(a) = endpoint.bound_sockets().iter().find(|a| a.is_ipv4()) {
+            state.port = a.port();
+        }
+        let name = if config.name.trim().is_empty() { machine_name() } else { clean_name(&config.name) };
+        let devices = config
+            .devices
+            .into_iter()
+            .enumerate()
+            .map(|(order, d)| (d.name.clone(), Handle::start(d, order, log.clone())))
+            .collect();
+        let inner = Arc::new(Inner {
+            dir: dir.into(),
+            name,
+            relay: config.relay,
+            endpoint,
+            state: Mutex::new(state),
+            devices,
+            pending: Mutex::default(),
+            connections: Mutex::default(),
+            next: Default::default(),
+            log,
+            _identity: identity,
+        });
+        inner.save()?;
+        let task = tokio::spawn(accept(inner.clone()));
+        Ok(Self { inner, task })
+    }
+
+    /// Đóng mọi phiên và báo cho các máy đang dùng biết.
+    pub async fn stop(mut self) {
+        self.inner.endpoint.close().await;
+        self.task.abort();
+        let _ = (&mut self.task).await;
+        for d in self.inner.devices.values() {
+            let (tx, rx) = oneshot::channel();
+            let _ = d.commands.send(ToDevice::Stop(tx)).await;
+            let _ = rx.await;
+        }
+    }
+
+    pub fn name(&self) -> &str {
+        &self.inner.name
+    }
+
+    /// Tạo mã mời dùng một lần. `valid` là None thì mã không hết hạn, chỉ mất khi đã dùng hoặc bị huỷ.
+    pub async fn invite(&self, devices: Rights, valid: Option<Duration>) -> Result<String, String> {
+        if devices.is_empty() {
+            return Err(ts!("Chưa chọn thiết bị để chia sẻ", "No device selected to share", "尚未选择要共享的设备").into());
+        }
+        if let Some(d) = devices.keys().find(|d| !self.inner.devices.contains_key(*d)) {
+            return Err(tr!("Không có thiết bị chia sẻ tên '{d}'", "There is no shared device named '{d}'", "没有名为 '{d}' 的共享设备"));
+        }
+        if self.inner.relay != NO_RELAY {
+            // Mã mời cần có địa chỉ relay; không nối được thì vẫn dùng được trong mạng LAN.
+            let _ = timeout(Duration::from_secs(8), self.inner.endpoint.online()).await;
+        }
+        let mut raw = [0; 16];
+        raw.copy_from_slice(&SecretKey::generate().to_bytes()[..16]);
+        let secret = BASE32_NOPAD.encode(&raw);
+        let expires = valid.map_or(NEVER, |v| now() + v.as_secs());
+        {
+            let mut s = self.inner.state.lock().unwrap();
+            s.invites.retain(|i| i.expires > now());
+            s.invites.push(Issued { secret: secret.clone(), devices: devices.clone(), expires });
+        }
+        self.inner.save().map_err(|e| e.to_string())?;
+        let invite = Invite {
+            addr: self.inner.endpoint.addr(),
+            relay: self.inner.relay.clone(),
+            secret,
+            name: self.inner.name.clone(),
+            setups: self.inner.setups(&devices),
+            devices,
+            expires,
+        };
+        Ok(invite.encode())
+    }
+
+    /// Huỷ mọi mã mời chưa dùng.
+    pub fn cancel_invites(&self) -> io::Result<()> {
+        self.inner.state.lock().unwrap().invites.clear();
+        self.inner.save()
+    }
+
+    /// Trả lời một yêu cầu ghép nối. Trả về false khi yêu cầu không còn.
+    pub fn answer(&self, no: u64, yes: bool) -> bool {
+        self.inner.pending.lock().unwrap().remove(&no).is_some_and(|(_, tx)| tx.send(yes).is_ok())
+    }
+
+    pub fn trusted(&self) -> Vec<Trusted> {
+        self.inner.state.lock().unwrap().trusted.clone()
+    }
+
+    /// Bỏ một máy khỏi danh sách tin cậy và cắt ngay các phiên của nó.
+    pub fn revoke(&self, id: &str) -> io::Result<bool> {
+        let found = {
+            let mut s = self.inner.state.lock().unwrap();
+            let before = s.trusted.len();
+            s.trusted.retain(|t| t.id != id);
+            s.trusted.len() != before
+        };
+        // Cắt trước khi ghi file, để lỗi ghi không giữ lại quyền trong phiên đang chạy.
+        for (peer, c) in self.inner.connections.lock().unwrap().values() {
+            if peer.to_string() == id {
+                c.close(1u32.into(), b"revoked");
+            }
+        }
+        self.inner.save()?;
+        Ok(found)
+    }
+
+    pub fn status(&self) -> Status {
+        let i = &self.inner;
+        let mut devices: Vec<_> = i.devices.values().collect();
+        devices.sort_by_key(|d| d.order);
+        let state = i.state.lock().unwrap();
+        Status {
+            name: i.name.clone(),
+            key: short(&i.endpoint.id()),
+            relay_connected: (i.relay != NO_RELAY).then(|| i.endpoint.home_relay_status().get().iter().any(|r| r.is_connected())),
+            devices: devices.into_iter().map(|d| d.status.lock().unwrap().clone()).collect(),
+            pending: i.pending.lock().unwrap().values().map(|(p, _)| p.clone()).collect(),
+            trusted: state.trusted.clone(),
+            invites: state.invites.iter().filter(|i| i.expires > now()).count(),
+        }
+    }
+}
+
+/// Danh sách tin cậy khi agent không chạy.
+pub fn offline_trusted(dir: &Path) -> io::Result<Vec<Trusted>> {
+    Ok(read_json::<State>(&dir.join("state.json"))?.trusted)
+}
+
+/// Thu hồi khi agent không chạy.
+pub fn offline_revoke(dir: &Path, id: &str) -> io::Result<()> {
+    let _identity = Identity::open(dir)?;
+    let path = dir.join("state.json");
+    let mut state: State = read_json(&path)?;
+    state.trusted.retain(|t| t.id != id);
+    write_json(&path, &state)
+}
+
+impl Inner {
+    fn save(&self) -> io::Result<()> {
+        write_json(&self.dir.join("state.json"), &*self.state.lock().unwrap())
+    }
+
+    fn trusted(&self, id: &EndpointId) -> Option<Trusted> {
+        let id = id.to_string();
+        self.state.lock().unwrap().trusted.iter().find(|t| t.id == id).cloned()
+    }
+
+    fn number(&self) -> u64 {
+        self.next.fetch_add(1, std::sync::atomic::Ordering::Relaxed) + 1
+    }
+
+    fn setups(&self, rights: &Rights) -> Setups {
+        rights.keys().filter_map(|d| Some((d.clone(), self.devices.get(d)?.setup()))).collect()
+    }
+
+    fn devices_reply(&self, rights: &Rights) -> Reply {
+        Reply::Devices { name: self.name.clone(), devices: self.devices_for(rights), setups: self.setups(rights) }
+    }
+
+    /// Thiết bị còn được chia sẻ trong số những thiết bị một máy được phép dùng.
+    fn devices_for(&self, rights: &Rights) -> Rights {
+        rights.iter().filter(|(d, _)| self.devices.contains_key(*d)).map(|(d, a)| (d.clone(), *a)).collect()
+    }
+}
+
+async fn accept(inner: Arc<Inner>) {
+    let mut peers = JoinSet::new(); // bị huỷ cùng tác vụ này
+    loop {
+        tokio::select! {
+            incoming = inner.endpoint.accept() => match incoming {
+                Some(i) if peers.len() >= MAX_CONNECTIONS => i.refuse(),
+                Some(i) => _ = peers.spawn(serve(inner.clone(), i)),
+                None => return,
+            },
+            Some(_) = peers.join_next() => {}
+        }
+    }
+}
+
+/// Ghi tên kết nối để thu hồi được, và xoá khi xong.
+struct Registered<'a>(&'a Inner, u64);
+
+impl Drop for Registered<'_> {
+    fn drop(&mut self) {
+        self.0.connections.lock().unwrap().remove(&self.1);
+    }
+}
+
+async fn serve(inner: Arc<Inner>, incoming: Incoming) {
+    let hello = async {
+        let conn = incoming.await.map_err(io::Error::other)?;
+        let (tx, mut rx) = conn.accept_bi().await.map_err(io::Error::other)?;
+        let request: Request = read_message(&mut rx).await?;
+        Ok::<_, io::Error>((conn, tx, rx, request))
+    };
+    let Ok(Ok((conn, mut tx, rx, request))) = timeout(HELLO_TIME, hello).await else { return };
+    let id = conn.remote_id();
+    let no = inner.number();
+    // Ghi tên trước rồi mới xét quyền: thu hồi xen vào giữa vẫn cắt được kết nối này.
+    inner.connections.lock().unwrap().insert(no, (id, conn.clone()));
+    let _registered = Registered(&inner, no);
+    let mut body = Vec::new();
+    let reply = match request {
+        Request::Pair { secret, name } => pair(&inner, &conn, &mut tx, id, secret, clean_name(&name)).await,
+        Request::Devices => match inner.trusted(&id) {
+            Some(t) => inner.devices_reply(&t.devices),
+            None => Reply::Refused { why: Refusal::NotTrusted },
+        },
+        Request::Open { device, instance, view } => match inner.trusted(&id) {
+            None => Reply::Refused { why: Refusal::NotTrusted },
+            Some(t) => match (t.devices.get(&device), inner.devices.get(&device)) {
+                (Some(access), Some(handle)) => {
+                    let access = if view { Access::View } else { *access };
+                    let who = Who { no, id, instance, name: t.name, access };
+                    return session(who, handle, conn, tx, rx).await;
+                }
+                _ => Reply::Refused { why: Refusal::NoDevice },
+            },
+        },
+        Request::Definition { device } => match inner.trusted(&id) {
+            None => Reply::Refused { why: Refusal::NotTrusted },
+            Some(t) => {
+                let handle = inner.devices.get(&device).filter(|_| t.devices.contains_key(&device));
+                match handle.and_then(|h| h.definition.as_ref()) {
+                    Some(d) => {
+                        body = d.clone().into_bytes();
+                        Reply::Definition { size: body.len() }
+                    }
+                    None => Reply::Refused { why: Refusal::NoDevice },
+                }
+            }
+        },
+    };
+    let sent = async {
+        write_frame(&mut tx, &Frame::message(&reply)).await?;
+        write_frame(&mut tx, &Frame::Data(body)).await
+    };
+    let _ = timeout(Duration::from_secs(60), sent).await;
+    let _ = tx.finish();
+    let _ = timeout(Duration::from_secs(3), conn.closed()).await; // để câu trả lời kịp tới
+}
+
+async fn pair(inner: &Inner, conn: &Connection, tx: &mut SendStream, id: EndpointId, secret: String, name: String) -> Reply {
+    let refused = |why| Reply::Refused { why };
+    let issued = {
+        let mut s = inner.state.lock().unwrap();
+        let at = s.invites.iter().position(|i| i.secret == secret && i.expires > now());
+        at.map(|i| s.invites.remove(i))
+    };
+    let Some(issued) = issued else {
+        inner.log.send(LogEvent::Note(tr!("{name} ({}) dùng mã mời sai hoặc hết hạn", "{name} ({}) used a wrong or expired invite code", "{name}（{}）使用了错误或过期的邀请码", short(&id))));
+        return refused(Refusal::BadInvite);
+    };
+    // Mã đã dùng phải mất hẳn trước khi đi tiếp, để không dùng lại được sau khi khởi động lại.
+    if let Err(e) = inner.save() {
+        inner.log.send(LogEvent::Error(e.to_string()));
+        return refused(Refusal::Other);
+    }
+    if write_frame(tx, &Frame::message(&Reply::Waiting)).await.is_err() {
+        return refused(Refusal::Other);
+    }
+    let devices = inner.devices_for(&issued.devices);
+    let no = inner.number();
+    let (answer_tx, answer) = oneshot::channel();
+    let request = Pending { no, name: name.clone(), key: short(&id), devices: devices.clone() };
+    inner.pending.lock().unwrap().insert(no, (request, answer_tx));
+    inner.log.send(LogEvent::Note(tr!(
+        "Máy {name} (khoá {}) xin dùng: {}. Yêu cầu số {no}, chờ đồng ý",
+        "Machine {name} (key {}) asks to use: {}. Request {no}, waiting for approval",
+        "机器 {name}（密钥 {}）请求使用：{}。请求 {no}，等待同意",
+        short(&id),
+        describe(&devices)
+    )));
+    let yes = tokio::select! {
+        r = timeout(ANSWER_TIME, answer) => matches!(r, Ok(Ok(true))),
+        _ = conn.closed() => false,
+    };
+    inner.pending.lock().unwrap().remove(&no);
+    if !yes {
+        inner.log.send(LogEvent::Note(tr!("Không cho {name} vào", "{name} was not admitted", "未允许 {name} 接入")));
+        return refused(Refusal::Denied);
+    }
+    let rights = {
+        let mut s = inner.state.lock().unwrap();
+        let key = id.to_string();
+        match s.trusted.iter_mut().find(|t| t.id == key) {
+            // Mời thêm thiết bị cho máy đã quen; mã mới thay quyền cũ của cùng thiết bị.
+            Some(t) => {
+                t.name = name.clone();
+                t.devices.extend(devices);
+                t.devices.clone()
+            }
+            None => {
+                s.trusted.push(Trusted { id: key, name: name.clone(), devices: devices.clone(), added: now() });
+                devices
+            }
+        }
+    };
+    if let Err(e) = inner.save() {
+        inner.log.send(LogEvent::Error(e.to_string()));
+    }
+    inner.log.send(LogEvent::Note(tr!("Đã tin máy {name}", "{name} is now trusted", "已信任机器 {name}")));
+    inner.devices_reply(&rights)
+}
+
+struct Who {
+    no: u64,
+    id: EndpointId,
+    instance: u64,
+    name: String,
+    access: Access,
+}
+
+/// Chỗ ghi vào thiết bị thật; chỉ có khi phiên đang điều khiển và thiết bị đang mở.
+type Gate = Arc<Mutex<Option<mpsc::Sender<Out>>>>;
+
+async fn session(who: Who, device: &Handle, conn: Connection, mut tx: SendStream, mut rx: RecvStream) {
+    let no = who.no;
+    let opened = Reply::Opened { access: who.access, gap_ms: device.gap_ms };
+    if write_frame(&mut tx, &Frame::message(&opened)).await.is_err() {
+        return;
+    }
+    let gate = Gate::default();
+    let (out, mut queue) = mpsc::channel(QUEUE);
+    if device.commands.send(ToDevice::Join(Session { who, out, gate: gate.clone() })).await.is_err() {
+        return;
+    }
+    let read = async {
+        while let Ok(f) = read_frame(&mut rx, MAX_FRAME).await {
+            let out = match f {
+                Frame::Data(b) => Out::Data(b),
+                Frame::Seen(_) => return,
+                Frame::Message(m) => match parse(&m) {
+                    Ok(ToAgent::Line { baud, data_bits, parity, stop }) => Out::Control(Control::Line(Line { baud, data_bits, parity, stop })),
+                    Ok(ToAgent::Signals { dtr, rts }) => Out::Control(Control::Signals(dtr, rts)),
+                    Ok(ToAgent::Ask) => {
+                        let _ = device.commands.send(ToDevice::Ask(no)).await;
+                        continue;
+                    }
+                    Ok(ToAgent::Give) => {
+                        let _ = device.commands.send(ToDevice::Give(no)).await;
+                        continue;
+                    }
+                    Err(_) => return,
+                },
+            };
+            let writer = gate.lock().unwrap().clone();
+            // Thiết bị chậm thì chờ ở đây, nên phần mềm ở máy kia cũng bị chặn lại.
+            let Some(writer) = writer else { continue };
+            let seen = if let Out::Data(b) = &out { Some(b.clone()) } else { None };
+            if writer.send(out).await.is_ok()
+                && let Some(b) = seen
+            {
+                let _ = device.commands.send(ToDevice::Seen(no, b)).await;
+            }
+        }
+    };
+    let write = async {
+        while let Some(f) = queue.recv().await {
+            if write_frame(&mut tx, &f).await.is_err() {
+                return;
+            }
+        }
+    };
+    tokio::select! {
+        _ = read => {}
+        _ = write => {}
+        _ = conn.closed() => {}
+    }
+    let _ = device.commands.send(ToDevice::Leave(no)).await;
+    conn.close(0u32.into(), b"");
+}
+
+enum ToDevice {
+    Join(Session),
+    Leave(u64),
+    Ask(u64),
+    Give(u64),
+    Seen(u64, Vec<u8>),
+    Stop(oneshot::Sender<()>),
+}
+
+struct Session {
+    who: Who,
+    out: mpsc::Sender<Frame>,
+    gate: Gate,
+}
+
+/// Một thiết bị được chia sẻ. Cổng chỉ mở khi có người dùng.
+struct Device {
+    shared: Shared,
+    log: LogSink,
+    sessions: Vec<Session>,
+    controller: Option<u64>,
+    asking: VecDeque<u64>,
+    link: Option<Link>,
+    conn: Option<(u64, Conn)>,
+    status: Arc<Mutex<DeviceStatus>>,
+}
+
+impl Handle {
+    /// Hỏi lại mỗi lần, vì thiết bị có thể được cắm sau khi bật chia sẻ.
+    fn setup(&self) -> Setup {
+        Setup { simulated: self.definition.is_some(), ..Setup::of(&self.transport) }
+    }
+
+    fn start(mut shared: Shared, order: usize, log: LogSink) -> Self {
+        let (commands, rx) = mpsc::channel(64);
+        let status = Arc::new(Mutex::new(DeviceStatus { name: shared.name.clone(), ..Default::default() }));
+        let (gap_ms, transport) = (shared.gap_ms, shared.transport.clone());
+        let definition = shared.definition.take().and_then(|d| Some(definition(d).ok()?.to_string()));
+        let device = Device {
+            shared,
+            log,
+            sessions: vec![],
+            controller: None,
+            asking: VecDeque::new(),
+            link: None,
+            conn: None,
+            status: status.clone(),
+        };
+        Self { commands, status, transport, definition, gap_ms, order, task: tokio::spawn(device.run(rx)) }
+    }
+}
+
+impl Device {
+    async fn run(mut self, mut commands: mpsc::Receiver<ToDevice>) {
+        let (hub, mut events) = Hub::new(self.log.clone(), 64);
+        let gap = Duration::from_millis(self.shared.gap_ms);
+        let mut held = Vec::new();
+        let mut due = Instant::now();
+        loop {
+            tokio::select! {
+                c = commands.recv() => match c {
+                    None => return,
+                    Some(ToDevice::Stop(done)) => {
+                        self.close().await;
+                        let _ = done.send(());
+                        return;
+                    }
+                    Some(c) => self.command(c, &hub).await,
+                },
+                Some(e) = events.recv() => match e {
+                    LinkEvent::Opened(id, conn) if self.link.is_some() => {
+                        self.conn = Some((id, conn));
+                        self.changed(true);
+                    }
+                    LinkEvent::Closed(id) if self.conn.as_ref().is_some_and(|c| c.0 == id) => {
+                        self.conn = None;
+                        held.clear();
+                        self.changed(true);
+                    }
+                    LinkEvent::Data(id, bytes) if self.conn.as_ref().is_some_and(|c| c.0 == id) => {
+                        if gap.is_zero() {
+                            self.broadcast(Frame::Data(bytes), None);
+                        } else {
+                            held.extend(bytes);
+                            due = Instant::now() + gap;
+                            if held.len() >= MAX_FRAME {
+                                self.broadcast(Frame::Data(std::mem::take(&mut held)), None);
+                            }
+                        }
+                    }
+                    _ => {}
+                },
+                _ = sleep_until(due), if !held.is_empty() => {
+                    self.broadcast(Frame::Data(std::mem::take(&mut held)), None);
+                }
+            }
+        }
+    }
+
+    async fn command(&mut self, c: ToDevice, hub: &Hub) {
+        match c {
+            ToDevice::Join(s) => {
+                // Cùng một đầu nối vừa nối lại: phiên cũ của nó đã chết mà chưa hết giờ.
+                let old = self.sessions.iter().find(|o| (o.who.id, o.who.instance) == (s.who.id, s.who.instance)).map(|o| o.who.no);
+                if let Some(no) = old {
+                    self.leave(no);
+                }
+                self.log.send(LogEvent::Connected(format!("{} → {} ({})", s.who.name, self.shared.name, s.who.access.text())));
+                if self.controller.is_none() && s.who.access == Access::Control {
+                    self.controller = Some(s.who.no);
+                }
+                self.sessions.push(s);
+                if self.link.is_none() {
+                    // Tên chủ chỉ dùng cho cổng ảo, mà cổng ảo thì không chia sẻ được.
+                    match Link::start("", &self.shared.transport, hub.clone()).await {
+                        Ok(l) => self.link = Some(l),
+                        Err(e) => self.log.send(LogEvent::Error(format!("{}: {e}", self.shared.name))),
+                    }
+                }
+                self.changed(true);
+            }
+            ToDevice::Leave(no) => {
+                self.leave(no);
+                if self.sessions.is_empty() {
+                    self.close().await;
+                }
+                self.changed(false);
+            }
+            ToDevice::Ask(no) => {
+                let allowed = self.sessions.iter().any(|s| s.who.no == no && s.who.access == Access::Control);
+                if allowed && self.controller != Some(no) && !self.asking.contains(&no) {
+                    self.asking.push_back(no);
+                    if self.controller.is_none() {
+                        self.controller = self.asking.pop_front();
+                    }
+                }
+                self.changed(false);
+            }
+            ToDevice::Give(no) => {
+                if self.controller == Some(no) {
+                    self.controller = self.asking.pop_front();
+                }
+                self.changed(false);
+            }
+            ToDevice::Seen(no, bytes) => self.broadcast(Frame::Seen(bytes), Some(no)),
+            ToDevice::Stop(_) => unreachable!("đã xử lý ở vòng lặp"),
+        }
+    }
+
+    fn leave(&mut self, no: u64) {
+        let Some(at) = self.sessions.iter().position(|s| s.who.no == no) else { return };
+        let s = self.sessions.remove(at);
+        *s.gate.lock().unwrap() = None;
+        self.asking.retain(|a| *a != no);
+        if self.controller == Some(no) {
+            self.controller = self.asking.pop_front();
+        }
+        self.log.send(LogEvent::Disconnected(format!("{} → {}", s.who.name, self.shared.name)));
+    }
+
+    async fn close(&mut self) {
+        self.conn = None;
+        if let Some(l) = self.link.take() {
+            l.unplug().await;
+        }
+    }
+
+    fn name_of(&self, no: u64) -> Option<String> {
+        self.sessions.iter().find(|s| s.who.no == no).map(|s| s.who.name.clone())
+    }
+
+    /// Cập nhật quyền ghi của từng phiên và báo cho mọi máy.
+    fn changed(&mut self, device: bool) {
+        let controller = self.controller.and_then(|c| self.name_of(c));
+        let asking: Vec<_> = self.asking.iter().filter_map(|a| self.name_of(*a)).collect();
+        for s in &self.sessions {
+            let control = self.controller == Some(s.who.no);
+            *s.gate.lock().unwrap() = self.conn.as_ref().filter(|_| control).map(|(_, c)| c.writer.clone());
+        }
+        // Vai trò đi trước: máy đó biết mình được gửi hay chưa khi mở cổng cho phần mềm.
+        let roles: Vec<_> = self
+            .sessions
+            .iter()
+            .map(|s| ToClient::Role { control: self.controller == Some(s.who.no), controller: controller.clone(), asking: asking.clone() })
+            .collect();
+        let mut i = 0;
+        self.each(|_| {
+            i += 1;
+            Some(Frame::message(&roles[i - 1]))
+        });
+        if device {
+            let open = Frame::message(&ToClient::Device { open: self.conn.is_some() });
+            self.broadcast(open, None);
+        }
+        *self.status.lock().unwrap() = DeviceStatus {
+            name: self.shared.name.clone(),
+            open: self.conn.is_some(),
+            controller,
+            users: self.sessions.iter().map(|s| s.who.name.clone()).collect(),
+            asking,
+        };
+    }
+
+    fn broadcast(&mut self, f: Frame, except: Option<u64>) {
+        self.each(|s| (Some(s.who.no) != except).then(|| f.clone()));
+    }
+
+    /// Gửi mà không chờ. Máy nhận chậm quá thì bị cắt phiên, để không giữ chân thiết bị.
+    fn each(&mut self, mut f: impl FnMut(&Session) -> Option<Frame>) {
+        let log = &self.log;
+        self.sessions.iter_mut().for_each(|s| {
+            if let Some(frame) = f(s)
+                && let Err(mpsc::error::TrySendError::Full(_)) = s.out.try_send(frame)
+            {
+                log.send(LogEvent::Error(tr!("Mạng tới {} quá chậm, cắt phiên", "The network to {} is too slow, session closed", "到 {} 的网络太慢，会话已关闭", s.who.name)));
+                // Bỏ đầu gửi: phía ghi thấy hàng đợi đóng, kết thúc phiên rồi báo Leave.
+                s.out = mpsc::channel(1).0;
+            }
+        });
+    }
+}

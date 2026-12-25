@@ -1,0 +1,77 @@
+//! Trang "Thông tin": phiên bản, máy đang chạy và giấy phép của các thành phần.
+
+use crate::Result;
+use framelab_core::tr;
+use framelab_io::remote::data_dir;
+use serde::Serialize;
+use std::path::PathBuf;
+use std::process::Command;
+use windows_registry::LOCAL_MACHINE;
+
+const NOTICES: &str = "THIRD-PARTY-NOTICES.txt";
+
+#[derive(Serialize)]
+pub struct About {
+    version: &'static str,
+    windows: String,
+    webview: Option<String>,
+    /// Đang dùng WebView2 trong gói đầy đủ thay vì bản của Windows.
+    bundled: bool,
+    /// Chạy từ gói phát hành, nên thay file được khi có bản mới.
+    packaged: bool,
+    data: PathBuf,
+    program: PathBuf,
+}
+
+pub fn program_dir() -> PathBuf {
+    std::env::current_exe().ok().and_then(|e| Some(e.parent()?.to_path_buf())).unwrap_or_default()
+}
+
+/// Thư mục chung của ứng dụng, dòng lệnh và agent.
+fn data() -> PathBuf {
+    let app = data_dir("app");
+    app.parent().map(PathBuf::from).unwrap_or(app)
+}
+
+/// ProductName trong registry vẫn ghi "Windows 10" trên Windows 11, nên phân biệt bằng số bản dựng.
+fn windows() -> String {
+    let Ok(key) = LOCAL_MACHINE.open(r"SOFTWARE\Microsoft\Windows NT\CurrentVersion") else { return "Windows".into() };
+    let text = |name| key.get_string(name).unwrap_or_default();
+    let build = text("CurrentBuildNumber");
+    let name = match build.parse::<u32>() {
+        _ if text("InstallationType").starts_with("Server") => "Windows Server",
+        Ok(22000..) => "Windows 11",
+        _ => "Windows 10",
+    };
+    let update = key.get_u32("UBR").map(|n| format!(".{n}")).unwrap_or_default();
+    format!("{name} {} ({build}{update})", text("DisplayVersion"))
+}
+
+#[tauri::command]
+pub async fn about() -> About {
+    About {
+        version: env!("CARGO_PKG_VERSION"),
+        windows: windows(),
+        webview: tauri::webview_version().ok(),
+        bundled: std::env::var_os("WEBVIEW2_BROWSER_EXECUTABLE_FOLDER").is_some(),
+        packaged: program_dir().join(NOTICES).is_file(),
+        data: data(),
+        program: program_dir(),
+    }
+}
+
+/// Giấy phép của mọi thành phần; None khi chạy ngoài gói phát hành.
+#[tauri::command]
+pub async fn notices() -> Option<String> {
+    std::fs::read_to_string(program_dir().join(NOTICES)).ok()
+}
+
+/// Chỉ mở hai thư mục cố định, không nhận đường dẫn từ giao diện.
+#[tauri::command]
+pub async fn open_folder(data: bool) -> Result<()> {
+    let dir = if data { self::data() } else { program_dir() };
+    if !dir.is_dir() {
+        return Err(tr!("Chưa có thư mục {}", "The folder {} does not exist yet", "文件夹 {} 尚不存在", dir.display()));
+    }
+    Command::new("explorer.exe").arg(&dir).spawn().map(drop).map_err(|e| e.to_string())
+}

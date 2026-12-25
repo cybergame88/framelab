@@ -1,0 +1,3 @@
+# Build ra ngoài OneDrive để tránh đồng bộ và khoá file.
+[build]
+target-dir = "C:/temp_build/framelab"

@@ -1,0 +1,17 @@
+[package]
+name = "framelab-cli"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "framelab"
+path = "src/main.rs"
+
+[dependencies]
+framelab-core.workspace = true
+framelab-io.workspace = true
+tokio.workspace = true
+
+[build-dependencies]
+static_vcruntime = "3"

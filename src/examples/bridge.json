@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "bridges": [{
+    "name": "EM27 qua cổng ảo",
+    "a": { "type": "serial", "port": "virtual" },
+    "b": { "type": "serial", "port": "usb:1EAB:1D06", "baud": 9600 },
+    "record": "em27-capture.jsonl"
+  }]
+}

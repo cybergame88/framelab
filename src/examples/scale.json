@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 1,
+  "devices": [{
+    "name": "Cân điện tử",
+    "transport": { "type": "tcpServer", "listen": "127.0.0.1:9028" },
+    "framing": { "type": "startEnd", "start": "02", "end": "03", "trailer": 1, "maxLength": 64, "timeoutMs": 500 },
+    "variables": { "weight": 12.5, "stable": 1 },
+    "sessionVariables": { "count": 0 },
+    "messages": {
+      "Read": { "fields": [
+        { "const": "52", "name": "cmd" },
+        { "type": "checksum", "algorithm": "xor8", "suffix": "03" }
+      ]},
+      "Stream": { "fields": [
+        { "const": "53", "name": "cmd" },
+        { "type": "uint", "size": 1, "name": "on" },
+        { "type": "checksum", "algorithm": "xor8", "suffix": "03" }
+      ]},
+      "Weight": { "fields": [
+        { "const": "57" },
+        { "type": "bits", "size": 1, "parts": [
+          { "name": "fixed", "bits": 7, "value": 32 },
+          { "name": "isStable", "bits": 1, "value": "$stable" }
+        ]},
+        { "type": "asciiNumber", "name": "value", "width": 8, "decimals": 2, "value": "$weight" },
+        { "type": "checksum", "algorithm": "xor8", "suffix": "03" }
+      ]},
+      "Nak": { "framed": false, "fields": [{ "const": "15" }] }
+    },
+    "flow": {
+      "initial": "Chờ",
+      "states": {
+        "Chờ": { "on": [
+          { "event": { "received": "Stream" }, "if": [{ "left": "$msg.on", "op": "==", "right": 1 }], "goto": "Gửi liên tục" }
+        ]},
+        "Gửi liên tục": { "on": [
+          { "event": { "everyMs": 100 }, "do": [{ "send": "Weight" }] },
+          { "event": { "received": "Stream" }, "if": [{ "left": "$msg.on", "op": "==", "right": 0 }], "goto": "Chờ" }
+        ]}
+      },
+      "any": [
+        { "event": { "received": "Read" }, "do": [
+          { "increment": { "count": 1 } },
+          { "delayMs": 50 },
+          { "send": "Weight" },
+          { "log": "Lần đọc thứ $count: $weight kg" }
+        ]},
+        { "event": { "unmatched": true }, "do": [{ "send": "Nak" }] }
+      ]
+    }
+  }]
+}

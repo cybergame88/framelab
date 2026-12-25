@@ -1,0 +1,18 @@
+{
+  "version": "0.4.0",
+  "vi": [
+    "Tự báo khi có bản mới, cập nhật bằng một lần bấm.",
+    "Hướng dẫn đầy đủ trong ứng dụng, bấm F1 để mở phần của trang đang xem.",
+    "Mỗi tính năng một khung riêng, thông báo có màu theo loại, chọn baud từ danh sách."
+  ],
+  "en": [
+    "Tells you about new versions and updates with one click.",
+    "Full help inside the application; press F1 for the page you are on.",
+    "Each feature has its own frame, notifications are coloured by kind, and the baud rate is chosen from a list."
+  ],
+  "zh": [
+    "有新版本时自动提示，一键更新。",
+    "应用内提供完整帮助，按 F1 打开当前页面的说明。",
+    "每个功能有独立边框，通知按类型显示颜色，波特率可从列表选择。"
+  ]
+}

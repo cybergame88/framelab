@@ -1,0 +1,43 @@
+# Đẩy tag v<phiên bản> thì kiểm tra, đóng gói, ký và phát hành. Cần secret FRAMELAB_SIGNING_KEY (xem src/release/key.mjs).
+name: Release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: bash
+        working-directory: src
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check the version and the signing key
+        env:
+          KEY: ${{ secrets.FRAMELAB_SIGNING_KEY }}
+        run: |
+          [ -n "$KEY" ] || { echo "::error::Add the repository secret FRAMELAB_SIGNING_KEY"; exit 1; }
+          grep -qx "version = \"${GITHUB_REF_NAME#v}\"" Cargo.toml || { echo "::error::The tag does not match the version in src/Cargo.toml"; exit 1; }
+      - run: rustup toolchain install 1.99.1 --profile minimal --component clippy && rustup default 1.99.1
+      - run: node app/ui/build.mjs
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - run: cargo test --workspace --locked
+      - name: Package and sign
+        env:
+          FRAMELAB_SIGNING_KEY: ${{ secrets.FRAMELAB_SIGNING_KEY }}
+        run: node release/make.mjs
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node -e 'const n=require("./release/notes.json");console.log([n.en,n.vi,n.zh].map(l=>l.map(x=>"- "+x).join("\n")).join("\n\n"))' > notes.md
+          cd /c/temp_build/framelab-release
+          V="${GITHUB_REF_NAME#v}"
+          gh release create "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --title "FrameLab $V" --notes-file "$GITHUB_WORKSPACE/src/notes.md" \
+            "FrameLab-$V-x64.zip" "FrameLab-$V-x64-full.zip" update.json update.json.sig

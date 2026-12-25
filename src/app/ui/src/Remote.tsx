@@ -1,0 +1,324 @@
+import { language, tr } from "./i18n";
+import { invoke } from "@tauri-apps/api/core";
+import { useEffect, useRef, useState } from "react";
+import type { Device, Transport } from "./model";
+import { addSimulated, call, findRemote, get, set, simulatedName, loadRemote, openRemote, setupText, toast, useStore, type Access, type Machine, type Rights, type Setup } from "./store";
+import { QrCamera, QrImage, readQrImage } from "./Qr";
+import { Baud, Icon, Part, Check, IconButton, Num, Row, Select, Text, tone } from "./ui";
+
+const accessName = (a: Access) => (a === "control" ? tr("điều khiển") : tr("chỉ xem"));
+const rightsText = (r: Rights, setups: Record<string, Setup> = {}) => Object.entries(r).map(([d, a]) => `${d} (${[accessName(a), setupText(setups[d])].filter(Boolean).join(", ")})`).join(", ");
+
+type Preview = { name: string; devices: Rights; setups: Record<string, Setup>; expires: number | null };
+/** `definition`: thiết bị giả lập gửi kèm, chụp lại từ project lúc bật chia sẻ. */
+type Share = { name: string; transport: Transport; gapMs?: number; definition?: Partial<Device> };
+type ShareConfig = { name: string; relay: string; devices: Share[] };
+
+// Giữ phần đang nhập khi chuyển trang.
+let keptCode = "";
+let keptShare: ShareConfig | null = null;
+
+function Pairing() {
+  const [code, setCode] = useState(keptCode);
+  const [preview, setPreview] = useState<Preview | null>(null);
+  const [problem, setProblem] = useState("");
+  const [waiting, setWaiting] = useState(false);
+  const [camera, setCamera] = useState(false);
+  const [imageProblem, setImageProblem] = useState("");
+  const file = useRef<HTMLInputElement>(null);
+  const remote = useStore((s) => s.remote);
+  useEffect(() => {
+    keptCode = code;
+    setPreview(null);
+    setProblem("");
+    if (!code.trim()) return;
+    let live = true;
+    invoke<Preview>("read_invite", { code }).then((p) => live && setPreview(p), (e) => live && setProblem(String(e)));
+    return () => void (live = false);
+  }, [code]);
+  const fromImage = async (image: Blob) => {
+    setImageProblem("");
+    const found = await readQrImage(image).catch(() => null);
+    if (found) setCode(found);
+    else setImageProblem(tr("Không thấy mã QR trong ảnh này. Thử ảnh rõ hơn, chụp thẳng và đủ cả viền trắng."));
+  };
+  // Dán ảnh ở bất kỳ đâu trong trang.
+  useEffect(() => {
+    if (waiting) return;
+    const paste = (e: ClipboardEvent) => {
+      const image = [...(e.clipboardData?.files ?? [])].find((f) => f.type.startsWith("image/"));
+      if (!image) return;
+      e.preventDefault();
+      void fromImage(image);
+    };
+    window.addEventListener("paste", paste);
+    return () => window.removeEventListener("paste", paste);
+  }, [waiting]);
+  const pair = async () => {
+    setWaiting(true);
+    const m = await call<Machine>("pair", { code });
+    setWaiting(false);
+    await loadRemote();
+    if (!m) return;
+    setCode("");
+    keptCode = "";
+    const invited = Object.keys(preview?.devices ?? {}).filter((d) => d in m.devices);
+    invited.forEach((d) => openRemote(m, d));
+    const copies = invited.filter((d) => m.setups[d]?.simulated);
+    for (const d of copies) await addSimulated(m, d);
+    if (invited.length) toast("ok", [tr("Đã ghép nối với {0}. Thiết bị được tạo theo cấu hình của máy đó: {1}.", m.name, rightsText(Object.fromEntries(invited.map((d) => [d, m.devices[d]])), m.setups)), copies.length ? tr("Kèm bản giả lập để dùng khi máy đó tắt: {0}.", copies.map(simulatedName).join(", ")) : ""].join(" ").trim(), 15000);
+  };
+  return (
+    <>
+      <textarea className="mono" rows={3} spellCheck={false} disabled={waiting} aria-label={tr("Mã mời")} placeholder={tr("Dán mã mời bắt đầu bằng FRAMELAB1-")} value={code} onChange={(e) => { setImageProblem(""); setCode(e.target.value); }} />
+      <div className="line">
+        <button type="button" className={camera ? "halt" : ""} disabled={waiting} onClick={() => { setImageProblem(""); setCamera(!camera); }}>{camera ? tr("Tắt camera") : tr("Quét QR bằng camera")}</button>
+        <button type="button" disabled={waiting} onClick={() => file.current?.click()}>{tr("Chọn ảnh QR")}</button>
+        <input ref={file} type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void fromImage(f); }} />
+        <span className="note">{tr("hoặc dán ảnh bằng Ctrl+V")}</span>
+      </div>
+      {camera && !waiting && <QrCamera onFound={(text) => { setCode(text); setCamera(false); }} />}
+      {imageProblem && <p className="errors">{imageProblem}</p>}
+      {problem && <p className="errors">{problem}</p>}
+      {preview && (
+        <>
+          <p>{tr("Máy {0} mời bạn dùng: {1}.", preview.name, rightsText(preview.devices, preview.setups))}</p>
+          {preview.expires !== null && preview.expires * 1000 < Date.now() && <p className="errors">{tr("Mã này đã hết hạn.")}</p>}
+          <p className="note">{waiting ? tr("Đang chờ người ở máy kia đồng ý. Đọc cho họ khoá của máy này để so: {0}", remote?.key ?? "") : tr("Người ở máy kia sẽ được hỏi trước khi bạn vào được.")}</p>
+        </>
+      )}
+      <button type="button" className={tone("primary", waiting)} disabled={!preview || waiting} onClick={pair}>{waiting ? tr("Đang chờ đồng ý…") : tr("Ghép nối")}</button>
+    </>
+  );
+}
+
+function MachineCard({ machine: m }: { machine: Machine }) {
+  const [state, setState] = useState("");
+  const [asking, setAsking] = useState(false);
+  const project = useStore((s) => s.project);
+  const check = async () => {
+    setAsking(true);
+    setState("");
+    const found = await call<Machine>("refresh_machine", { id: m.id });
+    setState(found ? tr("Đang bật") : tr("Không dùng được"));
+    setAsking(false);
+    await loadRemote();
+  };
+  return (
+    <li className="card">
+      <div className="line">
+        <strong>{m.name}</strong><span className="note mono">{m.id.slice(0, 10)}</span><span className="spring" />
+        <span className="note">{state}</span>
+        <button type="button" className={tone("", asking)} disabled={asking} onClick={check}>{asking ? tr("Đang hỏi…") : tr("Kiểm tra")}</button>
+        <IconButton icon="remove" label={tr("Bỏ máy {0}", m.name)} onClick={async () => { await call("forget_machine", { id: m.id }); await loadRemote(); }} />
+      </div>
+      {Object.entries(m.devices).map(([d, a]) => (
+        <div className="line" key={d}>
+          <span>{d}</span><span className="note">{[accessName(a), setupText(m.setups[d])].filter(Boolean).join(", ")}</span><span className="spring" />
+          {m.setups[d]?.simulated && <button type="button" onClick={async () => { const index = await addSimulated(m, d); if (index >= 0) set({ view: { page: "device", index, tab: "messages" } }); }}>{(project.devices ?? []).some((x) => x.name === simulatedName(d)) ? tr("Mở bản giả lập") : tr("Lấy bản giả lập")}</button>}
+          <button type="button" onClick={() => openRemote(m, d)}>{findRemote(project, m, d) >= 0 ? tr("Mở cầu nối") : tr("Tạo cầu nối")}</button>
+        </div>
+      ))}
+    </li>
+  );
+}
+
+/** Bỏ đầu nối và file ghi: chúng chỉ có nghĩa ở máy này. */
+const snapshot = ({ transport: _, record: __, ...rest }: Device): Partial<Device> => structuredClone(rest);
+
+function ShareSetup({ config, put }: { config: ShareConfig; put: (c: Partial<ShareConfig>) => void }) {
+  const ports = useStore((s) => s.ports);
+  const devices = useStore((s) => s.project.devices) ?? [];
+  const custom = config.relay !== "public" && config.relay !== "none";
+  const device = (i: number, change: Partial<Share>) => put({ devices: config.devices.map((d, k) => (k === i ? { ...d, ...change } : d)) });
+  const add = () => {
+    let n = 1;
+    while (config.devices.some((d) => d.name === `device${n}`)) n++;
+    const p = ports.find((p) => p.reference) ?? ports[0];
+    put({ devices: [...config.devices, { name: `device${n}`, transport: { type: "serial", port: p?.reference ?? p?.name ?? "COM1", baud: 9600 } }] });
+  };
+  return (
+    <>
+      <Part title={tr("Thiết bị cho máy khác dùng")}>
+      {!config.devices.length && <p className="note">{tr("Chưa có. Máy khác chỉ dùng được những thiết bị bạn thêm ở đây.")}</p>}
+      {config.devices.map((d, i) => {
+        const t = d.transport;
+        return (
+          <div className="card" key={i}>
+            <div className="line">
+              <Text label={tr("Tên thiết bị")} value={d.name} onChange={(name) => device(i, { name: name ?? "" })} /><span className="spring" />
+              <IconButton icon="remove" label={tr("Bỏ {0}", d.name)} onClick={() => put({ devices: config.devices.filter((_, k) => k !== i) })} />
+            </div>
+            <Row label={tr("Kiểu kết nối")}>
+              <Select label={tr("Kiểu kết nối")} value={t.type} options={[["serial", tr("Cổng COM có sẵn")], ["tcpClient", tr("Thiết bị TCP")]]} onChange={(k) => device(i, { transport: k === "serial" ? { type: "serial", port: ports[0]?.reference ?? ports[0]?.name ?? "COM1", baud: 9600 } : { type: "tcpClient", connect: "192.168.1.50:4001" } })} />
+            </Row>
+            {t.type === "serial" && (
+              <>
+                <Row label={tr("Cổng")}><Select label={tr("Cổng")} value={t.port} options={ports.map((p): [string, string] => [p.reference ?? p.name, `${p.name}  ${p.description}`])} onChange={(port) => device(i, { transport: { ...t, port } })} /></Row>
+                <Row label="Baud" hint={tr("Phần mềm ở máy kia đổi được baud qua cổng COM ảo.")}><Baud value={t.baud} onChange={(baud) => device(i, { transport: { ...t, baud } })} /></Row>
+              </>
+            )}
+            {t.type === "tcpClient" && <Row label={tr("Địa chỉ")}><Text className="mono" value={t.connect} onChange={(connect) => device(i, { transport: { ...t, connect: connect ?? "" } })} /></Row>}
+            <Row label={tr("Gom khung (ms)")} hint={tr("Với giao thức chia khung theo khoảng lặng như Modbus RTU, đặt bằng khoảng lặng đó. Để trống nếu không cần.")}><Num value={d.gapMs} fallback={0} onChange={(gapMs) => device(i, { gapMs })} /></Row>
+            <Row label={tr("Gửi kèm bản giả lập")} hint={tr("Máy được mời nhận bản tin và luồng của thiết bị này trong project, để làm việc cả khi máy bạn tắt.")}>
+              <Select label={tr("Gửi kèm bản giả lập")} value={d.definition?.name ?? ""} options={[["", tr("Không gửi")], ...devices.map((x): [string, string] => [x.name, x.name])]} onChange={(name) => { const found = devices.find((x) => x.name === name); device(i, { definition: found && snapshot(found) }); }} />
+            </Row>
+          </div>
+        );
+      })}
+      <button type="button" onClick={add}><Icon name="plus" /> {tr("Thêm thiết bị chia sẻ")}</button>
+      </Part>
+      <Part title={tr("Máy này")}>
+      <Row label={tr("Tên máy này")}><Text value={config.name} placeholder={tr("tên máy tính")} onChange={(name) => put({ name: name ?? "" })} /></Row>
+      <Row label="Relay" hint={config.relay === "public" ? tr("Relay công cộng của dự án iroh, dùng khi không đi trực tiếp được. Hợp với thử nghiệm; dùng lâu dài nên có relay riêng.") : config.relay === "none" ? tr("Chỉ dùng được trong cùng mạng LAN hoặc VPN.") : tr("Ví dụ https://relay.congty.vn. Máy kia tự biết địa chỉ này từ mã mời.")}>
+        <Select label="Relay" value={custom ? "custom" : config.relay} options={[["public", tr("Công cộng")], ["custom", tr("Riêng")], ["none", tr("Không dùng")]]} onChange={(v) => put({ relay: v === "custom" ? "https://" : v })} />
+      </Row>
+      {custom && <Row label={tr("Địa chỉ relay")}><Text className="mono" value={config.relay} onChange={(relay) => put({ relay: relay ?? "" })} /></Row>}
+      </Part>
+    </>
+  );
+}
+
+function Requests() {
+  const pending = useStore((s) => s.share?.pending) ?? [];
+  return pending.map((p) => (
+    <div className="card asking" key={p.no} role="alert">
+      <p><strong>{tr("{0} xin dùng: {1}", p.name, rightsText(p.devices))}</strong></p>
+      <p>{tr("Khoá của máy đó: {0}. Hỏi người kia để chắc là đúng máy.", p.key)}</p>
+      <div className="line">
+        <button type="button" className="go" onClick={() => call("answer_request", { no: p.no, yes: true })}>{tr("Cho phép")}</button>
+        <button type="button" className="danger" onClick={() => call("answer_request", { no: p.no, yes: false })}>{tr("Từ chối")}</button>
+      </div>
+    </div>
+  ));
+}
+
+function Invite({ devices }: { devices: string[] }) {
+  const [chosen, setChosen] = useState<string[]>(devices.slice(0, 1));
+  const [access, setAccess] = useState<Access>("control");
+  const [minutes, setMinutes] = useState("10");
+  const [code, setCode] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const count = useStore((s) => s.share?.invites ?? 0);
+  const make = async () => {
+    setBusy(true);
+    setCopied(false);
+    setCode((await call<string>("create_invite", { devices: chosen, access, minutes: minutes === "always" ? null : Number(minutes) })) ?? "");
+    setBusy(false);
+  };
+  return (
+    <Part title={tr("Mời một máy")}>
+      <div className="line">{devices.map((d) => <Check key={d} checked={chosen.includes(d)} onChange={(on) => setChosen(on ? [...chosen, d] : chosen.filter((c) => c !== d))}>{d}</Check>)}</div>
+      <Row label={tr("Quyền")}><Select label={tr("Quyền")} value={access} options={[["control", tr("điều khiển")], ["view", tr("chỉ xem")]]} onChange={(a) => setAccess(a as Access)} /></Row>
+      <Row label={tr("Hết hạn sau")}><Select label={tr("Hết hạn sau")} value={minutes} options={[["10", tr("10 phút")], ["60", tr("1 giờ")], ["1440", tr("1 ngày")], ["always", tr("Không giới hạn")]]} onChange={setMinutes} /></Row>
+      {minutes === "always" && <p className="note">{tr("Mã còn hiệu lực tới khi có máy dùng hoặc bạn huỷ, kể cả sau khi mở lại FrameLab. Máy dùng mã vẫn cần bạn cho phép.")}</p>}
+      <div className="line">
+        <button type="button" className={tone("primary", busy)} disabled={!chosen.length || busy} onClick={make}>{busy ? tr("Đang tạo…") : tr("Tạo mã mời")}</button>
+        {count > 0 && <button type="button" className="danger" onClick={() => { setCode(""); call("cancel_invites"); }}>{tr("Huỷ {0} mã chưa dùng", count)}</button>}
+      </div>
+      {code && count > 0 && (
+        <>
+          <QrImage code={code} />
+          <textarea className="mono" rows={5} readOnly aria-label={tr("Mã mời vừa tạo")} value={code} onFocus={(e) => e.target.select()} />
+          <div className="line">
+            <button type="button" className={copied ? "go soft" : ""} onClick={async () => { await navigator.clipboard.writeText(code); setCopied(true); }}>{copied ? tr("Đã sao chép") : tr("Sao chép mã")}</button>
+            <span className="note">{tr("Mã chỉ dùng được một lần. Gửi qua kênh bạn tin tưởng.")}</span>
+          </div>
+        </>
+      )}
+    </Part>
+  );
+}
+
+function ShareRunning() {
+  const s = useStore((s) => s.share)!;
+  return (
+    <>
+      <dl className="facts">
+        <div><dt>{tr("Tên máy này")}</dt><dd>{s.name}</dd></div>
+        <div><dt>Relay</dt><dd>{s.relayConnected === null ? tr("Không dùng") : s.relayConnected ? tr("đã kết nối") : tr("chưa kết nối")}</dd></div>
+        {s.devices.map((d) => (
+          <div key={d.name}><dt>{d.name}</dt><dd>{!d.users.length ? tr("chưa ai dùng") : <>
+            {d.open ? "" : tr("chưa mở được thiết bị.") + " "}{d.controller ? tr("{0} đang điều khiển", d.controller) : tr("chưa ai điều khiển")}{d.users.length > 1 && `; ${tr("đang dùng: {0}", d.users.join(", "))}`}
+          </>}</dd></div>
+        ))}
+      </dl>
+    </>
+  );
+}
+
+function Trusted() {
+  const s = useStore((s) => s.share)!;
+  return (
+    <Part title={tr("Máy được tin")}>
+      {!s.trusted.length && <p className="note">{tr("Chưa có. Máy khác vào danh sách này sau khi bạn cho phép.")}</p>}
+      <ul className="cards">
+        {s.trusted.map((t) => (
+          <li className="card" key={t.id}>
+            <div className="line">
+              <strong>{t.name}</strong><span className="note mono">{t.id.slice(0, 10)}</span><span className="spring" />
+              <button type="button" className="danger" onClick={() => call("revoke_machine", { id: t.id })}>{tr("Thu hồi")}</button>
+            </div>
+            <span>{rightsText(t.devices)}</span>
+            <span className="note">{tr("từ {0}", new Date(t.added * 1000).toLocaleString(language() === "zh" ? "zh-CN" : language()))}</span>
+          </li>
+        ))}
+      </ul>
+    </Part>
+  );
+}
+
+const parseShare = (text: string): ShareConfig => {
+  try {
+    return { name: "", relay: "public", devices: [], ...JSON.parse(text) };
+  } catch {
+    return { name: "", relay: "public", devices: [] };
+  }
+};
+
+export function Remote() {
+  const remote = useStore((s) => s.remote);
+  const error = useStore((s) => s.remoteError);
+  const share = useStore((s) => s.share);
+  const [config, setConfig] = useState<ShareConfig | null>(keptShare);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => void loadRemote(), []);
+  useEffect(() => {
+    if (remote && !config) setConfig(parseShare(remote.share));
+  }, [remote, config]);
+  const put = (c: Partial<ShareConfig>) => setConfig((keptShare = { ...config!, ...c }));
+  const toggle = async () => {
+    setBusy(true);
+    // Gửi bản mới nhất nếu thiết bị đó đã được sửa sau khi chọn.
+    const latest = (d: Share) => { const now = get().project.devices?.find((x) => x.name === d.definition?.name); return now ? { ...d, definition: snapshot(now) } : d; };
+    await (share ? call("stop_share") : call("start_share", { config: JSON.stringify({ ...config!, devices: config!.devices.map(latest) }, null, 2) }));
+    setBusy(false);
+  };
+  if (error) return <div className="page"><p className="errors">{tr("Chưa dùng được kết nối từ xa: {0}", error)}</p></div>;
+  if (!remote || !config) return <div className="page" />;
+  return (
+    <div className="page columns two">
+      <section>
+        <h2 className="feature"><Icon name="use" />{tr("Dùng thiết bị ở máy khác")}</h2>
+        <p className="note">{tr("Người ở máy có thiết bị bật chia sẻ rồi gửi cho bạn mã mời hoặc ảnh mã QR. Kết nối được mã hoá giữa hai máy.")}</p>
+        <Part title={tr("Nhập mã mời")}><Pairing /></Part>
+        {remote.machines.length > 0 && <Part title={tr("Máy đã ghép nối")}><ul className="cards">{remote.machines.map((m) => <MachineCard key={m.id} machine={m} />)}</ul></Part>}
+        <Part title={tr("Kết nối")}>
+          <Check checked={remote.relayOnly} onChange={async (on) => { await call("set_relay_only", { on }); await loadRemote(); }}>{tr("Luôn đi qua relay (để kiểm tra khi không đi trực tiếp được)")}</Check>
+          <p className="note">{tr("Khoá của máy này: {0}", remote.key)}</p>
+        </Part>
+      </section>
+      <section>
+        <h2 className="feature"><Icon name="share" />{tr("Chia sẻ thiết bị ở máy này")}</h2>
+        <p className="note">{tr("Máy khác dùng được thiết bị cắm ở đây, sau khi có mã mời và được bạn cho phép.")}</p>
+        <Requests />
+        {share ? <ShareRunning /> : <ShareSetup config={config} put={put} />}
+        <button type="button" className={tone(share ? "halt" : "go", busy)} disabled={busy || (!share && !config.devices.length)} onClick={toggle}>{share ? (busy ? tr("Đang dừng…") : tr("Dừng chia sẻ")) : busy ? tr("Đang mở…") : tr("Bắt đầu chia sẻ")}</button>
+        {!share && <p className="note">{tr("Khi mở lại FrameLab, bạn cần bật chia sẻ lại.")}</p>}
+        {share && <Invite devices={share.devices.map((d) => d.name)} />}
+        {share && <Trusted />}
+      </section>
+    </div>
+  );
+}

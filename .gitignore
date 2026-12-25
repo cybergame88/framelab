@@ -1,0 +1,7 @@
+target/
+node_modules/
+*.pem
+
+# Của người khác, chỉ để tham khảo trên máy này: mã nguồn GPL và tài liệu có bản quyền.
+docs/refs/
+docs/**/*.pdf

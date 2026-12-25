@@ -1,0 +1,90 @@
+{
+  "schemaVersion": 1,
+  "devices": [{
+    "name": "Newland EM27",
+    "transport": { "type": "tcpServer", "listen": "127.0.0.1:9027" },
+    "framing": {
+      "type": "startEnd",
+      "start": "7E 01 30 30 30 30",
+      "end": "3B 03",
+      "sendStart": "02 01 30 30 30 30"
+    },
+    "variables": { "barcode": "QR-0001" },
+    "messages": {
+      "Settings": {
+        "type": "commandList",
+        "syntax": {
+          "permanent": "@", "temporary": "#",
+          "groupSeparator": ";", "itemSeparator": ",",
+          "tagLength": 3, "nameLength": 3,
+          "queryCurrent": "*", "queryDefault": "&", "queryRange": "^"
+        },
+        "reply": { "ok": "06", "badValue": "15", "unknown": "05" },
+        "parameters": {
+          "SCNMOD": { "default": "2", "range": "0|2-4|7|15" },
+          "SCNENA": { "default": "1", "range": "0-1" },
+          "SCNTCE": { "default": "0", "range": "0-1" },
+          "SCNTCT": { "default": "015404", "hexMax": 10, "note": "Độ dài tối đa là giả định" },
+          "SCNTCP": { "default": "015004", "hexMax": 10, "note": "Độ dài tối đa là giả định" },
+          "SCNTQT": { "hexMax": 10, "note": "Không có trong tài liệu" },
+          "SCNTQP": { "hexMax": 10, "note": "Không có trong tài liệu" },
+          "SCNTRG": { "default": "0", "range": "0-1", "listed": false },
+          "ORTSET": { "default": "10000", "range": "0-3600000" },
+          "GRBENA": { "default": "1", "range": "0-1" },
+          "232BAD": { "default": "3", "range": "0-8" },
+          "C11DEF": { "info": true, "note": "Chỉ liệt kê, chưa khôi phục mặc định cho riêng Code 11" },
+          "C11ENA": { "default": "0", "range": "0-1" },
+          "C11MIN": { "default": "4", "range": "1-127" },
+          "C11MAX": { "default": "48", "range": "1-127" },
+          "C11CHK": { "default": "0", "range": "0-5" },
+          "C11TCK": { "default": "0", "range": "0-1" },
+          "CPRENA": { "default": "0", "range": "0-1" },
+          "CPRSET": { "hexMax": 10, "note": "Độ dài tối đa là giả định" },
+          "CSUENA": { "default": "0", "range": "0-1" },
+          "CSUSET": { "hexMax": 10, "note": "Độ dài tối đa là giả định" },
+          "TSUENA": { "default": "1", "range": "0-1" },
+          "TSUSET": { "default": "0D", "hexMax": 7, "note": "Độ dài tối đa là giả định" },
+          "QRYFWV": { "default": "Firmware Version: UJ101.ST.H05.2\r\n", "info": true },
+          "QRYPDN": { "default": "Product Name: NLS-EM27-01\r\n", "info": true },
+          "FACDEF": { "reset": true, "listed": false }
+        }
+      },
+      "Barcode": {
+        "framed": false,
+        "fields": [
+          { "name": "prefix", "type": "bytes", "value": "$Settings.CPRSET", "if": { "left": "$Settings.CPRENA", "op": "==", "right": 1 } },
+          { "name": "data", "type": "string", "value": "$barcode" },
+          { "name": "suffix", "type": "bytes", "value": "$Settings.CSUSET", "if": { "left": "$Settings.CSUENA", "op": "==", "right": 1 } },
+          { "name": "terminator", "type": "bytes", "value": "$Settings.TSUSET", "if": { "left": "$Settings.TSUENA", "op": "==", "right": 1 } }
+        ]
+      }
+    },
+    "flow": {
+      "scope": "device",
+      "initial": "Bật",
+      "states": {
+        "Bật": { "on": [
+          { "event": { "start": true }, "if": [{ "left": "$Settings.SCNENA", "op": "==", "right": 0 }], "goto": "Tắt" },
+          { "event": { "set": "SCNENA", "to": "0" }, "goto": "Tắt" },
+          { "event": { "set": "SCNENA", "to": "1" }, "goto": "Đang đọc" },
+          { "event": { "set": "SCNTRG", "to": "1" }, "goto": "Đang đọc" },
+          { "event": { "button": "Quét" }, "do": [{ "send": "Barcode" }] }
+        ]},
+        "Đang đọc": { "on": [
+          { "event": { "afterMs": 200 }, "do": [{ "send": "Barcode" }], "goto": "Bật" },
+          { "event": { "set": "SCNENA", "to": "0" }, "goto": "Tắt" },
+          { "event": { "set": "SCNENA", "to": "1" }, "goto": "Đang đọc" },
+          { "event": { "set": "SCNTRG", "to": "1" }, "goto": "Đang đọc" },
+          { "event": { "set": "SCNTRG", "to": "0" }, "goto": "Bật" },
+          { "event": { "button": "Quét" }, "do": [{ "send": "Barcode" }] }
+        ]},
+        "Tắt": { "on": [
+          { "event": { "set": "SCNENA", "to": "1" }, "goto": "Đang đọc" }
+        ]}
+      },
+      "any": [
+        { "event": { "set": "FACDEF" }, "goto": "Bật" }
+      ]
+    }
+  }]
+}

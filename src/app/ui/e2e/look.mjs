@@ -1,0 +1,53 @@
+// Chụp các trang để xem bằng mắt: node e2e/look.mjs [dark]
+import { copyFileSync, mkdtempSync } from "node:fs";
+import { connect } from "node:net";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { launch, sleep } from "./app.mjs";
+
+const dark = process.argv[2] === "dark";
+const file = join(mkdtempSync(join(tmpdir(), "framelab-")), "em27.json");
+copyFileSync(join(process.env.FRAMELAB_SOURCE, "examples", "em27.json"), file);
+const a = await launch(file, { dark });
+const p = a.page;
+const n = (s) => (dark ? `dark-${s}` : s);
+try {
+  await p.locator(".side").getByText("Newland EM27").waitFor();
+  await p.getByRole("button", { name: "Thêm thiết bị" }).click();
+  await p.getByRole("button", { name: /Cân điện tử/ }).click();
+  await p.getByRole("button", { name: "Thêm thiết bị" }).click();
+  await p.getByRole("button", { name: /^Cầu nối/ }).click();
+  await a.shot(n("bridge"));
+  await p.locator(".side").getByText("Newland EM27").click();
+  await a.shot(n("connection"));
+  await p.getByRole("button", { name: "Chạy", exact: true }).click();
+  await p.getByRole("button", { name: "Dừng", exact: true }).waitFor();
+  const s = connect(9027, "127.0.0.1");
+  await sleep(500);
+  s.write(Buffer.from("7E013030303040" + Buffer.from("SCNENA1").toString("hex") + "3B03", "hex"));
+  await sleep(500);
+  await p.getByRole("tab", { name: "Bản tin và biến" }).click();
+  await sleep(400);
+  await a.shot(n("messages"));
+  await p.locator(".sublist").getByText("Barcode").click();
+  await sleep(400);
+  await a.shot(n("fields"));
+  await p.getByRole("tab", { name: "Luồng" }).click();
+  await sleep(600);
+  await a.shot(n("flow"));
+  await p.locator(".transition").filter({ hasText: "sau 200 ms" }).click();
+  await sleep(200);
+  await a.shot(n("transition"));
+  await p.getByRole("tab", { name: "Điều khiển" }).click();
+  await p.getByRole("button", { name: "Quét" }).click();
+  await sleep(400);
+  await a.shot(n("control"));
+  await p.locator(".side").getByText("Sơ đồ").click();
+  await sleep(700);
+  await a.shot(n("topology"));
+  await p.locator(".side").getByText("Phát lại").click();
+  await a.shot(n("replay"));
+  s.destroy();
+} catch (e) { console.log(String(e).slice(0, 700)); await a.shot("fail"); }
+console.log("problems", a.problems);
+await a.close();

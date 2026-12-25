@@ -1,0 +1,99 @@
+# Checklist
+
+`[x]` nghĩa là đã làm **và** đã có test hoặc lần chạy thật chứng minh. Chi tiết từng giai đoạn: [PLAN.md](PLAN.md).
+
+## Giai đoạn 0: thử rủi ro
+
+- [x] Cài usbip-win2 khi bật Secure Boot
+- [x] Tạo cổng COM ảo, đối chiếu 22/22 lệnh với EM27 thật
+- [ ] So bản giả lập với EM27 thật lúc đọc một mã
+- [x] Thử `ReadIntervalTimeout` trên COM ảo
+- [ ] Thử cặp USB-to-COM nối chéo (chưa có phần cứng; cổng thật duy nhất đã thử là EM27 qua USB CDC)
+- [ ] Thử iroh giữa hai mạng khác nhau (mới thử trên một máy, xem giai đoạn 4)
+- [x] Mẫu sơ đồ trạng thái trên React Flow (30 trạng thái, 90 mũi tên: kéo vẫn đạt 60 khung hình/giây)
+
+## Giai đoạn 1: engine và TCP
+
+- [x] 1.1 Workspace, đọc file project, báo lỗi cấu hình kèm vị trí
+- [x] 1.2 Tách khung: ký tự kết thúc, độ dài cố định, trường độ dài, đầu/cuối có ký tự thoát, khoảng lặng, thô
+- [x] 1.3 Mã hoá và giải mã bản tin: số, BCD, số ASCII, chuỗi, bit, enum, độ dài, checksum
+- [x] 1.4 Bản tin dạng danh sách lệnh (kiểu Newland)
+- [x] 1.5 Máy trạng thái: sự kiện, điều kiện, hành động, timer, biến
+- [x] 1.6 TCP server và TCP client
+- [x] 1.7 CLI: `framelab check`, `framelab run`
+- [x] 1.8 Project mẫu `em27.json` và `scale.json`
+
+**Nghiệm thu**
+
+- [x] `em27.json` cho phản hồi giống dữ liệu ghi từ EM27 thật
+- [x] `em27.json` cho kết quả giống bản thử viết cứng khi chạy cạnh nhau
+- [x] Đúng khi dữ liệu đến từng byte và khi nhiều khung dính nhau
+- [x] Đúng khi có 10 client cùng lúc
+
+## Giai đoạn 2: serial và cầu nối cục bộ
+
+- [x] COM ảo và mọi cổng COM có sẵn dùng chung một interface
+- [x] Nhớ thiết bị theo VID/PID và số seri
+- [x] Nối COM ↔ COM, COM ↔ TCP, có ghi lưu lượng
+- [x] Cảnh báo lệch baud/parity, giả lập độ trễ theo baud, mô phỏng rút cáp
+- [x] **Nghiệm thu:** cùng project mẫu chạy qua serial mà chỉ đổi `transport`
+
+## Giai đoạn 3: giao diện (MVP)
+
+- [x] Topology trực tiếp, kéo dây để đổi kết nối hoặc tạo cầu nối
+- [x] Màn hình thiết bị, bản tin, luồng, điều khiển, log
+- [x] Tạo lỗi có chủ đích
+- [x] Ghi và phát lại lưu lượng
+- [x] Hoàn tác, hỏi lưu khi đóng, mở/lưu/xuất file
+- [x] Kiểm thử tự động: dựng EM27 từ thiết bị trống chỉ bằng giao diện, trả lời giống 25/25 lệnh ghi từ máy thật
+- [x] Nút quan trọng có màu theo trạng thái
+- [x] Giao diện tiếng Việt, Anh, Trung; nền sáng, tối hoặc theo Windows
+- [ ] **Nghiệm thu:** người mới dựng được EM27 mà không sửa JSON (cần một người chưa dùng FrameLab thử)
+
+## Giai đoạn 4: bắc cầu từ xa
+
+- [x] `framelab-agent` qua P2P (iroh), mã mời, thu hồi quyền
+- [x] Chia sẻ thiết bị ngay từ ứng dụng, trang "Từ xa"
+- [x] Mã mời mang cấu hình của bên mời, bên nhận tự tạo thiết bị theo đó; có thời hạn không giới hạn
+- [x] Mã QR cho mã mời: hiện trong ứng dụng và `framelab-agent`; đọc bằng camera (thử với camera giả), file ảnh hoặc ảnh dán
+- [ ] Quét mã QR bằng camera thật
+- [x] Quyền xem và quyền điều khiển, xin và nhường quyền
+- [x] RFC 2217 (thử với server của pyserial trên EM27 thật)
+- [ ] Thử RFC 2217 với chính hub4com hoặc ser2net
+- [x] Tạo thiết bị giả lập từ lưu lượng đã ghi
+- [x] Sửa lỗi COM ảo mất một khối 4096 byte khi phần mềm đọc chậm hơn dữ liệu đến
+- [x] Trên một máy: EM27 thật qua agent và COM ảo, nối trực tiếp (khoảng 3 ms mỗi lượt) và qua relay công cộng (khoảng 470 ms)
+- [x] Gói zip chạy ngay để thử trên máy khác, có bản kèm WebView2 cho máy còn thiếu
+- [ ] Mở gói zip trên một máy khác
+- [ ] **Nghiệm thu:** điều khiển EM27 ở mạng khác, cả nối trực tiếp lẫn qua relay (cần máy thứ hai ở mạng khác)
+
+## Giai đoạn 5: quản lý cổng ảo và chia cổng
+
+- [x] Trang "Cổng ảo": tình trạng driver, danh sách cổng Windows còn nhớ, tạo cổng trước khi chạy
+- [x] Chỉ cho chọn số COM chưa có chủ, kể cả số của thiết bị đang không cắm
+- [x] Báo rõ khi máy thiếu driver
+- [x] Đổi số và xoá cổng: đổi COM37 thành COM200 rồi trả lời đúng ở số mới; xoá 15 cổng thử, trả lại đủ 15 số
+- [ ] Cài driver từ ứng dụng (đã viết; chưa chạy thật)
+- [ ] Báo rõ khi driver bị Windows chặn (đã viết; chưa gặp máy bị chặn để thử)
+- [x] Chia một thiết bị cho nhiều phần mềm, có đầu chỉ xem; phần mềm đọc chậm không làm chậm phần mềm khác
+- [x] Đóng cửa sổ thì chạy tiếp ở khay; mở lần nữa thì hiện lại cửa sổ cũ
+- [ ] Bấm thử menu của biểu tượng khay
+- [x] Mở ẩn và tự chạy project; đăng ký và bỏ đăng ký chạy cùng Windows
+- [ ] Đăng nhập lại Windows và thấy project tự chạy
+- [x] Gửi kèm bản giả lập (bản tin, luồng) cho máy được mời
+- [x] Hướng dẫn trong ứng dụng (F1 mở đúng phần của trang đang xem, tìm kiếm, ba ngôn ngữ) và trang Thông tin
+- [x] Thông báo thành công, gợi ý và lỗi có màu và biểu tượng riêng
+- [x] Mỗi tính năng một khung riêng; trang "Từ xa" tách rõ dùng thiết bị ở máy khác và chia sẻ thiết bị ở máy này
+- [x] Tự cập nhật: hỏi bản mới, tải, kiểm tra chữ ký, thay file, mở lại đúng project (thử với máy chủ trên máy này)
+- [ ] Tự cập nhật từ bản phát hành thật trên GitHub
+- [x] Chọn baud từ danh sách, có mục cho tốc độ riêng
+- [ ] **Nghiệm thu:** làm được trọn vẹn trên máy sạch
+
+## Giai đoạn 6: mở rộng
+
+- [ ] Script, Modbus, UDP, giả lập chip CH340/FTDI, kịch bản kiểm thử cho CI, bộ cài đặt
+
+## Cần quyết định
+
+- [ ] Giấy phép mã nguồn (đề xuất Apache-2.0)
+- [ ] Relay tự vận hành hay thuê

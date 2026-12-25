@@ -1,0 +1,11 @@
+{
+  "productName": "FrameLab",
+  "version": "0.4.0",
+  "identifier": "dev.framelab.app",
+  "build": { "frontendDist": "\\\\?\\C:\\temp_build\\framelab-ui\\dist" },
+  "app": {
+    "windows": [{ "title": "FrameLab", "width": 1360, "height": 860, "minWidth": 900, "minHeight": 600, "create": false }],
+    "security": { "csp": "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src ipc: http://ipc.localhost" }
+  },
+  "bundle": { "icon": ["icons/icon.ico"] }
+}

@@ -1,0 +1,84 @@
+﻿FrameLab {version} - bản dùng thử cho Windows 10/11 64-bit
+==========================================================
+
+Không cần cài đặt: giải nén toàn bộ file zip vào một thư mục rồi chạy.
+
+  framelab-app.exe      ứng dụng chính
+  framelab-agent.exe    chia sẻ thiết bị bằng dòng lệnh, không cần giao diện
+  framelab.exe          chạy project bằng dòng lệnh
+  examples\             project mẫu (em27.json, scale.json, bridge.json)
+  driver\               driver cho cổng COM ảo (usbip-win2)
+  webview2\             WebView2 của Microsoft, FrameLab tự dùng khi máy thiếu
+
+HƯỚNG DẪN ĐẦY ĐỦ nằm ngay trong ứng dụng: bấm "Hướng dẫn" ở góc dưới bên trái,
+hoặc bấm F1 để mở phần nói về trang đang xem. File này chỉ để chạy lần đầu và thử.
+
+Ứng dụng tự báo khi có bản mới; cập nhật ở trang "Thông tin".
+
+LẦN ĐẦU MỞ
+- Windows có thể hiện "Windows protected your PC" vì file chưa ký số.
+  Bấm "More info" rồi "Run anyway".
+- Nếu tường lửa hỏi, bấm cho phép để hai máy nối trực tiếp được.
+- Đổi ngôn ngữ và nền sáng/tối ở góc dưới bên trái.
+- Gói đầy đủ (tên file có chữ "full") có sẵn WebView2 để hiện giao diện, không
+  phải tải hay cài gì. Hãy để thư mục trên ổ đĩa của máy, không chạy từ ổ mạng.
+- Gói nhẹ dùng WebView2 của máy; nếu thiếu, FrameLab sẽ hỏi để cài qua Internet.
+
+CÓ CẦN CÀI DRIVER KHÔNG?
+- Chỉ cần ở máy dùng cổng COM ẢO, tức là máy chạy phần mềm cần thử.
+- Máy chỉ cắm và chia sẻ thiết bị thật thì không cần. Kết nối TCP cũng không cần.
+- Vào trang "Cổng ảo", bấm "Cài driver" và đồng ý khi Windows hỏi quyền quản
+  trị. Khi cài, các thiết bị USB có thể ngắt rồi nối lại trong chốc lát, nên lưu
+  công việc trước. Driver bị Windows chặn thì trang này nói lý do và cách sửa.
+
+THỬ 1: THIẾT BỊ GIẢ LẬP TRÊN MỘT MÁY
+1. Mở framelab-app.exe, bấm "Mở", chọn examples\em27.json.
+2. Bấm "Chạy tất cả".
+3. Cho phần mềm của bạn kết nối tới địa chỉ TCP ghi ở trang thiết bị.
+   Muốn dùng cổng COM: cài driver, rồi đổi "Kiểu kết nối" sang cổng COM ảo.
+
+THỬ 2: DÙNG THIẾT BỊ THẬT Ở MÁY KHÁC
+Máy B là máy cắm thiết bị, máy A là máy chạy phần mềm. Để hai máy ở hai mạng
+khác nhau, ví dụ một máy dùng 4G. Cả hai máy phải vào được Internet.
+
+Máy B:
+1. Cắm thiết bị và đóng phần mềm khác đang dùng cổng COM của nó.
+2. Mở ứng dụng, vào trang "Từ xa", bấm "Thêm thiết bị chia sẻ", chọn cổng và baud.
+3. Bấm "Bắt đầu chia sẻ", rồi "Tạo mã mời".
+4. Gửi chuỗi mã hoặc ảnh QR cho máy A qua kênh bạn tin tưởng. Mã chỉ dùng được
+   một lần; chọn "Không giới hạn" nếu chưa biết khi nào máy A dùng tới.
+   Cả hai máy nên dùng cùng phiên bản FrameLab.
+
+Máy A (đã cài driver):
+5. Vào trang "Từ xa", dán mã, chọn ảnh QR hoặc quét bằng camera. Bấm "Ghép nối".
+6. Máy B hiện yêu cầu: so khoá hai bên, rồi bấm "Cho phép".
+7. Máy A tự tạo thiết bị theo cấu hình của máy B (baud, parity, cổng TCP...).
+   Xem lại rồi bấm "Chạy". Số cổng COM ảo hiện ở trang cầu nối.
+8. Cho phần mềm mở cổng COM đó và gửi lệnh như với thiết bị cắm tại chỗ.
+
+Nên ghi lại khi thử hai mạng:
+[ ] Trang cầu nối ghi "trực tiếp" hay "qua relay", độ trễ bao nhiêu ms.
+[ ] Phần mềm gửi lệnh và nhận đúng trả lời.
+[ ] Dừng cầu nối, tích "Luôn đi qua relay" ở trang "Từ xa" của máy A, chạy
+    lại: vẫn dùng được. Relay công cộng ở xa nên chậm hơn, khoảng nửa giây.
+[ ] Ngắt mạng máy B: phần mềm ở máy A báo lỗi sau vài giây.
+[ ] Bấm "Thu hồi" ở máy B: máy A không vào lại được.
+
+THỬ 3: CỔNG COM, DÙNG CHUNG VÀ CHẠY Ở KHAY
+1. Trang "Cổng ảo": bấm "Tạo cổng" để có số COM trước khi chạy, hoặc chọn số khác
+   rồi bấm "Đổi". Số đang có thiết bị khác giữ thì không chọn được.
+2. Trang cầu nối: "Thêm phần mềm dùng chung" cho hai phần mềm cùng dùng một thiết
+   bị. Phần mềm ở đầu a quyết định baud.
+3. Góc dưới bên trái: "Đóng cửa sổ thì chạy tiếp ở khay" và "Chạy project này khi
+   mở máy". Muốn thoát hẳn, bấm chuột phải vào biểu tượng FrameLab ở khay.
+4. Khi chia sẻ, "Gửi kèm bản giả lập" cho máy được mời bản tin và luồng của thiết
+   bị, để họ làm việc cả khi máy này tắt.
+
+KHI GẶP LỖI
+Trang "Thông tin", nút "Sao chép thông tin máy" cho biết phiên bản và driver.
+Chụp màn hình phần "Nhật ký" ở cuối cửa sổ, hoặc bấm "Xuất chữ" để lưu ra file.
+Xem lại trước khi gửi cho người khác: nhật ký có thể chứa dữ liệu của thiết bị.
+
+GỠ BỎ
+Xoá thư mục này và thư mục %APPDATA%\FrameLab (khoá của máy, danh sách máy
+được tin). Driver gỡ trong Settings > Apps, tên bắt đầu bằng "USBip".
