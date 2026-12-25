@@ -2,6 +2,21 @@
 
 FrameLab plays the part of a device, so you can write and test communication software without the real one. Your software connects to FrameLab over TCP or a COM port and gets answers as it would from the device.
 
+```chain
+Your software | TCP or COM | FrameLab plays the device
+```
+
+## What do you want to do?
+
+```pick
+start:1 | Just try it | Run a sample device in about a minute. Read on below
+connection | I have the protocol manual but no device | Set up the connection, frames, messages, then the flow
+bridge | I have the real device and want to see its traffic | Put a bridge in between to listen and record
+log | I have a recording and want a simulated device | Create the device from the recording, nothing to type in
+control | My software works, now I want to test trouble | Inject faults: lost bytes, wrong checksums, a pulled cable
+remote | The device is on another machine | Use it over the network as if it were plugged in here
+```
+
 ## Try a sample device
 
 1. Click {{Thêm thiết bị}} on the left and choose `Newland EM27`.
@@ -9,9 +24,44 @@ FrameLab plays the part of a device, so you can write and test communication sof
 3. Connect your software to the TCP address shown in {{Địa chỉ lắng nghe}}. To use a COM port, see [[ports|Virtual COM ports and the driver]].
 4. Send a command. The command, the answer and the state appear at once in the {{Nhật ký}} at the bottom of the window.
 
+With the sample device, turning the scanner on goes like this:
+
+```talk
+Your software | Newland EM27
+> | `@SCNENA1` | turn scanning on
+< | `@SCNENA1` + ACK | command accepted
+. | 200 ms later
+< | `QR-0001` | the scanned barcode
+```
+
+## No software to test with yet?
+
+Paste this into PowerShell to send `TEMP?` to the thermometer from the next part and print the answer. Change `9100` to the port number of your device.
+
+```
+$c = New-Object Net.Sockets.TcpClient("127.0.0.1", 9100)
+$s = $c.GetStream()
+$b = [Text.Encoding]::ASCII.GetBytes("TEMP?" + [char]13 + [char]10)
+$s.Write($b, 0, $b.Length)
+$r = New-Object byte[] 256
+$n = $s.Read($r, 0, 256)
+[Text.Encoding]::ASCII.GetString($r, 0, $n)
+$c.Close()
+```
+
 ## Build your first device
 
 This example builds a thermometer: the software sends `TEMP?` and the device answers `TEMP=23.5`. Each line ends with CR LF.
+
+```bytes
+The software sends: `TEMP?`
+data | 54 45 4D 50 3F | T E M P ?
+frame | 0D 0A | CR LF
+The device answers: `TEMP=23.5`
+data | 54 45 4D 50 3D | T E M P =
+data | 32 33 2E 35 | value of the variable `temp`
+frame | 0D 0A | CR LF
+```
 
 1. Click {{Thêm thiết bị}} and choose {{Thiết bị trống}}. The new device already listens on TCP and splits frames at CR LF (`0D 0A`), so the {{Kết nối}} tab needs no changes.
 2. Open the {{Bản tin và biến}} tab, click {{Biến}}, then {{Thêm biến}}. Name it `temp` and give it the value `23.5`.
@@ -22,6 +72,17 @@ This example builds a thermometer: the software sends `TEMP?` and the device ans
 7. On the {{Điều khiển}} tab, change `temp` to another number. The next answer uses the new number.
 
 ## Parts of the window
+
+```shot window
+The {{Sơ đồ}} page while one device is running
+```
+
+1. {{Thêm thiết bị}}: an empty device, a sample device or a bridge.
+2. The working area of the open page. On the {{Sơ đồ}} page each wire is a connection; a green wire is live.
+3. {{Chạy tất cả}} and {{Dừng tất cả}}.
+4. {{Nhật ký}}: always visible, on every page.
+5. {{Từ xa}} and {{Cổng ảo}}: devices on other machines, and COM numbers.
+6. {{Hướng dẫn}} and {{Thông tin}}. The language and the light or dark theme are right below.
 
 | Part | What it is for |
 |---|---|
@@ -38,6 +99,15 @@ This example builds a thermometer: the software sends `TEMP?` and the device ans
 
 The {{Kết nối}} tab of a device says how your software reaches it.
 
+```shot connection
+The {{Kết nối}} tab of a thermometer listening on TCP
+```
+
+1. {{Kiểu kết nối}}: the path between your software and the device.
+2. {{Địa chỉ lắng nghe}}: the address your software has to open.
+3. {{Cách chia khung}}: where each message starts and ends. See [[framing|Framing]].
+4. {{Chạy}}: the device only answers while it is running.
+
 ## Choose a connection type
 
 | Type | When to use it |
@@ -49,7 +119,19 @@ The {{Kết nối}} tab of a device says how your software reaches it.
 
 Bridges also offer {{Thiết bị ở máy khác}} and COM ports over RFC 2217. See [[remote|Remote]].
 
+```chain
+Software | > opens TCP | FrameLab, TCP server
+Software, waiting | FrameLab dials | FrameLab, TCP client
+Software | opens COM11 | FrameLab, {{Cổng COM ảo}}
+Software on another machine | RS-232 cable, COM5 | FrameLab, {{Cổng COM có sẵn}}
+```
+
 ## TCP
+
+| Enter in {{Địa chỉ lắng nghe}} | Who can connect | The software opens |
+|---|---|---|
+| `127.0.0.1:9100` | Only software on this computer | `127.0.0.1`, port 9100 |
+| `0.0.0.0:9100` | Any computer on the network | The IP address of this computer, for example `192.168.1.20`, port 9100 |
 
 - `127.0.0.1:9100` accepts connections from this computer only. Use `0.0.0.0:9100` to let other machines on the network in; Windows may ask you to allow it through the firewall.
 - Several programs can connect at the same time. Each device needs its own port number.
@@ -70,6 +152,12 @@ The COM port appears in Windows when you run the device and disappears when you 
 - Only one program can open a COM port. Close any other program that is using it first.
 - Connecting two computers with RS-232 needs a null-modem (crossed) cable: TX on one side to RX on the other.
 
+```chain
+TX of this machine | > | RX of the other machine
+RX of this machine | < | TX of the other machine
+GND of this machine | | GND of the other machine
+```
+
 # framing | Framing
 
 Data on TCP and COM ports is one continuous stream of bytes. Framing tells FrameLab where a message starts and ends. Wrong framing is the most common reason a device does not answer.
@@ -85,6 +173,27 @@ Data on TCP and COM ports is one continuous stream of bytes. Framing tells Frame
 | Messages are separated by silence, like Modbus RTU | {{Ngắt khi im lặng}} |
 | No rule at all | {{Không chia khung}} |
 
+The same idea, framed in four ways. Orange is framing, blue is data, green is the checksum:
+
+```bytes
+{{Kết thúc bằng ký tự cố định}}: `0D 0A`
+data | 54 45 4D 50 3F | data
+frame | 0D 0A | end of frame
+{{Có phần đầu và phần cuối}}: `02` … `03`, plus 1 byte after the end
+frame | 02 | STX, start
+data | 52 | data
+frame | 03 | ETX, end
+check | 51 | XOR
+{{Có trường độ dài}}
+frame | AA | sync
+frame | 03 | 3 data bytes follow
+data | 11 22 33 | data
+check | CS | checksum
+{{Ngắt khi im lặng}}: the frame ends when no byte arrives for a while
+data | 01 03 00 00 00 02 | Modbus RTU command
+check | C4 0B | CRC
+```
+
 ## Common values
 
 | Character | Hex |
@@ -94,6 +203,22 @@ Data on TCP and COM ports is one continuous stream of bytes. Framing tells Frame
 | CR, LF | `0D`, `0A` |
 
 ## Start and end bytes
+
+The sample `Scale` uses STX, ETX and one XOR byte. Fill in:
+
+| Box | Value |
+|---|---|
+| {{Phần đầu khi nhận}} | `02` |
+| {{Phần cuối khi nhận}} | `03` |
+| {{Số byte sau phần cuối}} | `1` |
+
+```bytes
+The software asks for the weight
+frame | 02 | {{Phần đầu khi nhận}}
+data | 52 | command `R`
+frame | 03 | {{Phần cuối khi nhận}}
+check | 51 | 1 byte after the end
+```
 
 - Fill in {{Phần đầu khi gửi}} and {{Phần cuối khi gửi}} if the device answers with different start or end bytes than it receives.
 - {{Số byte sau phần cuối}} is for a checksum that follows ETX. For example, enter `1` for one XOR byte after ETX.
@@ -105,15 +230,41 @@ Data on TCP and COM ports is one continuous stream of bytes. Framing tells Frame
 
 For example, in the frame `AA 03 11 22 33 CS` the field at position 1 has the value 3 and counts only the data. The whole frame is 6 bytes long, so {{Cộng thêm}} is `3`.
 
+```bytes
+Position of each byte
+frame | AA | position 0
+frame | 03 | position 1, the length field
+data | 11 | position 2
+data | 22 | position 3
+data | 33 | position 4
+check | CS | position 5
+```
+
 ## Incomplete and oversized frames
 
 - {{Bỏ khung dở sau (ms)}}: if the software sends half a message and goes silent, that part is dropped after this time.
 - {{Độ dài tối đa (byte)}}: longer frames are dropped.
 - {{Ngắt khi im lặng}} depends on the timing of Windows and the network. Use it only when the protocol offers nothing else, with 20 ms or more.
 
+## Not sure what to choose?
+
+1. Find an example in the manual that shows every byte, both the command and the answer.
+2. Compare the first and last bytes of several examples. Bytes that are always the same are usually framing.
+3. Choose the framing, then paste the example into {{Thử với dữ liệu nhận được}} on the {{Bản tin và biến}} tab.
+4. The result {{Chưa đủ một khung.}} means that FrameLab has not found the end: the end bytes or {{Cộng thêm}} are wrong.
+
 # messages | Messages and variables
 
 A message describes the bytes inside a frame. One definition works both ways: it recognises the bytes your software sends and builds the bytes the device sends.
+
+```shot messages
+The `Answer` message of the thermometer
+```
+
+1. The list of messages. {{Biến}} is at the end of the list.
+2. The fields of the message, in byte order.
+3. {{Byte sẽ gửi}}: the result, updated as you edit.
+4. {{Thử với dữ liệu nhận được}}: paste bytes to see which message FrameLab recognises.
 
 ## Fields
 
@@ -133,6 +284,29 @@ Declare the fields in the same order as in the manual.
 - {{Số lẻ}} is the number of digits after the decimal point. The integer `1250` with 2 decimals is read as 12.50.
 - A received message should have at most one field of any length, so that its end can be found.
 - {{Chỉ gửi khi}} lets you leave a field out when sending, for example a prefix that is sent only when enabled.
+
+## Example: from the manual to fields
+
+The manual of the scale says: "The answer is the letter `W`, a status byte, the weight in 8 characters with 2 decimals, then an XOR that includes ETX".
+
+```bytes
+12.50 kg on the scale, stable
+frame | 02 | STX
+data | 57 | `W`
+data | 41 | status
+data | 20 20 20 31 32 2E 35 30 | ` 12.50` padded to 8 characters
+frame | 03 | ETX
+check | 1D | XOR
+```
+
+| Part in the manual | Field type | Enter |
+|---|---|---|
+| Letter `W` | {{Hằng số}} | `57` |
+| Status byte | {{Các bit}} | the lowest bit is `$stable`, the other 7 bits equal 32 |
+| Weight | {{Số viết bằng chữ}} | width 8, 2 decimals, value `$weight` |
+| XOR | {{Checksum (tự tính)}} | `xor8`, {{Tính thêm byte sau}} `03` |
+
+STX and ETX belong to the frame, so they are not fields. Open the sample device `Scale` to see this example filled in.
 
 ## Special characters and variables
 
@@ -154,6 +328,8 @@ sum8, sum16, xor8, lrc8, crc8, crc16Modbus, crc16Ccitt, crc16Xmodem and crc32 ar
 
 - {{Tính từ}} and {{Đến}} choose the fields that are covered. By default this runs from the first field to the one just before the checksum.
 - If the manual includes STX or ETX in the calculation, enter them in {{Tính thêm byte trước}} and {{Tính thêm byte sau}}, because those bytes belong to the frame, not to the message.
+
+A quick check by hand with the read command of the scale: `52` XOR `03` = `51`, which is the last byte in the example. If yours differs, try including or leaving out STX and ETX.
 
 ## Test before running
 
@@ -181,6 +357,16 @@ With the Newland syntax and the parameter `SCNENA`:
 
 Change these characters and the reply codes in {{Cú pháp lệnh và mã trả lời}}.
 
+```talk
+Software | Scanner
+> | `@SCNENA0` | turn scanning off
+< | `@SCNENA0` + ACK | done
+> | `@SCNENA*` | what is it now?
+< | `@SCNENA0` + ACK | it is 0
+> | `@SCNENA9` | outside the range 0-1
+< | `@SCNENA9` + NAK | refused, the old value stays
+```
+
 ## Add parameters
 
 Click {{Dán nhiều dòng}} to add many at once from a manual or a spreadsheet. Each line has a name, a default value and a range:
@@ -206,6 +392,22 @@ In the [[flow|Flow]], use the event {{Tham số được đặt}} to make the de
 # flow | Flow
 
 The flow is the "when this arrives, do that" part. A device is always in one state, and each state has a list of transitions. A simple device needs only one state.
+
+```chain
+Normal | > Heat up button | Too hot
+Too hot | > Cool down button | Normal
+```
+
+```shot flow
+The flow of a thermometer with two states, one transition selected
+```
+
+1. A state box. The orange triangle marks the initial state, the green outline the current one.
+2. The selected transition. Click the label on a wire to edit it.
+3. {{Khi}}: the event that runs the transition.
+4. {{Nếu}}: conditions, may be left empty.
+5. {{Thì}}: what to do, in order from top to bottom.
+6. {{Rồi chuyển sang}}: the next state.
 
 ## Draw a flow
 
@@ -246,9 +448,31 @@ Actions run one after another from top to bottom. {{Chờ}} delays the actions a
 - {{Từng kết nối}}: each program has its own state, as when every connection is its own login session.
 - {{Cả thiết bị}}: all programs see the same state, like a scanner or a scale. Answers go to the program that asked; data sent by a timer or a button goes to every program.
 
+## Common patterns
+
+| The device should | {{Khi}} | {{Thì}} |
+|---|---|---|
+| Answer a question | {{Nhận bản tin}} | {{Gửi bản tin}} |
+| Answer slowly, like the real one | {{Nhận bản tin}} | {{Chờ}} 300 ms, then {{Gửi bản tin}} |
+| Send readings every second | {{Lặp theo chu kỳ}} 1000 ms | {{Gửi bản tin}} |
+| Report a wrong command | {{Nhận khung lạ}} | {{Gửi byte hex}} `15` |
+| Greet a new connection | {{Phần mềm kết nối}} | {{Gửi bản tin}} |
+| Count the reads | {{Nhận bản tin}} | {{Cộng vào biến}}, then {{Gửi bản tin}} |
+| Require a login first | {{Nhận bản tin}} with the condition that the password is right | {{Gửi bản tin}}, then go to the logged-in state |
+
 # control | Control and faults
 
 Use the {{Điều khiển}} tab while the device is running, for the things you would do by hand on a real device.
+
+```shot control
+The {{Điều khiển}} tab while the thermometer is running
+```
+
+1. {{Trạng thái}}: the address, the connections, the state of the flow, and the {{Rút dây}} button.
+2. {{Nút bấm}}: buttons taken from the flow.
+3. {{Biến}}: change the values the device answers with.
+4. {{Gửi tay}}: send a message or any bytes right away.
+5. {{Tạo lỗi}}: spoil on purpose what the device sends.
 
 ## Operate the device
 
@@ -274,6 +498,25 @@ Choose a fault and how many times, then click {{Bật lỗi này}}. Leave {{Số
 
 > Joining pieces wrongly is a very common bug in software that reads TCP and COM ports, so try {{Gửi rời từng byte}} with every protocol.
 
+An example with the thermometer. Correct software gives the same result the first two times, and asks again the third time:
+
+```talk
+Software | Device
+> | `TEMP?` | normal
+< | `TEMP=23.5` | one piece
+> | `TEMP?` | with {{Gửi rời từng byte}} on
+< | `T` `E` `M` `P` `=` `2` `3` … | many pieces to join
+> | `TEMP?` | with {{Không trả lời}} on
+. | time runs out, the software asks again or reports an error
+```
+
+How to run a full round of tests:
+
+1. Let the software work normally first, to be sure that the setup is right.
+2. Turn on one fault at a time with {{Số lần}} set to `1`, and repeat the same operation in the software.
+3. Note whether the software reports a clear error, and whether the next request works again.
+4. Finally click {{Rút dây}}, wait a few seconds and click {{Cắm lại}}.
+
 ## Edit while running
 
 Edits do not change the copy that is running. When you see {{Đã sửa, bản đang chạy chưa đổi}}, click {{Chạy lại}} to use the new version.
@@ -281,6 +524,15 @@ Edits do not change the copy that is running. When you see {{Đã sửa, bản �
 # log | Log, recording and replay
 
 ## Read the log
+
+```shot log
+Two requests: the first is right, the second sends `HELLO` by mistake
+```
+
+1. {{nhận}}: the software sends `TEMP?` with CR LF at the end.
+2. {{gửi}}: the device answers with the message `Answer`.
+3. {{lạ}}: the frame `HELLO` does not match. The reason shows the bytes received and the bytes needed.
+4. {{Xuất lưu lượng}}: save to a file for replay. {{Xuất chữ}} saves text to read or send to someone.
 
 Each line has the time, the device, a kind and the content; bytes are shown both as hex and as text. {{nhận}} is data from the software to the device, {{gửi}} is the other direction.
 
@@ -297,6 +549,11 @@ Enter a file name in {{Ghi lưu lượng ra file}} on the page of a device or br
 {{Xuất lưu lượng}} in the log creates the same kind of file, once you have filtered it down to one device.
 
 ## Create a simulated device from a recording
+
+```chain
+Software | the bridge records | Real device
+File `record-1.jsonl` | > {{Phát lại}} | Simulated device
+```
 
 1. Record your software working with the real device. Go through every function you need.
 2. Open the {{Phát lại}} page and click {{Chọn file…}}.
@@ -318,6 +575,10 @@ Each different command becomes a message, and the new device answers as recorded
 
 A bridge passes data between two ends and records everything that goes through. Use it when you have a real device.
 
+```chain
+Software | end a: virtual COM11 | FrameLab records | end b: COM5 | Real device
+```
+
 ## When to use one
 
 - See what the software and the real device say to each other.
@@ -335,7 +596,21 @@ A bridge passes data between two ends and records everything that goes through. 
 
 When the software changes the baud rate, parity, DTR or RTS of the virtual port, the real port follows. To switch between the real and the simulated device, just drag the wire on the {{Sơ đồ}} page; the software keeps its settings.
 
+```shot bridge
+A bridge between a virtual COM port and the real device on COM5
+```
+
+1. {{Đầu a (phía phần mềm)}}: your software opens this end.
+2. {{Đầu b (phía thiết bị)}}: the baud rate and parity must match the real device.
+3. {{Thêm phần mềm dùng chung}}: let a second program watch or use the device too.
+4. {{Chạy}}: from now on every byte that passes appears in the {{Nhật ký}}.
+
 ## Several programs sharing one device
+
+```chain
+Main software, COM11 | read and write | Bridge | COM5 | Real device
+Monitoring software, COM12 | view only | Bridge
+```
 
 Click {{Thêm phần mềm dùng chung}} for each extra program. Every program receives all data from the device.
 
@@ -351,6 +626,20 @@ Click {{Thêm phần mềm dùng chung}} for each extra program. Every program r
 
 The machine with the device shares it, and the other machine uses it as if it were plugged in locally. The two machines connect directly over the Internet or a local network, encrypted, with no ports to open on the router.
 
+```chain
+Software on machine A | virtual COM | FrameLab on A | encrypted, over the Internet | FrameLab on B | COM5 | Real device
+```
+
+Pairing is done once for each pair of machines:
+
+```talk
+Machine B, has the device | Machine A, has the software
+> | invite code or QR image | sent by chat or email
+< | {{Ghép nối}} | machine A pastes the code
+> | {{Cho phép}} | after comparing the keys
+. | machine A clicks {{Chạy}} and uses the device
+```
+
 ## The machine with the device
 
 1. Open the {{Từ xa}} page and click {{Thêm thiết bị chia sẻ}}. Choose the COM port or TCP address of the device.
@@ -360,6 +649,14 @@ The machine with the device shares it, and the other machine uses it as if it we
 5. When a request comes in, compare the key of the other machine, then click {{Cho phép}}.
 
 After reopening FrameLab you have to turn sharing on again. Closing FrameLab stops sharing.
+
+```shot share
+The {{Chia sẻ thiết bị ở máy này}} panel before sharing starts
+```
+
+1. The name by which the other machine knows the device.
+2. The {{Cổng}} the real device is plugged into.
+3. {{Bắt đầu chia sẻ}}. Invite codes can be created after that.
 
 ## The machine that uses the device
 
@@ -387,6 +684,11 @@ The machine with the device can set {{Gửi kèm bản giả lập}} to send the
 
 ## Direct and relay
 
+```chain
+Machine A | {{trực tiếp}}, fastest | Machine B
+Machine A | {{qua relay}} | Relay | still encrypted | Machine B
+```
+
 The bridge page shows {{trực tiếp}} or {{qua relay}} and the delay. When the two networks do not allow a direct connection, the data goes through a relay server. The relay cannot read it.
 
 - {{Công cộng}}: the relay of the iroh project, fine for trying things out.
@@ -395,13 +697,44 @@ The bridge page shows {{trực tiếp}} or {{qua relay}} and the delay. When the
 
 > Every command makes a round trip over the network. If your software reports timeouts, raise its timeout. For protocols like Modbus RTU, set {{Gom khung (ms)}} on the machine with the device.
 
-## The other machine runs hub4com or ser2net
+## RFC 2217 connections: hub4com, ser2net, serial-to-network converters
 
-Choose the RFC 2217 connection type at end b of the bridge and enter the address of that machine. It has no encryption and no password, so use it only on a local network or VPN.
+RFC 2217 is a standard for using a distant COM port over TCP. Choose it when the machine or network box that holds the COM port cannot run FrameLab.
+
+```chain
+Software | virtual COM | FrameLab | RFC 2217, `192.168.1.50:4000` | ser2net or network box | COM | Real device
+```
+
+| | Plain TCP | RFC 2217 | {{Thiết bị ở máy khác}} |
+|---|---|---|---|
+| Send and receive data | Yes | Yes | Yes |
+| Change baud rate and parity remotely | No | Yes | Yes |
+| Switch DTR and RTS remotely | No | Yes | Yes |
+| Encrypted, needs pairing | No | No | Yes |
+| The other side needs | A TCP device | Software or a box with RFC 2217 | FrameLab |
+
+1. Turn on RFC 2217 on the other side. A converter may call this mode "RFC2217" or "Telnet COM port control".
+2. Create a bridge and choose the connection type RFC 2217 at {{Đầu b (phía thiết bị)}}.
+3. Enter the address and port number of the other side, for example `192.168.1.50:4000`, and choose the baud rate.
+4. Click {{Chạy}} and let the software open end a.
+
+> RFC 2217 has no encryption and no password. Use it only inside a local network or a VPN.
 
 # ports | Virtual COM ports and the driver
 
 Virtual COM ports need the usbip-win2 driver, an open source project signed by Microsoft. TCP and existing COM ports do not need it.
+
+```chain
+Software | opens COM11 | Windows and the driver | | Simulated device
+```
+
+```shot ports
+The {{Cổng ảo}} page with the driver installed
+```
+
+1. {{Driver}}: the state of the driver, and the install button when it is missing.
+2. {{Cổng ảo của project này}}: choose the COM number for each device.
+3. {{Cổng ảo khác của FrameLab}}: ports left from before, which can be deleted.
 
 ## Install the driver
 
@@ -543,6 +876,38 @@ Check the {{Nhật ký}} in this order:
 1. Open the {{Thông tin}} page and click {{Sao chép thông tin máy}}.
 2. In the {{Nhật ký}}, click {{Xuất chữ}} to save it to a file.
 3. Look through it before sending: the log can contain data from your device.
+
+# terms | Glossary
+
+## Data
+
+| Term | Meaning |
+|---|---|
+| Byte, hex | A byte is a number from 0 to 255. Hex writes it with two characters; the letter `A` is `41` |
+| ASCII | The table that says which byte stands for which character |
+| Frame | A run of bytes with a start and an end that holds exactly one message. See [[framing|Framing]] |
+| Message | The meaningful part inside a frame. See [[messages|Messages and variables]] |
+| Checksum, CRC | A number computed from the bytes before it, so that the receiver can detect damage |
+| ACK, NAK | The answers "accepted" and "refused", usually the bytes `06` and `15` |
+
+## COM ports
+
+| Term | Meaning |
+|---|---|
+| Baud rate | The transmission speed. Both sides must use the same value |
+| 9600 8N1 | 9600 baud, 8 data bits, no parity, 1 stop bit |
+| Parity | One extra bit per byte to detect errors |
+| DTR, RTS | Two signal pins that software can switch. Some devices only work while DTR is on |
+| VID:PID | The vendor and product numbers of a USB device |
+
+## Network
+
+| Term | Meaning |
+|---|---|
+| TCP server, client | The side that waits for connections and the side that makes them |
+| Port number | The number after the colon in an address, such as `9100` in `127.0.0.1:9100`. Not a COM port |
+| Relay | A server that passes data on when two machines cannot connect directly |
+| RFC 2217 | A standard for using a distant COM port over TCP. See [[remote|Remote]] |
 
 # privacy | Data and security
 

@@ -82,6 +82,8 @@
 - [ ] Đăng nhập lại Windows và thấy project tự chạy
 - [x] Gửi kèm bản giả lập (bản tin, luồng) cho máy được mời
 - [x] Hướng dẫn trong ứng dụng (F1 mở đúng phần của trang đang xem, tìm kiếm, ba ngôn ngữ) và trang Thông tin
+- [x] Hướng dẫn có hình: ảnh đánh số, sơ đồ kết nối, dải byte, ví dụ hỏi đáp, phần Từ thường gặp
+- [x] Tài liệu dự án ba ngôn ngữ: README, thay đổi, đóng góp, bảo mật, kiến trúc, định dạng project; hướng dẫn chạy lần đầu trong gói
 - [x] Thông báo thành công, gợi ý và lỗi có màu và biểu tượng riêng
 - [x] Mỗi tính năng một khung riêng; trang "Từ xa" tách rõ dùng thiết bị ở máy khác và chia sẻ thiết bị ở máy này
 - [x] Tự cập nhật: hỏi bản mới, tải, kiểm tra chữ ký, thay file, mở lại đúng project (thử với máy chủ trên máy này)

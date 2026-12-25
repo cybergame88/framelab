@@ -1,0 +1,24 @@
+# Changelog
+
+[Tiếng Việt](../../CHANGELOG.md) | **English** | [简体中文](../zh-CN/CHANGELOG.md)
+
+## Unreleased
+
+- More detailed help inside the application, with numbered screenshots, connection diagrams, byte strips and example dialogues.
+- New glossary, common flow patterns, and a PowerShell snippet for testing without your own software.
+- RFC 2217 connections explained in detail.
+- Project documentation in Vietnamese, English and Chinese.
+
+## 0.4.0 (2026-12-25)
+
+The first version released on GitHub.
+
+- Tells you about new versions and updates with one click. The signature of the update is checked.
+- Full help inside the application; press F1 for the page you are on.
+- Each feature has its own frame, notifications are coloured by kind, and the baud rate is chosen from a list.
+- Fixed: the Virtual ports page showed an error on computers that never had a USB device.
+- Fixed: turning sharing off and right back on could be refused, or make earlier invite codes useless.
+
+## Before 0.4.0
+
+Trial versions that were not released publicly: the simulation engine, TCP, real and virtual COM ports, the flow editor, bridges, recording and replay, fault injection, remote access, QR codes, COM number management, running in the tray.

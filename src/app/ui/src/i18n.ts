@@ -36,6 +36,7 @@ export const localizeSample = (json: string) =>
   lang === "vi" ? json : samples.reduce((text, [vi, en, zh]) => text.replaceAll(`"${vi}"`, `"${lang === "en" ? en : zh}"`), json);
 
 const words = {
+  "Trong phần này": ["In this topic", "本节内容"],
   "FrameLab đã được cập nhật lên {0}.": ["FrameLab has been updated to {0}.", "FrameLab 已更新到 {0}。"],
   "Cập nhật": ["Updates", "更新"],
   "Có bản {0}": ["Version {0} available", "有新版本 {0}"],

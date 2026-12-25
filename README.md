@@ -1,43 +1,53 @@
 # FrameLab
 
+**Tiếng Việt** | [English](README.en.md) | [简体中文](README.zh-CN.md)
+
 FrameLab giả lập thiết bị qua TCP và cổng COM trên Windows, để viết và thử phần mềm giao tiếp khi không có thiết bị thật.
 
-- Khai báo khung, bản tin và luồng giao tiếp bằng giao diện, không cần viết mã.
-- Cổng COM ảo, cầu nối, ghi và phát lại lưu lượng, tạo lỗi có chủ đích.
-- Dùng thiết bị cắm ở máy khác qua kết nối P2P có mã hoá.
-- Giao diện tiếng Việt, Anh và Trung.
+![Sơ đồ của FrameLab: phần mềm, nhiệt kế giả lập và cầu nối tới một cổng COM thật](src/app/ui/src/help/img/vi-window.webp)
 
-## Dùng
+## Làm được gì
 
-Tải gói ở trang Releases, giải nén rồi chạy `framelab-app.exe`:
+- **Giả lập thiết bị** từ tài liệu giao thức: khai báo khung, bản tin và luồng bằng giao diện, không cần viết mã.
+- **Cổng COM ảo** mà phần mềm mở như cổng thật, hoặc TCP server và client.
+- **Cầu nối** đặt giữa phần mềm và thiết bị thật để xem, ghi lại và cho nhiều phần mềm dùng chung.
+- **Tạo thiết bị giả lập từ bản ghi** của thiết bị thật, hoặc phát lại đúng từng byte.
+- **Tạo lỗi có chủ đích**: không trả lời, sai checksum, dữ liệu tới từng mảnh, rút dây.
+- **Dùng thiết bị ở máy khác** qua kết nối P2P có mã hoá, hoặc RFC 2217.
+- Giao diện tiếng Việt, Anh và Trung, nền sáng và tối, hướng dẫn có hình trong ứng dụng.
 
-- `FrameLab-<phiên bản>-x64-full.zip`: chạy ngay trên Windows 10/11, không phải tải thêm gì.
-- `FrameLab-<phiên bản>-x64.zip`: gói nhẹ, cho máy đã có WebView2.
+![Luồng của một nhiệt kế giả lập](src/app/ui/src/help/img/vi-flow.webp)
 
-Bấm F1 trong ứng dụng để mở hướng dẫn. Ứng dụng tự báo khi có bản mới.
+## Cài đặt
 
-## Phát triển
+Tải ở [trang Releases](https://github.com/cybergame88/framelab/releases/latest), giải nén rồi chạy `framelab-app.exe`:
 
-Cần Rust 1.99.1 trở lên, Node.js 22.12 trở lên và Visual Studio Build Tools (C++). Kết quả build nằm ở `C:\temp_build`.
+| Gói | Dùng khi |
+|---|---|
+| `FrameLab-<phiên bản>-x64-full.zip` | Máy bất kỳ chạy Windows 10 hoặc 11 64-bit. Không phải tải thêm gì |
+| `FrameLab-<phiên bản>-x64.zip` | Máy đã có WebView2. Gói này nhẹ hơn nhiều |
 
-```
-cd src
-node app/ui/build.mjs                      giao diện
-cargo build --release -p framelab-app      ứng dụng
-cargo test --workspace                     kiểm tra
-node app/ui/build.mjs --e2e                kiểm tra trên ứng dụng thật
-node release/make.mjs                      đóng gói
-```
+File chưa có chữ ký số của Windows, nên lần đầu có thể hiện "Windows protected your PC". Bấm **More info**, rồi **Run anyway**.
 
-Kiến trúc và định dạng project nằm ở [docs/PLAN.md](docs/PLAN.md), tiến độ ở [docs/CHECKLIST.md](docs/CHECKLIST.md).
+Cổng COM ảo cần driver usbip-win2, có sẵn trong gói và cài từ trang **Cổng ảo**. TCP và cổng COM có sẵn không cần driver.
 
-## Phát hành
+## Thử trong một phút
 
-1. Sửa phiên bản trong `src/Cargo.toml` và `src/app/src-tauri/tauri.conf.json`, chạy `cargo update -w`.
-2. Viết điểm mới vào `src/release/notes.json`.
-3. Đẩy tag `v<phiên bản>`. GitHub Actions kiểm tra, đóng gói, ký và phát hành.
+1. Bấm **Thêm thiết bị**, chọn `Newland EM27`, rồi **Chạy**.
+2. Cho phần mềm của bạn kết nối tới địa chỉ TCP của thiết bị và gửi lệnh.
+3. Xem từng byte trong **Nhật ký**. Bấm **F1** để mở hướng dẫn của trang đang xem.
 
-Bản cập nhật được ký bằng khoá riêng trong secret `FRAMELAB_SIGNING_KEY`. Xem [src/release/key.mjs](src/release/key.mjs).
+## Tài liệu
+
+| Tài liệu | Nội dung |
+|---|---|
+| Hướng dẫn trong ứng dụng | Cách dùng mọi tính năng, có hình và ví dụ |
+| [Định dạng project](docs/PROJECT-FORMAT.md) | File `.json` của project và file ghi lưu lượng |
+| [Kiến trúc](docs/ARCHITECTURE.md) | Các phần của mã nguồn và cách chúng làm việc với nhau |
+| [Đóng góp](CONTRIBUTING.md) | Build, kiểm tra, phát hành |
+| [Bảo mật](SECURITY.md) | Mô hình tin cậy và cách báo lỗ hổng |
+| [Thay đổi](CHANGELOG.md) | Theo từng phiên bản |
+| [Kế hoạch](docs/PLAN.md), [checklist](docs/CHECKLIST.md) | Quyết định thiết kế và tiến độ |
 
 ## Giấy phép
 

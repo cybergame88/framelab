@@ -1,0 +1,43 @@
+﻿FrameLab {version} for 64-bit Windows 10/11
+==========================================
+
+No installation needed: unpack the whole zip file into a folder and run framelab-app.exe.
+Click "Help" at the bottom left, or press F1, for the full guide.
+Change the language and the light or dark theme at the bottom left.
+
+FIRST START
+- "Windows protected your PC" may appear because the files are not code signed.
+  Click "More info", then "Run anyway".
+- If the firewall asks, allow access so that two machines can connect directly.
+- Keep the folder on a local disk, not on a network drive.
+
+DO I NEED THE DRIVER?
+- Only on a computer that uses VIRTUAL COM ports. TCP and existing COM ports work
+  without it. Open the "Virtual ports" page and click "Install driver".
+- USB devices may disconnect for a few seconds during installation.
+
+REMOVE
+Delete this folder and %APPDATA%\FrameLab. Remove the driver in Settings > Apps,
+the name starts with "USBip".
+
+
+FrameLab {version}，适用于 64 位 Windows 10/11
+==========================================
+
+无需安装：把整个 zip 文件解压到一个文件夹，然后运行 framelab-app.exe。
+点击左下角的“帮助”或按 F1，可查看完整说明。
+语言和浅色/深色主题可在左下角更改。
+
+首次启动
+- 由于文件没有代码签名，可能会显示“Windows 已保护你的电脑”。
+  请点击“更多信息”，再点击“仍要运行”。
+- 如果防火墙询问，请允许访问，以便两台机器直接连接。
+- 请把文件夹放在本地磁盘上，不要放在网络驱动器上。
+
+需要安装驱动吗？
+- 只有使用“虚拟”串口的电脑才需要。TCP 和已有串口不需要驱动。
+  打开“虚拟串口”页，点击“安装驱动”。
+- 安装期间 USB 设备可能会断开几秒。
+
+卸载
+删除此文件夹和 %APPDATA%\FrameLab。在“设置 > 应用”中卸载名称以“USBip”开头的驱动。

@@ -2,6 +2,21 @@
 
 FrameLab đóng vai thiết bị để bạn viết và thử phần mềm giao tiếp khi không có thiết bị thật. Phần mềm của bạn kết nối tới FrameLab qua TCP hoặc cổng COM, và nhận được câu trả lời như từ thiết bị.
 
+```chain
+Phần mềm của bạn | TCP hoặc COM | FrameLab đóng vai thiết bị
+```
+
+## Bạn muốn làm gì?
+
+```pick
+start:1 | Thử ngay cho biết | Chạy thiết bị mẫu, mất khoảng một phút. Đọc tiếp ở dưới
+connection | Tôi có tài liệu giao thức, chưa có thiết bị | Khai báo kết nối, khung, bản tin rồi luồng
+bridge | Tôi có thiết bị thật, muốn xem nó nói gì | Đặt cầu nối ở giữa để nghe và ghi lại
+log | Tôi có bản ghi, muốn có thiết bị giả lập | Tạo thiết bị từ bản ghi, không phải khai báo tay
+control | Phần mềm chạy rồi, muốn thử lúc có sự cố | Tạo lỗi: mất byte, sai checksum, rút dây
+remote | Thiết bị nằm ở máy khác | Dùng nó qua mạng như cắm tại chỗ
+```
+
 ## Chạy thử thiết bị mẫu
 
 1. Bấm {{Thêm thiết bị}} ở bên trái, chọn `Newland EM27`.
@@ -9,9 +24,44 @@ FrameLab đóng vai thiết bị để bạn viết và thử phần mềm giao 
 3. Cho phần mềm của bạn kết nối tới địa chỉ TCP ghi ở {{Địa chỉ lắng nghe}}. Muốn dùng cổng COM, xem [[ports|Cổng COM ảo và driver]].
 4. Gửi một lệnh. Lệnh, câu trả lời và trạng thái hiện ngay trong {{Nhật ký}} ở cuối cửa sổ.
 
+Với thiết bị mẫu, một lần bật máy quét diễn ra như sau:
+
+```talk
+Phần mềm của bạn | Newland EM27
+> | `@SCNENA1` | bật đọc mã
+< | `@SCNENA1` + ACK | đã nhận lệnh
+. | sau 200 ms
+< | `QR-0001` | mã vạch đọc được
+```
+
+## Chưa có phần mềm để thử?
+
+Dán đoạn này vào PowerShell để gửi `TEMP?` tới nhiệt kế ở phần sau và in câu trả lời. Đổi `9100` thành số cổng của thiết bị.
+
+```
+$c = New-Object Net.Sockets.TcpClient("127.0.0.1", 9100)
+$s = $c.GetStream()
+$b = [Text.Encoding]::ASCII.GetBytes("TEMP?" + [char]13 + [char]10)
+$s.Write($b, 0, $b.Length)
+$r = New-Object byte[] 256
+$n = $s.Read($r, 0, 256)
+[Text.Encoding]::ASCII.GetString($r, 0, $n)
+$c.Close()
+```
+
 ## Tự tạo thiết bị đầu tiên
 
 Ví dụ này tạo một nhiệt kế: phần mềm gửi `TEMP?`, thiết bị trả lời `TEMP=23.5`. Mỗi dòng kết thúc bằng CR LF.
+
+```bytes
+Phần mềm gửi: `TEMP?`
+data | 54 45 4D 50 3F | T E M P ?
+frame | 0D 0A | CR LF
+Thiết bị trả lời: `TEMP=23.5`
+data | 54 45 4D 50 3D | T E M P =
+data | 32 33 2E 35 | giá trị của biến `temp`
+frame | 0D 0A | CR LF
+```
 
 1. Bấm {{Thêm thiết bị}}, chọn {{Thiết bị trống}}. Thiết bị mới đã nghe TCP và chia khung theo CR LF (`0D 0A`), nên tab {{Kết nối}} không cần sửa gì.
 2. Mở tab {{Bản tin và biến}}, bấm {{Biến}}, rồi {{Thêm biến}}. Đặt tên `temp`, giá trị `23.5`.
@@ -22,6 +72,17 @@ Ví dụ này tạo một nhiệt kế: phần mềm gửi `TEMP?`, thiết bị
 7. Ở tab {{Điều khiển}}, đổi `temp` thành số khác. Lần hỏi sau thiết bị trả lời số mới.
 
 ## Các phần của màn hình
+
+```shot window
+Trang {{Sơ đồ}} khi một thiết bị đang chạy
+```
+
+1. {{Thêm thiết bị}}: thiết bị trống, thiết bị mẫu hoặc cầu nối.
+2. Vùng làm việc của trang đang mở. Ở {{Sơ đồ}}, mỗi dây là một kết nối; dây xanh là đang có dữ liệu đi qua được.
+3. {{Chạy tất cả}} và {{Dừng tất cả}}.
+4. {{Nhật ký}}: luôn hiện ở mọi trang.
+5. {{Từ xa}} và {{Cổng ảo}}: thiết bị ở máy khác, và số COM.
+6. {{Hướng dẫn}} và {{Thông tin}}. Đổi ngôn ngữ và nền sáng hay tối ở ngay dưới.
 
 | Phần | Dùng để |
 |---|---|
@@ -38,6 +99,15 @@ Ví dụ này tạo một nhiệt kế: phần mềm gửi `TEMP?`, thiết bị
 
 Tab {{Kết nối}} của thiết bị cho biết phần mềm tới thiết bị bằng đường nào.
 
+```shot connection
+Tab {{Kết nối}} của một nhiệt kế nghe TCP
+```
+
+1. {{Kiểu kết nối}}: đường đi giữa phần mềm và thiết bị.
+2. {{Địa chỉ lắng nghe}}: địa chỉ mà phần mềm của bạn phải mở.
+3. {{Cách chia khung}}: chỗ bắt đầu và kết thúc của mỗi bản tin. Xem [[framing|Chia khung]].
+4. {{Chạy}}: thiết bị chỉ trả lời khi đang chạy.
+
 ## Chọn kiểu kết nối
 
 | Kiểu | Khi nào dùng |
@@ -49,7 +119,19 @@ Tab {{Kết nối}} của thiết bị cho biết phần mềm tới thiết b�
 
 Cầu nối còn có {{Thiết bị ở máy khác}} và cổng COM qua RFC 2217. Xem [[remote|Từ xa]].
 
+```chain
+Phần mềm | > mở TCP | FrameLab, TCP server
+Phần mềm, đang chờ | FrameLab gọi tới | FrameLab, TCP client
+Phần mềm | mở COM11 | FrameLab, {{Cổng COM ảo}}
+Phần mềm ở máy khác | dây RS-232, COM5 | FrameLab, {{Cổng COM có sẵn}}
+```
+
 ## TCP
+
+| Điền ở {{Địa chỉ lắng nghe}} | Ai kết nối được | Phần mềm mở địa chỉ |
+|---|---|---|
+| `127.0.0.1:9100` | Chỉ phần mềm trên máy này | `127.0.0.1`, cổng 9100 |
+| `0.0.0.0:9100` | Mọi máy trong mạng | Địa chỉ IP của máy này, ví dụ `192.168.1.20`, cổng 9100 |
 
 - `127.0.0.1:9100` chỉ nhận kết nối từ chính máy này. Dùng `0.0.0.0:9100` để máy khác trong mạng vào được; Windows có thể hỏi bạn cho phép qua tường lửa.
 - Nhiều phần mềm kết nối cùng lúc được. Mỗi thiết bị cần một số cổng riêng.
@@ -70,6 +152,12 @@ Cổng COM xuất hiện trong Windows khi bạn chạy thiết bị và biến 
 - Một cổng COM chỉ một phần mềm mở được. Đóng phần mềm khác đang dùng nó trước.
 - Nối hai máy bằng RS-232 thì cần dây chéo: TX của bên này vào RX của bên kia.
 
+```chain
+TX của máy này | > | RX của máy kia
+RX của máy này | < | TX của máy kia
+GND của máy này | | GND của máy kia
+```
+
 # framing | Chia khung
 
 Dữ liệu trên TCP và cổng COM là một dòng byte liền. Khung cho FrameLab biết một bản tin bắt đầu và kết thúc ở đâu. Chọn sai cách chia khung là lý do thường gặp nhất khiến thiết bị không trả lời.
@@ -85,6 +173,27 @@ Dữ liệu trên TCP và cổng COM là một dòng byte liền. Khung cho Fram
 | Các bản tin cách nhau một khoảng im lặng, như Modbus RTU | {{Ngắt khi im lặng}} |
 | Không có quy tắc nào | {{Không chia khung}} |
 
+Cùng một ý, bốn cách đóng khung. Màu cam là byte của khung, xanh dương là dữ liệu, xanh lá là checksum:
+
+```bytes
+{{Kết thúc bằng ký tự cố định}}: `0D 0A`
+data | 54 45 4D 50 3F | dữ liệu
+frame | 0D 0A | hết khung
+{{Có phần đầu và phần cuối}}: `02` … `03`, thêm 1 byte sau phần cuối
+frame | 02 | STX, bắt đầu
+data | 52 | dữ liệu
+frame | 03 | ETX, hết
+check | 51 | XOR
+{{Có trường độ dài}}
+frame | AA | đồng bộ
+frame | 03 | còn 3 byte dữ liệu
+data | 11 22 33 | dữ liệu
+check | CS | checksum
+{{Ngắt khi im lặng}}: hết khung khi không còn byte nào tới trong một lúc
+data | 01 03 00 00 00 02 | lệnh Modbus RTU
+check | C4 0B | CRC
+```
+
 ## Giá trị thường dùng
 
 | Ký tự | Hex |
@@ -94,6 +203,22 @@ Dữ liệu trên TCP và cổng COM là một dòng byte liền. Khung cho Fram
 | CR, LF | `0D`, `0A` |
 
 ## Có phần đầu và phần cuối
+
+Ví dụ `Cân điện tử` mẫu dùng STX, ETX và một byte XOR. Cách điền:
+
+| Ô | Giá trị |
+|---|---|
+| {{Phần đầu khi nhận}} | `02` |
+| {{Phần cuối khi nhận}} | `03` |
+| {{Số byte sau phần cuối}} | `1` |
+
+```bytes
+Phần mềm hỏi cân nặng
+frame | 02 | {{Phần đầu khi nhận}}
+data | 52 | lệnh `R`
+frame | 03 | {{Phần cuối khi nhận}}
+check | 51 | 1 byte sau phần cuối
+```
 
 - Điền {{Phần đầu khi gửi}} và {{Phần cuối khi gửi}} nếu thiết bị trả lời bằng phần đầu, phần cuối khác lúc nhận.
 - {{Số byte sau phần cuối}} dành cho checksum đứng sau ETX. Ví dụ một byte XOR sau ETX thì điền `1`.
@@ -105,15 +230,41 @@ Dữ liệu trên TCP và cổng COM là một dòng byte liền. Khung cho Fram
 
 Ví dụ khung `AA 03 11 22 33 CS`, trường ở vị trí 1 có giá trị 3 và chỉ đếm phần dữ liệu. Cả khung dài 6 byte, nên {{Cộng thêm}} là `3`.
 
+```bytes
+Vị trí của từng byte
+frame | AA | vị trí 0
+frame | 03 | vị trí 1, trường độ dài
+data | 11 | vị trí 2
+data | 22 | vị trí 3
+data | 33 | vị trí 4
+check | CS | vị trí 5
+```
+
 ## Khung dở và khung quá dài
 
 - {{Bỏ khung dở sau (ms)}}: phần mềm gửi nửa bản tin rồi im thì phần đó bị bỏ sau thời gian này.
 - {{Độ dài tối đa (byte)}}: khung dài hơn thì bị bỏ.
 - {{Ngắt khi im lặng}} phụ thuộc vào nhịp của Windows và của mạng. Chỉ dùng khi giao thức không có cách nào khác, và nên đặt từ 20 ms trở lên.
 
+## Không chắc nên chọn gì?
+
+1. Tìm trong tài liệu một ví dụ có đủ byte, cả lệnh lẫn câu trả lời.
+2. So byte đầu và byte cuối của nhiều ví dụ. Byte nào luôn giống nhau thường là khung.
+3. Chọn cách chia khung, rồi dán ví dụ vào {{Thử với dữ liệu nhận được}} ở tab {{Bản tin và biến}}.
+4. Kết quả {{Chưa đủ một khung.}} nghĩa là FrameLab chưa thấy chỗ kết thúc: sai phần cuối, hoặc sai {{Cộng thêm}}.
+
 # messages | Bản tin và biến
 
 Bản tin mô tả các byte bên trong khung. Một định nghĩa dùng cho cả hai chiều: nhận ra byte phần mềm gửi tới, và dựng byte để thiết bị gửi đi.
+
+```shot messages
+Bản tin `Answer` của nhiệt kế
+```
+
+1. Danh sách bản tin. {{Biến}} nằm ở cuối danh sách.
+2. Các trường của bản tin, đúng theo thứ tự byte.
+3. {{Byte sẽ gửi}}: kết quả tính ngay khi bạn sửa.
+4. {{Thử với dữ liệu nhận được}}: dán byte vào để xem FrameLab hiểu ra bản tin nào.
 
 ## Trường
 
@@ -133,6 +284,29 @@ Khai báo từng trường theo đúng thứ tự trong tài liệu.
 - {{Số lẻ}} là số chữ số sau dấu phẩy. Số nguyên `1250` với 2 số lẻ được hiểu là 12.50.
 - Mỗi bản tin nhận chỉ nên có một trường dài tuỳ ý, để biết trường đó dừng ở đâu.
 - {{Chỉ gửi khi}} cho phép bỏ một trường khi gửi, ví dụ chỉ gửi phần đầu khi nó được bật.
+
+## Ví dụ: từ tài liệu tới các trường
+
+Tài liệu của cân viết: "Trả lời gồm chữ `W`, một byte trạng thái, cân nặng 8 ký tự có 2 số lẻ, rồi XOR tính cả ETX".
+
+```bytes
+Cân 12.50 kg, đã đứng yên
+frame | 02 | STX
+data | 57 | `W`
+data | 41 | trạng thái
+data | 20 20 20 31 32 2E 35 30 | ` 12.50` đủ 8 ký tự
+frame | 03 | ETX
+check | 1D | XOR
+```
+
+| Phần trong tài liệu | Loại trường | Điền |
+|---|---|---|
+| Chữ `W` | {{Hằng số}} | `57` |
+| Byte trạng thái | {{Các bit}} | bit thấp nhất là `$stable`, 7 bit còn lại bằng 32 |
+| Cân nặng | {{Số viết bằng chữ}} | rộng 8, 2 số lẻ, giá trị `$weight` |
+| XOR | {{Checksum (tự tính)}} | `xor8`, {{Tính thêm byte sau}} `03` |
+
+STX và ETX thuộc khung nên không khai báo thành trường. Mở thiết bị mẫu `Cân điện tử` để xem ví dụ này đã điền sẵn.
 
 ## Ký tự đặc biệt và biến
 
@@ -154,6 +328,8 @@ Có sẵn sum8, sum16, xor8, lrc8, crc8, crc16Modbus, crc16Ccitt, crc16Xmodem v�
 
 - {{Tính từ}} và {{Đến}} chọn những trường được tính. Mặc định là từ trường đầu tới trường ngay trước checksum.
 - Nếu tài liệu tính cả STX hoặc ETX, điền vào {{Tính thêm byte trước}} và {{Tính thêm byte sau}}, vì hai byte đó thuộc khung chứ không thuộc bản tin.
+
+Kiểm tra nhanh bằng tay với lệnh đọc cân: `52` XOR `03` = `51`, đúng byte cuối trong ví dụ. Nếu lệch, thử thêm hoặc bớt STX, ETX trong phần được tính.
 
 ## Thử trước khi chạy
 
@@ -181,6 +357,16 @@ Ví dụ theo cú pháp Newland, với tham số `SCNENA`:
 
 Đổi các ký tự này và mã trả lời trong {{Cú pháp lệnh và mã trả lời}}.
 
+```talk
+Phần mềm | Máy quét
+> | `@SCNENA0` | tắt đọc mã
+< | `@SCNENA0` + ACK | được
+> | `@SCNENA*` | đang là gì?
+< | `@SCNENA0` + ACK | đang là 0
+> | `@SCNENA9` | sai khoảng 0-1
+< | `@SCNENA9` + NAK | bị từ chối, giá trị cũ còn nguyên
+```
+
 ## Thêm tham số
 
 Bấm {{Dán nhiều dòng}} để thêm hàng loạt từ tài liệu hoặc bảng tính. Mỗi dòng gồm tên, giá trị mặc định và khoảng:
@@ -206,6 +392,22 @@ Trong [[flow|Luồng]], dùng sự kiện {{Tham số được đặt}} để th
 # flow | Luồng
 
 Luồng là phần "khi nhận cái này thì làm cái kia". Thiết bị luôn ở một trạng thái, và mỗi trạng thái có danh sách bước chuyển. Thiết bị đơn giản chỉ cần một trạng thái.
+
+```chain
+Bình thường | > bấm nút Làm nóng | Quá nóng
+Quá nóng | > bấm nút Làm nguội | Bình thường
+```
+
+```shot flow
+Luồng của nhiệt kế có hai trạng thái, đang chọn một bước chuyển
+```
+
+1. Ô trạng thái. Hình tam giác cam đánh dấu trạng thái ban đầu, viền xanh là trạng thái hiện tại.
+2. Bước chuyển đang chọn. Bấm vào nhãn trên dây để sửa.
+3. {{Khi}}: sự kiện làm bước chuyển chạy.
+4. {{Nếu}}: điều kiện, có thể bỏ trống.
+5. {{Thì}}: việc cần làm, theo thứ tự từ trên xuống.
+6. {{Rồi chuyển sang}}: trạng thái tiếp theo.
 
 ## Vẽ luồng
 
@@ -246,9 +448,31 @@ Các hành động chạy lần lượt từ trên xuống. {{Chờ}} hoãn nh�
 - {{Từng kết nối}}: mỗi phần mềm có trạng thái riêng, như khi mỗi kết nối là một phiên đăng nhập.
 - {{Cả thiết bị}}: mọi phần mềm thấy cùng một trạng thái, như máy quét hoặc cân. Câu trả lời về đúng phần mềm đã hỏi; dữ liệu gửi theo thời gian hoặc nút bấm tới mọi phần mềm.
 
+## Mẫu thường gặp
+
+| Muốn thiết bị | {{Khi}} | {{Thì}} |
+|---|---|---|
+| Hỏi thì trả lời | {{Nhận bản tin}} | {{Gửi bản tin}} |
+| Trả lời chậm như thật | {{Nhận bản tin}} | {{Chờ}} 300 ms, rồi {{Gửi bản tin}} |
+| Tự gửi số liệu mỗi giây | {{Lặp theo chu kỳ}} 1000 ms | {{Gửi bản tin}} |
+| Báo lệnh sai | {{Nhận khung lạ}} | {{Gửi byte hex}} `15` |
+| Gửi lời chào khi có kết nối | {{Phần mềm kết nối}} | {{Gửi bản tin}} |
+| Đếm số lần đọc | {{Nhận bản tin}} | {{Cộng vào biến}}, rồi {{Gửi bản tin}} |
+| Bắt đăng nhập trước | {{Nhận bản tin}} có điều kiện đúng mật khẩu | {{Gửi bản tin}}, rồi chuyển sang trạng thái đã đăng nhập |
+
 # control | Điều khiển và tạo lỗi
 
 Tab {{Điều khiển}} dùng khi thiết bị đang chạy, để làm những việc mà với thiết bị thật bạn phải làm bằng tay.
+
+```shot control
+Tab {{Điều khiển}} khi nhiệt kế đang chạy
+```
+
+1. {{Trạng thái}}: địa chỉ, số kết nối, trạng thái của luồng, và nút {{Rút dây}}.
+2. {{Nút bấm}}: các nút lấy từ luồng.
+3. {{Biến}}: đổi giá trị thiết bị sẽ trả lời.
+4. {{Gửi tay}}: gửi ngay một bản tin hoặc byte bất kỳ.
+5. {{Tạo lỗi}}: làm hỏng có chủ đích những gì thiết bị gửi.
 
 ## Thao tác với thiết bị
 
@@ -274,6 +498,25 @@ Chọn kiểu lỗi, số lần, rồi bấm {{Bật lỗi này}}. Để trống
 
 > Lỗi ghép mảnh rất hay gặp trong phần mềm đọc TCP và cổng COM, nên thử {{Gửi rời từng byte}} với mọi giao thức.
 
+Ví dụ với nhiệt kế. Phần mềm viết đúng phải cho cùng một kết quả ở hai lần đầu, và hỏi lại ở lần thứ ba:
+
+```talk
+Phần mềm | Thiết bị
+> | `TEMP?` | bình thường
+< | `TEMP=23.5` | một mảnh
+> | `TEMP?` | bật {{Gửi rời từng byte}}
+< | `T` `E` `M` `P` `=` `2` `3` … | nhiều mảnh, phải ghép lại
+> | `TEMP?` | bật {{Không trả lời}}
+. | hết thời gian chờ, phần mềm hỏi lại hoặc báo lỗi
+```
+
+Cách thử một lượt đầy đủ:
+
+1. Cho phần mềm chạy bình thường trước, để chắc phần cấu hình đã đúng.
+2. Bật từng lỗi một, {{Số lần}} là `1`, rồi làm lại đúng thao tác đó trên phần mềm.
+3. Ghi lại phần mềm có báo lỗi rõ ràng không, và lần hỏi sau có trở lại bình thường không.
+4. Cuối cùng bấm {{Rút dây}}, chờ vài giây, bấm {{Cắm lại}}.
+
 ## Sửa khi đang chạy
 
 Sửa cấu hình không làm đổi bản đang chạy. Khi thấy {{Đã sửa, bản đang chạy chưa đổi}}, bấm {{Chạy lại}} để dùng bản mới.
@@ -281,6 +524,15 @@ Sửa cấu hình không làm đổi bản đang chạy. Khi thấy {{Đã sửa
 # log | Nhật ký, ghi và phát lại
 
 ## Đọc nhật ký
+
+```shot log
+Hai lần hỏi: lần đầu đúng, lần sau gửi nhầm `HELLO`
+```
+
+1. {{nhận}}: phần mềm gửi `TEMP?`, kèm CR LF ở cuối.
+2. {{gửi}}: thiết bị trả lời bằng bản tin `Answer`.
+3. {{lạ}}: khung `HELLO` không khớp. Lý do ghi rõ byte nhận được và byte cần có.
+4. {{Xuất lưu lượng}}: lưu ra file để phát lại. {{Xuất chữ}} lưu dạng chữ để đọc hoặc gửi cho người khác.
 
 Mỗi dòng có thời gian, thiết bị, loại và nội dung; byte hiện cả dạng hex lẫn dạng chữ. {{nhận}} là byte từ phần mềm tới thiết bị, {{gửi}} là chiều ngược lại.
 
@@ -297,6 +549,11 @@ Mỗi dòng có thời gian, thiết bị, loại và nội dung; byte hiện c�
 {{Xuất lưu lượng}} trong nhật ký cũng tạo ra file cùng dạng, sau khi bạn lọc còn một thiết bị.
 
 ## Tạo thiết bị giả lập từ bản ghi
+
+```chain
+Phần mềm | cầu nối ghi lại | Thiết bị thật
+File `ghi-1.jsonl` | > {{Phát lại}} | Thiết bị giả lập
+```
 
 1. Ghi lại lúc phần mềm làm việc với thiết bị thật. Cho phần mềm chạy qua mọi chức năng bạn cần.
 2. Vào trang {{Phát lại}}, bấm {{Chọn file…}}.
@@ -318,6 +575,10 @@ Mỗi lệnh khác nhau thành một bản tin, và thiết bị mới trả l�
 
 Cầu nối chuyển dữ liệu giữa hai đầu và ghi lại mọi thứ đi qua. Dùng khi có thiết bị thật.
 
+```chain
+Phần mềm | đầu a: COM11 ảo | FrameLab ghi lại | đầu b: COM5 | Thiết bị thật
+```
+
 ## Khi nào dùng
 
 - Xem phần mềm và thiết bị thật nói gì với nhau.
@@ -335,7 +596,21 @@ Cầu nối chuyển dữ liệu giữa hai đầu và ghi lại mọi thứ đi
 
 Khi phần mềm đổi baud, parity, DTR hoặc RTS ở cổng ảo, cổng thật đổi theo. Đổi giữa thiết bị thật và thiết bị giả lập chỉ cần kéo dây ở trang {{Sơ đồ}}, phần mềm giữ nguyên cấu hình.
 
+```shot bridge
+Cầu nối giữa một cổng COM ảo và thiết bị thật ở COM5
+```
+
+1. {{Đầu a (phía phần mềm)}}: phần mềm của bạn mở đầu này.
+2. {{Đầu b (phía thiết bị)}}: baud và parity phải giống thiết bị thật.
+3. {{Thêm phần mềm dùng chung}}: cho phần mềm thứ hai cùng xem hoặc cùng dùng.
+4. {{Chạy}}: từ lúc này mọi byte đi qua đều hiện trong {{Nhật ký}}.
+
 ## Nhiều phần mềm dùng chung một thiết bị
+
+```chain
+Phần mềm chính, COM11 | đọc và ghi | Cầu nối | COM5 | Thiết bị thật
+Phần mềm giám sát, COM12 | chỉ xem | Cầu nối
+```
 
 Bấm {{Thêm phần mềm dùng chung}} cho mỗi phần mềm thêm vào. Mọi phần mềm nhận đủ dữ liệu của thiết bị.
 
@@ -351,6 +626,20 @@ Bấm {{Thêm phần mềm dùng chung}} cho mỗi phần mềm thêm vào. Mọ
 
 Máy có thiết bị chia sẻ, máy kia dùng như thiết bị cắm tại chỗ. Hai máy nối thẳng với nhau qua Internet hoặc mạng nội bộ, có mã hoá, không cần mở cổng trên router.
 
+```chain
+Phần mềm ở máy A | COM ảo | FrameLab máy A | mã hoá, qua Internet | FrameLab máy B | COM5 | Thiết bị thật
+```
+
+Ghép nối chỉ làm một lần cho mỗi cặp máy:
+
+```talk
+Máy B, có thiết bị | Máy A, có phần mềm
+> | mã mời hoặc ảnh QR | gửi qua trò chuyện, email
+< | {{Ghép nối}} | máy A dán mã
+> | {{Cho phép}} | sau khi so khoá
+. | máy A bấm {{Chạy}} và dùng thiết bị
+```
+
 ## Máy có thiết bị
 
 1. Vào trang {{Từ xa}}, bấm {{Thêm thiết bị chia sẻ}}. Chọn cổng COM hoặc địa chỉ TCP của thiết bị.
@@ -360,6 +649,14 @@ Máy có thiết bị chia sẻ, máy kia dùng như thiết bị cắm tại ch
 5. Khi có yêu cầu, so khoá của máy kia rồi bấm {{Cho phép}}.
 
 Mở lại FrameLab thì phải bật chia sẻ lại. Đóng FrameLab là ngừng chia sẻ.
+
+```shot share
+Khung {{Chia sẻ thiết bị ở máy này}} trước khi bật
+```
+
+1. Tên để máy kia nhận ra thiết bị.
+2. {{Cổng}} mà thiết bị thật đang cắm.
+3. {{Bắt đầu chia sẻ}}. Sau đó mới tạo được mã mời.
 
 ## Máy dùng thiết bị
 
@@ -387,6 +684,11 @@ Máy có thiết bị chọn {{Gửi kèm bản giả lập}} để gửi bản 
 
 ## Trực tiếp và relay
 
+```chain
+Máy A | {{trực tiếp}}, nhanh nhất | Máy B
+Máy A | {{qua relay}} | Relay | vẫn mã hoá | Máy B
+```
+
 Trang cầu nối ghi {{trực tiếp}} hoặc {{qua relay}} kèm độ trễ. Khi hai mạng không cho nối thẳng, dữ liệu đi qua máy chủ relay. Relay không đọc được nội dung.
 
 - {{Công cộng}}: relay của dự án iroh, hợp với thử nghiệm.
@@ -395,13 +697,44 @@ Trang cầu nối ghi {{trực tiếp}} hoặc {{qua relay}} kèm độ trễ. K
 
 > Mỗi lệnh phải đi một vòng qua mạng. Nếu phần mềm báo hết thời gian chờ, hãy tăng thời gian chờ của nó. Với giao thức như Modbus RTU, đặt {{Gom khung (ms)}} ở máy có thiết bị.
 
-## Máy kia dùng hub4com hoặc ser2net
+## Kết nối RFC 2217: hub4com, ser2net, bộ chuyển serial sang mạng
 
-Chọn kiểu kết nối RFC 2217 ở đầu b của cầu nối và điền địa chỉ máy đó. Kiểu này không mã hoá và không có mật khẩu, nên chỉ dùng trong mạng nội bộ hoặc VPN.
+RFC 2217 là chuẩn để dùng một cổng COM ở xa qua TCP. Chọn kiểu này khi máy hoặc hộp mạng giữ cổng COM không cài được FrameLab.
+
+```chain
+Phần mềm | COM ảo | FrameLab | RFC 2217, `192.168.1.50:4000` | ser2net hoặc hộp mạng | COM | Thiết bị thật
+```
+
+| | TCP thường | RFC 2217 | {{Thiết bị ở máy khác}} |
+|---|---|---|---|
+| Gửi và nhận dữ liệu | Có | Có | Có |
+| Đổi baud, parity từ xa | Không | Có | Có |
+| Bật tắt DTR, RTS từ xa | Không | Có | Có |
+| Mã hoá, phải ghép nối | Không | Không | Có |
+| Máy kia cần | Thiết bị TCP | Phần mềm hoặc hộp hỗ trợ RFC 2217 | FrameLab |
+
+1. Bật RFC 2217 ở máy kia. Bộ chuyển đổi có thể gọi chế độ này là "RFC2217" hoặc "Telnet COM port control".
+2. Tạo cầu nối, ở {{Đầu b (phía thiết bị)}} chọn kiểu kết nối RFC 2217.
+3. Điền địa chỉ và số cổng của máy kia, ví dụ `192.168.1.50:4000`, rồi chọn baud.
+4. Bấm {{Chạy}} và cho phần mềm mở đầu a.
+
+> RFC 2217 không mã hoá và không có mật khẩu. Chỉ dùng trong mạng nội bộ hoặc VPN.
 
 # ports | Cổng COM ảo và driver
 
 Cổng COM ảo cần driver usbip-win2, một dự án mã nguồn mở có chữ ký của Microsoft. TCP và cổng COM có sẵn không cần driver này.
+
+```chain
+Phần mềm | mở COM11 | Windows và driver | | Thiết bị giả lập
+```
+
+```shot ports
+Trang {{Cổng ảo}} khi driver đã cài
+```
+
+1. {{Driver}}: tình trạng driver, và nút cài khi máy chưa có.
+2. {{Cổng ảo của project này}}: chọn số COM cho từng thiết bị.
+3. {{Cổng ảo khác của FrameLab}}: cổng còn lại từ trước, xoá được.
 
 ## Cài driver
 
@@ -543,6 +876,38 @@ Xem {{Nhật ký}} theo thứ tự này:
 1. Vào trang {{Thông tin}}, bấm {{Sao chép thông tin máy}}.
 2. Trong {{Nhật ký}}, bấm {{Xuất chữ}} để lưu ra file.
 3. Xem lại trước khi gửi: nhật ký có thể chứa dữ liệu của thiết bị.
+
+# terms | Từ thường gặp
+
+## Dữ liệu
+
+| Từ | Nghĩa |
+|---|---|
+| Byte, hex | Một byte là một số từ 0 tới 255. Hex viết nó bằng hai ký tự, ví dụ chữ `A` là `41` |
+| ASCII | Bảng quy ước chữ nào ứng với byte nào |
+| Khung | Một đoạn byte có đầu có cuối, chứa đúng một bản tin. Xem [[framing|Chia khung]] |
+| Bản tin | Phần có nghĩa bên trong khung. Xem [[messages|Bản tin và biến]] |
+| Checksum, CRC | Số tính từ các byte trước đó, để bên nhận biết dữ liệu có bị sai không |
+| ACK, NAK | Trả lời "được" và "không được", thường là byte `06` và `15` |
+
+## Cổng COM
+
+| Từ | Nghĩa |
+|---|---|
+| Baud | Tốc độ truyền. Hai bên phải đặt giống nhau |
+| 9600 8N1 | Baud 9600, 8 bit dữ liệu, không parity, 1 bit dừng |
+| Parity | Một bit thêm vào mỗi byte để phát hiện lỗi |
+| DTR, RTS | Hai chân tín hiệu mà phần mềm bật tắt được. Có thiết bị chỉ chạy khi DTR bật |
+| VID:PID | Mã hãng và mã sản phẩm của thiết bị USB |
+
+## Mạng
+
+| Từ | Nghĩa |
+|---|---|
+| TCP server, client | Bên chờ kết nối và bên chủ động kết nối |
+| Số cổng | Số đứng sau dấu hai chấm trong địa chỉ, ví dụ `9100` trong `127.0.0.1:9100`. Khác với cổng COM |
+| Relay | Máy chủ chuyển tiếp khi hai máy không nối thẳng được |
+| RFC 2217 | Chuẩn dùng cổng COM ở xa qua TCP. Xem [[remote|Từ xa]] |
 
 # privacy | Dữ liệu và bảo mật
 

@@ -124,7 +124,7 @@ cpSync(cache, join(dir, "driver", driver.name));
 cpSync(webview, join(dir, "webview2", "MicrosoftEdgeWebview2Setup.exe"));
 cpSync(join(src, "..", "LICENSE"), join(dir, "LICENSE.txt"));
 cpSync(join(here, "usbip-win2-LICENSE.txt"), join(dir, "driver", "LICENSE.txt"));
-writeFileSync(join(dir, "HUONG-DAN.txt"), readFileSync(join(here, "HUONG-DAN.txt"), "utf8").replace("{version}", version));
+for (const f of ["HUONG-DAN.txt", "QUICK-START.txt"]) writeFileSync(join(dir, f), readFileSync(join(here, f), "utf8").replaceAll("{version}", version).replace(/\r?\n/g, "\r\n"));
 writeFileSync(join(dir, "THIRD-PARTY-NOTICES.txt"), notices());
 const pack = (suffix) => {
   const zip = join(out, `${name}${suffix}.zip`);

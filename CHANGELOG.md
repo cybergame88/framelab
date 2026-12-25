@@ -1,0 +1,24 @@
+# Thay đổi
+
+**Tiếng Việt** | [English](docs/en/CHANGELOG.md) | [简体中文](docs/zh-CN/CHANGELOG.md)
+
+## Chưa phát hành
+
+- Hướng dẫn trong ứng dụng chi tiết hơn, có ảnh đánh số, sơ đồ kết nối, dải byte và ví dụ hỏi đáp.
+- Thêm phần Từ thường gặp, mẫu luồng thường gặp, và đoạn PowerShell để thử khi chưa có phần mềm.
+- Giải thích kỹ kết nối RFC 2217.
+- Tài liệu dự án bằng tiếng Việt, Anh và Trung.
+
+## 0.4.0 (2026-12-25)
+
+Bản đầu tiên phát hành trên GitHub.
+
+- Tự báo khi có bản mới, cập nhật bằng một lần bấm. Gói cập nhật được kiểm tra chữ ký.
+- Hướng dẫn đầy đủ trong ứng dụng, bấm F1 để mở phần của trang đang xem.
+- Mỗi tính năng một khung riêng, thông báo có màu theo loại, chọn baud từ danh sách.
+- Sửa: trang Cổng ảo báo lỗi trên máy chưa từng cắm thiết bị USB.
+- Sửa: tắt chia sẻ rồi bật lại ngay có thể bị từ chối, hoặc làm mã mời cũ mất tác dụng.
+
+## Trước 0.4.0
+
+Các bản dùng thử, không phát hành công khai: engine giả lập, TCP, cổng COM thật và ảo, trình vẽ luồng, cầu nối, ghi và phát lại, tạo lỗi, kết nối từ xa, mã QR, quản lý số COM, chạy ở khay.
