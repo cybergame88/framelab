@@ -85,7 +85,7 @@
 - [x] Thông báo thành công, gợi ý và lỗi có màu và biểu tượng riêng
 - [x] Mỗi tính năng một khung riêng; trang "Từ xa" tách rõ dùng thiết bị ở máy khác và chia sẻ thiết bị ở máy này
 - [x] Tự cập nhật: hỏi bản mới, tải, kiểm tra chữ ký, thay file, mở lại đúng project (thử với máy chủ trên máy này)
-- [ ] Tự cập nhật từ bản phát hành thật trên GitHub
+- [x] Tự cập nhật từ bản phát hành thật trên GitHub (0.3.9 thử → 0.4.0)
 - [x] Chọn baud từ danh sách, có mục cho tốc độ riêng
 - [ ] **Nghiệm thu:** làm được trọn vẹn trên máy sạch
 
