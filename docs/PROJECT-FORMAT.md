@@ -89,9 +89,9 @@ Mỗi bản tin có `fields`, một danh sách trường theo thứ tự byte. `
 | `afterMs`: 200 | một lần, tính từ lúc vào trạng thái |
 | `everyMs`: 1000 | lặp lại |
 | `button`: "Scan" | bấm nút trong ứng dụng |
-| `connected`, `disconnected` | phần mềm kết nối hoặc ngắt |
-| `unmatched` | khung không khớp bản tin nào |
-| `start` | thiết bị khởi động |
+| `connected`: true, `disconnected`: true | phần mềm kết nối hoặc ngắt |
+| `unmatched`: true | khung không khớp bản tin nào |
+| `start`: true | thiết bị khởi động |
 
 | `do` | Ý nghĩa |
 |---|---|

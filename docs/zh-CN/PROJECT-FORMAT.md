@@ -89,9 +89,9 @@
 | `afterMs`: 200 | 从进入状态起计时，只发生一次 |
 | `everyMs`: 1000 | 重复 |
 | `button`: "Scan" | 在应用中按下按钮 |
-| `connected`, `disconnected` | 软件连接或断开 |
-| `unmatched` | 帧不符合任何报文 |
-| `start` | 设备启动 |
+| `connected`: true, `disconnected`: true | 软件连接或断开 |
+| `unmatched`: true | 帧不符合任何报文 |
+| `start`: true | 设备启动 |
 
 | `do` | 含义 |
 |---|---|

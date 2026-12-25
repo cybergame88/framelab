@@ -89,9 +89,9 @@ Each message has `fields`, a list of fields in byte order. `framed`: false sends
 | `afterMs`: 200 | once, counted from entering the state |
 | `everyMs`: 1000 | repeats |
 | `button`: "Scan" | a button is clicked in the application |
-| `connected`, `disconnected` | software connects or disconnects |
-| `unmatched` | a frame matches no message |
-| `start` | the device starts |
+| `connected`: true, `disconnected`: true | software connects or disconnects |
+| `unmatched`: true | a frame matches no message |
+| `start`: true | the device starts |
 
 | `do` | Meaning |
 |---|---|
