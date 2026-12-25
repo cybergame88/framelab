@@ -1,6 +1,6 @@
 {
   "productName": "FrameLab",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "identifier": "dev.framelab.app",
   "build": { "frontendDist": "\\\\?\\C:\\temp_build\\framelab-ui\\dist" },
   "app": {

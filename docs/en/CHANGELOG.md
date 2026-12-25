@@ -2,7 +2,7 @@
 
 [Tiếng Việt](../../CHANGELOG.md) | **English** | [简体中文](../zh-CN/CHANGELOG.md)
 
-## Unreleased
+## 0.4.1 (2026-12-25)
 
 - More detailed help inside the application, with numbered screenshots, connection diagrams, byte strips and example dialogues.
 - New glossary, common flow patterns, and a PowerShell snippet for testing without your own software.

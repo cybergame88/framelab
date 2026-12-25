@@ -2,7 +2,7 @@
 
 **Tiếng Việt** | [English](docs/en/CHANGELOG.md) | [简体中文](docs/zh-CN/CHANGELOG.md)
 
-## Chưa phát hành
+## 0.4.1 (2026-12-25)
 
 - Hướng dẫn trong ứng dụng chi tiết hơn, có ảnh đánh số, sơ đồ kết nối, dải byte và ví dụ hỏi đáp.
 - Thêm phần Từ thường gặp, mẫu luồng thường gặp, và đoạn PowerShell để thử khi chưa có phần mềm.
