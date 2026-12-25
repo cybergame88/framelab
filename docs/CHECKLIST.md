@@ -95,5 +95,5 @@
 
 ## Cần quyết định
 
-- [ ] Giấy phép mã nguồn (đề xuất Apache-2.0)
+- [x] Giấy phép mã nguồn: Apache-2.0
 - [ ] Relay tự vận hành hay thuê

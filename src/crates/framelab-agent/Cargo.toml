@@ -3,6 +3,7 @@ name = "framelab-agent"
 description = "Chia sẻ thiết bị ở máy này cho máy khác dùng FrameLab."
 version.workspace = true
 edition.workspace = true
+license.workspace = true
 publish.workspace = true
 
 [dependencies]

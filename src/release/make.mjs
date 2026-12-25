@@ -122,6 +122,7 @@ for (const f of ["framelab-app.exe", "framelab-agent.exe", "framelab.exe"]) {
 for (const f of readdirSync(join(src, "examples")).filter((f) => f.endsWith(".json"))) cpSync(join(src, "examples", f), join(dir, "examples", f));
 cpSync(cache, join(dir, "driver", driver.name));
 cpSync(webview, join(dir, "webview2", "MicrosoftEdgeWebview2Setup.exe"));
+cpSync(join(src, "..", "LICENSE"), join(dir, "LICENSE.txt"));
 cpSync(join(here, "usbip-win2-LICENSE.txt"), join(dir, "driver", "LICENSE.txt"));
 writeFileSync(join(dir, "HUONG-DAN.txt"), readFileSync(join(here, "HUONG-DAN.txt"), "utf8").replace("{version}", version));
 writeFileSync(join(dir, "THIRD-PARTY-NOTICES.txt"), notices());

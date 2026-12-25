@@ -109,6 +109,7 @@ export function About() {
         <h2>{tr("Máy này")}</h2>
         <dl className="facts">
           <div><dt>{tr("Phiên bản")}</dt><dd>{info.version}</dd></div>
+          <div><dt>{tr("Giấy phép")}</dt><dd>Apache-2.0</dd></div>
           <div><dt>Windows</dt><dd>{info.windows}</dd></div>
           <div><dt>WebView2</dt><dd>{webview}</dd></div>
           <div><dt>{tr("Driver cổng COM ảo")}</dt><dd>{drives}</dd></div>

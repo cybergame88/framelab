@@ -38,3 +38,7 @@ Kiến trúc và định dạng project nằm ở [docs/PLAN.md](docs/PLAN.md), 
 3. Đẩy tag `v<phiên bản>`. GitHub Actions kiểm tra, đóng gói, ký và phát hành.
 
 Bản cập nhật được ký bằng khoá riêng trong secret `FRAMELAB_SIGNING_KEY`. Xem [src/release/key.mjs](src/release/key.mjs).
+
+## Giấy phép
+
+Apache-2.0, xem [LICENSE](LICENSE). Gói phát hành kèm giấy phép của các thành phần khác trong `THIRD-PARTY-NOTICES.txt` và `driver/LICENSE.txt`.

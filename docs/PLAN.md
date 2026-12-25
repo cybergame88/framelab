@@ -428,7 +428,7 @@ FrameLab phải dùng được cho mục đích thương mại, nên chọn thà
 
 **Còn mở:**
 
-1. FrameLab có thể sẽ mở mã nguồn. Cần chốt giấy phép trước khi công bố hoặc nhận đóng góp; đề xuất Apache-2.0.
+1. FrameLab dùng giấy phép Apache-2.0. Còn chọn: công khai repo, hoặc chỉ công khai các bản phát hành.
 2. Relay cho kết nối từ xa: tự vận hành hay thuê?
 
 ## Ghi chú môi trường
