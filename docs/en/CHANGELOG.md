@@ -2,6 +2,10 @@
 
 [Tiếng Việt](../../CHANGELOG.md) | **English** | [简体中文](../zh-CN/CHANGELOG.md)
 
+## Unreleased
+
+- Fixed: self-update failed to unpack (os error 2) on Windows older than Windows 10 1803. Computers with this error need to download the new version by hand once.
+
 ## 0.4.3 (2026-12-28)
 
 - Plugins store: ready-made simulated devices sorted by manufacturer, read from GitHub, with a copy in the package for computers without a network. The sample scanner and scale moved here from the Add device menu.

@@ -2,6 +2,10 @@
 
 **Tiếng Việt** | [English](docs/en/CHANGELOG.md) | [简体中文](docs/zh-CN/CHANGELOG.md)
 
+## Chưa phát hành
+
+- Sửa: tự cập nhật báo lỗi giải nén (os error 2) trên Windows cũ hơn Windows 10 1803. Máy bị lỗi này cần tải bản mới bằng tay một lần.
+
 ## 0.4.3 (2026-12-28)
 
 - Kho Plugins: thiết bị giả lập làm sẵn, xếp theo hãng, lấy từ GitHub, có bản kèm trong gói khi không có mạng. Máy quét mã và cân mẫu chuyển từ menu Thêm thiết bị vào đây.

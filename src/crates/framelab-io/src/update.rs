@@ -150,19 +150,12 @@ async fn download(source: Source, release: &Release, to: &Path, progress: impl F
     Ok(())
 }
 
-/// Giải nén bằng tar.exe có sẵn trong Windows 10 và 11. Trả về thư mục chứa ứng dụng.
+/// Tự giải nén, vì tar.exe chỉ có từ Windows 10 1803. Trả về thư mục chứa ứng dụng.
 fn unpack(zip: &Path, to: &Path) -> Result<PathBuf, String> {
     let fail = |e: &dyn std::fmt::Display| tr!("Không giải nén được bản mới: {e}", "Could not unpack the new version: {e}", "无法解压新版本：{e}");
     std::fs::create_dir_all(to).map_err(|e| fail(&e))?;
-    let tar = PathBuf::from(std::env::var_os("SystemRoot").unwrap_or("C:\\Windows".into())).join("System32\\tar.exe");
-    let mut command = std::process::Command::new(tar);
-    command.arg("-xf").arg(zip).arg("-C").arg(to);
-    #[cfg(windows)]
-    std::os::windows::process::CommandExt::creation_flags(&mut command, 0x0800_0000); // không hiện cửa sổ dòng lệnh
-    let out = command.output().map_err(|e| fail(&e))?;
-    if !out.status.success() {
-        return Err(fail(&String::from_utf8_lossy(&out.stderr).trim()));
-    }
+    let file = io::BufReader::new(std::fs::File::open(zip).map_err(|e| fail(&e))?);
+    zip::ZipArchive::new(file).and_then(|mut z| z.extract(to)).map_err(|e| fail(&e))?;
     let inside = std::fs::read_dir(to).map_err(|e| fail(&e))?.flatten().map(|e| e.path()).find(|p| p.join("framelab-app.exe").is_file());
     inside.ok_or_else(|| fail(&"framelab-app.exe"))
 }
@@ -270,6 +263,42 @@ mod tests {
     #[test]
     fn the_built_in_key_is_valid() {
         assert!(PublicKey::from_bytes(&bytes(KEY).unwrap()).is_ok());
+    }
+
+    #[test]
+    fn unpacks_without_help_from_windows() {
+        let root = dir("unpack");
+        let pack = |name: &str, files: &[(&str, &[u8])]| {
+            let path = root.join(name);
+            let mut z = zip::ZipWriter::new(std::fs::File::create(&path).unwrap());
+            for (file, data) in files {
+                z.start_file(*file, zip::write::SimpleFileOptions::default().compression_method(zip::CompressionMethod::Deflated)).unwrap();
+                z.write_all(data).unwrap();
+            }
+            z.finish().unwrap();
+            path
+        };
+        let big: Vec<u8> = (0..300_000u32).flat_map(|n| n.to_le_bytes()).collect();
+        let good = pack("good.zip", &[("App-1/framelab-app.exe", &big), ("App-1/plugins/a/b.json", b"{}")]);
+        let app = unpack(&good, &root.join("good")).unwrap();
+        assert_eq!(app, root.join("good/App-1"));
+        assert_eq!(std::fs::read(app.join("framelab-app.exe")).unwrap(), big);
+        assert_eq!(std::fs::read(app.join("plugins/a/b.json")).unwrap(), b"{}");
+
+        assert!(unpack(&pack("empty.zip", &[("x.txt", b"x")]), &root.join("empty")).is_err(), "không có ứng dụng");
+        let _ = unpack(&pack("bad.zip", &[("../out.txt", b"x")]), &root.join("bad"));
+        assert!(!root.join("out.txt").exists(), "không ghi ra ngoài");
+        std::fs::write(root.join("cut.zip"), &std::fs::read(&good).unwrap()[..1000]).unwrap();
+        assert!(unpack(&root.join("cut.zip"), &root.join("cut")).is_err(), "file hỏng");
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    /// Thử với gói thật: FRAMELAB_ZIP=đường dẫn cargo test -p framelab-io real_package -- --ignored
+    #[test]
+    #[ignore = "cần một gói phát hành"]
+    fn real_package() {
+        let to = dir("real");
+        println!("{}", unpack(Path::new(&std::env::var("FRAMELAB_ZIP").unwrap()), &to).unwrap().display());
     }
 
     #[test]
