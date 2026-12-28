@@ -55,6 +55,15 @@ $env:FRAMELAB_PLUGINS = "C:\path\to\framelab\plugins"
 
 The variable also accepts an `https://` address, so a company can use its own store.
 
+## Manuals of the sample devices
+
+| Device | Manual used |
+|---|---|
+| [mettler-toledo/mt-sics](mettler-toledo/mt-sics) | [MT-SICS AX/MX/UMX](https://www.mt.com/dam/P5/labtec/phased-out/1-documents/ax-mx-umx-sics-ba-11780417.pdf) |
+| [jbmia/pjlink](jbmia/pjlink) | [PJLink Class 1, 1.04](https://pjlink.jbmia.or.jp/english/data/5-1_PJLink_eng_20131210.pdf) |
+| [u-blox/m8](u-blox/m8) | [UBX-13003221](https://cdn.sparkfun.com/assets/0/9/4/3/5/u-blox8-M8_ReceiverDescrProtSpec__UBX-13003221__Public.pdf) |
+| [peacefair/pzem-004t](peacefair/pzem-004t) | [PZEM-004T V3.0](https://narodmon.com/img/sens/PZEM-004Tv3.pdf) |
+
 ## Rules
 
 - Say in the description whether the device was compared with a real one or only follows the manual.

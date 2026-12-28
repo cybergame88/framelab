@@ -1,0 +1,327 @@
+{
+  "schemaVersion": 1,
+  "devices": [
+    {
+      "name": "Cân MT-SICS (test)",
+      "transport": { "type": "tcpServer", "listen": "127.0.0.1:9029" },
+      "framing": { "type": "delimiter", "end": "0D 0A", "maxLength": 256, "timeoutMs": 2000 },
+      "variables": {
+        "weight": 100.25,
+        "tare": 0,
+        "unit": "g",
+        "status": "S",
+        "serial": "0123456789",
+        "model": "FrameLab MT-SICS test 220.00 g"
+      },
+      "sessionVariables": { "waitingFor": "" },
+      "messages": {
+        "S": { "fields": [ { "const": "53" } ] },
+        "SI": { "fields": [ { "const": "53 49" } ] },
+        "SIR": { "fields": [ { "const": "53 49 52" } ] },
+        "Z": { "fields": [ { "const": "5A" } ] },
+        "ZI": { "fields": [ { "const": "5A 49" } ] },
+        "T": { "fields": [ { "const": "54" } ] },
+        "TI": { "fields": [ { "const": "54 49" } ] },
+        "TA": { "fields": [ { "const": "54 41" } ] },
+        "TAC": { "fields": [ { "const": "54 41 43" } ] },
+        "@": { "fields": [ { "const": "40" } ] },
+        "I0": { "fields": [ { "const": "49 30" } ] },
+        "I1": { "fields": [ { "const": "49 31" } ] },
+        "I2": { "fields": [ { "const": "49 32" } ] },
+        "I3": { "fields": [ { "const": "49 33" } ] },
+        "I4": { "fields": [ { "const": "49 34" } ] },
+        "I5": { "fields": [ { "const": "49 35" } ] },
+        "DW": { "fields": [ { "const": "44 57" } ] },
+        "D text": { "fields": [ { "const": "44 20 22" }, { "type": "string", "name": "text" }, { "const": "22" } ] },
+        "Weight": {
+          "fields": [
+            { "const": "53 20" },
+            { "type": "string", "value": "$status", "name": "status" },
+            { "const": "20", "if": { "left": "$status", "op": ">", "right": "A" } },
+            {
+              "type": "asciiNumber",
+              "name": "value",
+              "width": 10,
+              "decimals": 2,
+              "value": "$weight",
+              "if": { "left": "$status", "op": ">", "right": "A" }
+            },
+            { "const": "20", "if": { "left": "$status", "op": ">", "right": "A" } },
+            { "type": "string", "value": "$unit", "if": { "left": "$status", "op": ">", "right": "A" } }
+          ]
+        },
+        "Tare result": {
+          "fields": [
+            { "type": "string", "value": "T", "name": "cmd" },
+            { "const": "20" },
+            { "type": "string", "value": "$status", "name": "status" },
+            { "const": "20", "if": { "left": "$status", "op": ">", "right": "A" } },
+            {
+              "type": "asciiNumber",
+              "name": "value",
+              "width": 10,
+              "decimals": 2,
+              "value": "$tare",
+              "if": { "left": "$status", "op": ">", "right": "A" }
+            },
+            { "const": "20", "if": { "left": "$status", "op": ">", "right": "A" } },
+            { "type": "string", "value": "$unit", "if": { "left": "$status", "op": ">", "right": "A" } }
+          ]
+        },
+        "Tare memory": {
+          "fields": [
+            { "const": "54 41 20 41 20" },
+            { "type": "asciiNumber", "name": "value", "width": 10, "decimals": 2, "value": "$tare" },
+            { "const": "20" },
+            { "type": "string", "value": "$unit" }
+          ]
+        },
+        "Result": {
+          "fields": [
+            { "type": "string", "name": "cmd" },
+            { "const": "20" },
+            { "type": "string", "value": "A", "name": "result" }
+          ]
+        },
+        "Info": {
+          "fields": [
+            { "type": "string", "name": "cmd" },
+            { "const": "20 41 20 22" },
+            { "type": "string", "name": "text" },
+            { "const": "22" }
+          ]
+        },
+        "Versions": {
+          "fields": [ { "const": "49 31 20 41 20 22 30 22 20 22 32 2E 33 30 22 20 22 32 2E 32 30 22 20 22 22 20 22 22" } ]
+        },
+        "Command": {
+          "fields": [
+            { "const": "49 30 20" },
+            { "type": "string", "value": "B", "name": "more" },
+            { "const": "20" },
+            { "type": "string", "name": "level", "length": 1 },
+            { "const": "20 22" },
+            { "type": "string", "name": "name" },
+            { "const": "22" }
+          ]
+        },
+        "Syntax error": { "fields": [ { "const": "45 53" } ] }
+      },
+      "flow": {
+        "scope": "device",
+        "initial": "Sẵn sàng",
+        "states": {
+          "Sẵn sàng": { "on": [] },
+          "Gửi liên tục": {
+            "on": [
+              { "event": { "everyMs": 200 }, "do": [ { "send": "Weight" } ] },
+              {
+                "event": { "received": "T" },
+                "if": [ { "left": "$status", "op": "==", "right": "D" } ],
+                "do": [ { "send": "Result", "with": { "cmd": "T", "result": "I" } } ]
+              },
+              {
+                "event": { "received": "Z" },
+                "if": [ { "left": "$status", "op": "==", "right": "D" } ],
+                "do": [ { "send": "Result", "with": { "cmd": "Z", "result": "I" } } ]
+              },
+              { "event": { "disconnected": true }, "goto": "Sẵn sàng" }
+            ]
+          },
+          "Chờ ổn định": {
+            "on": [
+              {
+                "event": { "everyMs": 100 },
+                "if": [
+                  { "left": "$waitingFor", "op": "==", "right": "S" },
+                  { "left": "$status", "op": "!=", "right": "D" }
+                ],
+                "do": [ { "send": "Weight" } ],
+                "goto": "Sẵn sàng"
+              },
+              {
+                "event": { "everyMs": 100 },
+                "if": [
+                  { "left": "$waitingFor", "op": "==", "right": "T" },
+                  { "left": "$status", "op": "==", "right": "S" }
+                ],
+                "do": [ { "increment": { "tare": "$weight" } }, { "assign": { "weight": 0 } }, { "send": "Tare result" } ],
+                "goto": "Sẵn sàng"
+              },
+              {
+                "event": { "everyMs": 100 },
+                "if": [
+                  { "left": "$waitingFor", "op": "==", "right": "Z" },
+                  { "left": "$status", "op": "==", "right": "S" }
+                ],
+                "do": [ { "assign": { "weight": 0, "tare": 0 } }, { "send": "Result", "with": { "cmd": "Z" } } ],
+                "goto": "Sẵn sàng"
+              },
+              {
+                "event": { "everyMs": 100 },
+                "if": [
+                  { "left": "$waitingFor", "op": "!=", "right": "S" },
+                  { "left": "$status", "op": "<", "right": "A" }
+                ],
+                "do": [ { "send": "Result", "with": { "cmd": "$waitingFor", "result": "$status" } } ],
+                "goto": "Sẵn sàng"
+              },
+              {
+                "event": { "afterMs": 3000 },
+                "do": [ { "send": "Result", "with": { "cmd": "$waitingFor", "result": "I" } } ],
+                "goto": "Sẵn sàng"
+              },
+              { "event": { "received": "S" }, "do": [ { "send": "Result", "with": { "cmd": "S", "result": "I" } } ] },
+              { "event": { "received": "SI" }, "do": [ { "send": "Result", "with": { "cmd": "S", "result": "I" } } ] },
+              {
+                "event": { "received": "SIR" },
+                "do": [ { "send": "Result", "with": { "cmd": "S", "result": "I" } } ]
+              },
+              { "event": { "received": "Z" }, "do": [ { "send": "Result", "with": { "cmd": "Z", "result": "I" } } ] },
+              {
+                "event": { "received": "ZI" },
+                "do": [ { "send": "Result", "with": { "cmd": "ZI", "result": "I" } } ]
+              },
+              { "event": { "received": "T" }, "do": [ { "send": "Result", "with": { "cmd": "T", "result": "I" } } ] },
+              {
+                "event": { "received": "TI" },
+                "do": [ { "send": "Result", "with": { "cmd": "TI", "result": "I" } } ]
+              },
+              {
+                "event": { "received": "TA" },
+                "do": [ { "send": "Result", "with": { "cmd": "TA", "result": "I" } } ]
+              },
+              {
+                "event": { "received": "TAC" },
+                "do": [ { "send": "Result", "with": { "cmd": "TAC", "result": "I" } } ]
+              },
+              { "event": { "disconnected": true }, "goto": "Sẵn sàng" }
+            ]
+          }
+        },
+        "any": [
+          {
+            "event": { "received": "S" },
+            "if": [ { "left": "$status", "op": "==", "right": "D" } ],
+            "do": [ { "assign": { "waitingFor": "S" } } ],
+            "goto": "Chờ ổn định"
+          },
+          { "event": { "received": "S" }, "do": [ { "send": "Weight" } ], "goto": "Sẵn sàng" },
+          { "event": { "received": "SI" }, "do": [ { "send": "Weight" } ], "goto": "Sẵn sàng" },
+          { "event": { "received": "SIR" }, "do": [ { "send": "Weight" } ], "goto": "Gửi liên tục" },
+          {
+            "event": { "received": "T" },
+            "if": [ { "left": "$status", "op": "==", "right": "D" } ],
+            "do": [ { "assign": { "waitingFor": "T" } } ],
+            "goto": "Chờ ổn định"
+          },
+          {
+            "event": { "received": "T" },
+            "if": [ { "left": "$status", "op": "==", "right": "S" } ],
+            "do": [ { "increment": { "tare": "$weight" } }, { "assign": { "weight": 0 } }, { "send": "Tare result" } ]
+          },
+          { "event": { "received": "T" }, "do": [ { "send": "Tare result" } ] },
+          {
+            "event": { "received": "TI" },
+            "if": [ { "left": "$status", "op": ">", "right": "A" } ],
+            "do": [
+              { "increment": { "tare": "$weight" } },
+              { "assign": { "weight": 0 } },
+              { "send": "Tare result", "with": { "cmd": "TI" } }
+            ]
+          },
+          { "event": { "received": "TI" }, "do": [ { "send": "Tare result", "with": { "cmd": "TI" } } ] },
+          { "event": { "received": "TA" }, "do": [ { "send": "Tare memory" } ] },
+          {
+            "event": { "received": "TAC" },
+            "do": [
+              { "increment": { "weight": "$tare" } },
+              { "assign": { "tare": 0 } },
+              { "send": "Result", "with": { "cmd": "TAC" } }
+            ]
+          },
+          {
+            "event": { "received": "Z" },
+            "if": [ { "left": "$status", "op": "==", "right": "D" } ],
+            "do": [ { "assign": { "waitingFor": "Z" } } ],
+            "goto": "Chờ ổn định"
+          },
+          {
+            "event": { "received": "Z" },
+            "if": [ { "left": "$status", "op": "==", "right": "S" } ],
+            "do": [ { "assign": { "weight": 0, "tare": 0 } }, { "send": "Result", "with": { "cmd": "Z" } } ]
+          },
+          {
+            "event": { "received": "Z" },
+            "do": [ { "send": "Result", "with": { "cmd": "Z", "result": "$status" } } ]
+          },
+          {
+            "event": { "received": "ZI" },
+            "if": [ { "left": "$status", "op": ">", "right": "A" } ],
+            "do": [
+              { "assign": { "weight": 0, "tare": 0 } },
+              { "send": "Result", "with": { "cmd": "ZI", "result": "$status" } }
+            ]
+          },
+          {
+            "event": { "received": "ZI" },
+            "do": [ { "send": "Result", "with": { "cmd": "ZI", "result": "$status" } } ]
+          },
+          {
+            "event": { "received": "@" },
+            "do": [
+              { "increment": { "weight": "$tare" } },
+              { "assign": { "tare": 0 } },
+              { "send": "Info", "with": { "cmd": "I4", "text": "$serial" } }
+            ],
+            "goto": "Sẵn sàng"
+          },
+          {
+            "event": { "received": "I0" },
+            "do": [
+              { "send": "Command", "with": { "level": "0", "name": "I0" } },
+              { "send": "Command", "with": { "level": "0", "name": "I1" } },
+              { "send": "Command", "with": { "level": "0", "name": "I2" } },
+              { "send": "Command", "with": { "level": "0", "name": "I3" } },
+              { "send": "Command", "with": { "level": "0", "name": "I4" } },
+              { "send": "Command", "with": { "level": "0", "name": "I5" } },
+              { "send": "Command", "with": { "level": "0", "name": "S" } },
+              { "send": "Command", "with": { "level": "0", "name": "SI" } },
+              { "send": "Command", "with": { "level": "0", "name": "SIR" } },
+              { "send": "Command", "with": { "level": "0", "name": "Z" } },
+              { "send": "Command", "with": { "level": "0", "name": "ZI" } },
+              { "send": "Command", "with": { "level": "0", "name": "@" } },
+              { "send": "Command", "with": { "level": "1", "name": "D" } },
+              { "send": "Command", "with": { "level": "1", "name": "DW" } },
+              { "send": "Command", "with": { "level": "1", "name": "T" } },
+              { "send": "Command", "with": { "level": "1", "name": "TA" } },
+              { "send": "Command", "with": { "level": "1", "name": "TAC" } },
+              { "send": "Command", "with": { "more": "A", "level": "1", "name": "TI" } }
+            ]
+          },
+          { "event": { "received": "I1" }, "do": [ { "send": "Versions" } ] },
+          { "event": { "received": "I2" }, "do": [ { "send": "Info", "with": { "cmd": "I2", "text": "$model" } } ] },
+          {
+            "event": { "received": "I3" },
+            "do": [ { "send": "Info", "with": { "cmd": "I3", "text": "1.00 0.0.0.0.0" } } ]
+          },
+          { "event": { "received": "I4" }, "do": [ { "send": "Info", "with": { "cmd": "I4", "text": "$serial" } } ] },
+          {
+            "event": { "received": "I5" },
+            "do": [ { "send": "Info", "with": { "cmd": "I5", "text": "00000000A" } } ]
+          },
+          {
+            "event": { "received": "D text" },
+            "do": [ { "log": "Màn hình: $msg.text" }, { "send": "Result", "with": { "cmd": "D" } } ]
+          },
+          { "event": { "received": "DW" }, "do": [ { "send": "Result", "with": { "cmd": "DW" } } ] },
+          { "event": { "unmatched": true }, "do": [ { "send": "Syntax error" } ] },
+          { "event": { "button": "Ổn định" }, "do": [ { "assign": { "status": "S" } } ] },
+          { "event": { "button": "Dao động" }, "do": [ { "assign": { "status": "D" } } ] },
+          { "event": { "button": "Quá tải" }, "do": [ { "assign": { "status": "+" } } ] },
+          { "event": { "button": "Dưới tải" }, "do": [ { "assign": { "status": "-" } } ] }
+        ]
+      }
+    }
+  ]
+}

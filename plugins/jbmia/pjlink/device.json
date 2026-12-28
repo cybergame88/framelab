@@ -1,0 +1,309 @@
+{
+  "schemaVersion": 1,
+  "devices": [
+    {
+      "name": "Máy chiếu PJLink (test)",
+      "transport": { "type": "tcpServer", "listen": "127.0.0.1:4352" },
+      "framing": { "type": "delimiter", "end": "0D", "maxLength": 256, "timeoutMs": 5000 },
+      "variables": {
+        "input": "31",
+        "inputs": "11 21 31 32 51",
+        "videoMute": 0,
+        "audioMute": 0,
+        "errors": "000000",
+        "lampHours": 1234,
+        "name": "FrameLab",
+        "maker": "FrameLab",
+        "product": "PJLink test",
+        "info": ""
+      },
+      "messages": {
+        "POWR ?": { "fields": [ { "const": "25 31 50 4F 57 52 20 3F" } ] },
+        "INPT ?": { "fields": [ { "const": "25 31 49 4E 50 54 20 3F" } ] },
+        "AVMT ?": { "fields": [ { "const": "25 31 41 56 4D 54 20 3F" } ] },
+        "ERST ?": { "fields": [ { "const": "25 31 45 52 53 54 20 3F" } ] },
+        "LAMP ?": { "fields": [ { "const": "25 31 4C 41 4D 50 20 3F" } ] },
+        "INST ?": { "fields": [ { "const": "25 31 49 4E 53 54 20 3F" } ] },
+        "NAME ?": { "fields": [ { "const": "25 31 4E 41 4D 45 20 3F" } ] },
+        "INF1 ?": { "fields": [ { "const": "25 31 49 4E 46 31 20 3F" } ] },
+        "INF2 ?": { "fields": [ { "const": "25 31 49 4E 46 32 20 3F" } ] },
+        "INFO ?": { "fields": [ { "const": "25 31 49 4E 46 4F 20 3F" } ] },
+        "CLSS ?": { "fields": [ { "const": "25 31 43 4C 53 53 20 3F" } ] },
+        "Set POWR": { "fields": [ { "const": "25 31 50 4F 57 52 20" }, { "type": "string", "name": "value" } ] },
+        "Set INPT": { "fields": [ { "const": "25 31 49 4E 50 54 20" }, { "type": "string", "name": "value" } ] },
+        "Set AVMT": { "fields": [ { "const": "25 31 41 56 4D 54 20" }, { "type": "string", "name": "value" } ] },
+        "Unknown command": {
+          "fields": [
+            { "const": "25 31" },
+            { "type": "string", "name": "cmd", "length": 4 },
+            { "const": "20" },
+            { "type": "string", "name": "value" }
+          ]
+        },
+        "Hello": { "fields": [ { "const": "50 4A 4C 49 4E 4B 20 30" } ] },
+        "Answer": {
+          "fields": [
+            { "const": "25 31" },
+            { "type": "string", "name": "cmd", "length": 4 },
+            { "const": "3D" },
+            { "type": "string", "name": "value" }
+          ]
+        },
+        "Lamp": {
+          "fields": [
+            { "const": "25 31 4C 41 4D 50 3D" },
+            { "type": "string", "value": "$lampHours", "name": "hours" },
+            { "const": "20" },
+            { "type": "string", "value": "1", "name": "lit" }
+          ]
+        }
+      },
+      "flow": {
+        "scope": "device",
+        "initial": "Chờ",
+        "states": {
+          "Chờ": {
+            "on": [
+              {
+                "event": { "received": "POWR ?" },
+                "do": [ { "send": "Answer", "with": { "cmd": "POWR", "value": "0" } } ]
+              },
+              {
+                "event": { "received": "Set POWR" },
+                "if": [ { "left": "$msg.value", "op": "==", "right": "0" } ],
+                "do": [ { "send": "Answer", "with": { "cmd": "POWR", "value": "OK" } } ]
+              },
+              {
+                "event": { "received": "Set POWR" },
+                "if": [ { "left": "$msg.value", "op": "==", "right": "1" } ],
+                "do": [
+                  { "assign": { "videoMute": 0, "audioMute": 0 } },
+                  { "send": "Answer", "with": { "cmd": "POWR", "value": "OK" } }
+                ],
+                "goto": "Làm nóng"
+              },
+              {
+                "event": { "button": "Nút nguồn" },
+                "do": [ { "assign": { "videoMute": 0, "audioMute": 0 } } ],
+                "goto": "Làm nóng"
+              },
+              { "event": { "received": "LAMP ?" }, "do": [ { "send": "Lamp", "with": { "lit": "0" } } ] }
+            ]
+          },
+          "Làm nóng": {
+            "on": [
+              {
+                "event": { "received": "POWR ?" },
+                "do": [ { "send": "Answer", "with": { "cmd": "POWR", "value": "3" } } ]
+              },
+              {
+                "event": { "received": "Set POWR" },
+                "if": [ { "left": "$msg.value", "op": "==", "right": "1" } ],
+                "do": [ { "send": "Answer", "with": { "cmd": "POWR", "value": "OK" } } ]
+              },
+              {
+                "event": { "received": "Set POWR" },
+                "if": [ { "left": "$msg.value", "op": "==", "right": "0" } ],
+                "do": [ { "send": "Answer", "with": { "cmd": "POWR", "value": "ERR3" } } ]
+              },
+              { "event": { "afterMs": 5000 }, "goto": "Đang bật" }
+            ]
+          },
+          "Đang bật": {
+            "on": [
+              {
+                "event": { "received": "POWR ?" },
+                "do": [ { "send": "Answer", "with": { "cmd": "POWR", "value": "1" } } ]
+              },
+              {
+                "event": { "received": "Set POWR" },
+                "if": [ { "left": "$msg.value", "op": "==", "right": "1" } ],
+                "do": [ { "send": "Answer", "with": { "cmd": "POWR", "value": "OK" } } ]
+              },
+              {
+                "event": { "received": "Set POWR" },
+                "if": [ { "left": "$msg.value", "op": "==", "right": "0" } ],
+                "do": [ { "send": "Answer", "with": { "cmd": "POWR", "value": "OK" } } ],
+                "goto": "Làm nguội"
+              },
+              { "event": { "button": "Nút nguồn" }, "goto": "Làm nguội" },
+              {
+                "event": { "received": "INPT ?" },
+                "do": [ { "send": "Answer", "with": { "cmd": "INPT", "value": "$input" } } ]
+              },
+              {
+                "event": { "received": "Set INPT" },
+                "if": [ { "left": "$msg.value", "op": "==", "right": "11" } ],
+                "do": [ { "assign": { "input": "11" } }, { "send": "Answer", "with": { "cmd": "INPT", "value": "OK" } } ]
+              },
+              {
+                "event": { "received": "Set INPT" },
+                "if": [ { "left": "$msg.value", "op": "==", "right": "21" } ],
+                "do": [ { "assign": { "input": "21" } }, { "send": "Answer", "with": { "cmd": "INPT", "value": "OK" } } ]
+              },
+              {
+                "event": { "received": "Set INPT" },
+                "if": [ { "left": "$msg.value", "op": "==", "right": "31" } ],
+                "do": [ { "assign": { "input": "31" } }, { "send": "Answer", "with": { "cmd": "INPT", "value": "OK" } } ]
+              },
+              {
+                "event": { "received": "Set INPT" },
+                "if": [ { "left": "$msg.value", "op": "==", "right": "32" } ],
+                "do": [ { "assign": { "input": "32" } }, { "send": "Answer", "with": { "cmd": "INPT", "value": "OK" } } ]
+              },
+              {
+                "event": { "received": "Set INPT" },
+                "if": [ { "left": "$msg.value", "op": "==", "right": "51" } ],
+                "do": [ { "assign": { "input": "51" } }, { "send": "Answer", "with": { "cmd": "INPT", "value": "OK" } } ]
+              },
+              {
+                "event": { "received": "Set INPT" },
+                "do": [ { "send": "Answer", "with": { "cmd": "INPT", "value": "ERR2" } } ]
+              },
+              {
+                "event": { "received": "AVMT ?" },
+                "if": [ { "left": "$videoMute", "op": "==", "right": 1 }, { "left": "$audioMute", "op": "==", "right": 0 } ],
+                "do": [ { "send": "Answer", "with": { "cmd": "AVMT", "value": "11" } } ]
+              },
+              {
+                "event": { "received": "AVMT ?" },
+                "if": [ { "left": "$videoMute", "op": "==", "right": 0 }, { "left": "$audioMute", "op": "==", "right": 1 } ],
+                "do": [ { "send": "Answer", "with": { "cmd": "AVMT", "value": "21" } } ]
+              },
+              {
+                "event": { "received": "AVMT ?" },
+                "if": [ { "left": "$videoMute", "op": "==", "right": 1 }, { "left": "$audioMute", "op": "==", "right": 1 } ],
+                "do": [ { "send": "Answer", "with": { "cmd": "AVMT", "value": "31" } } ]
+              },
+              {
+                "event": { "received": "AVMT ?" },
+                "if": [ { "left": "$videoMute", "op": "==", "right": 0 }, { "left": "$audioMute", "op": "==", "right": 0 } ],
+                "do": [ { "send": "Answer", "with": { "cmd": "AVMT", "value": "30" } } ]
+              },
+              {
+                "event": { "received": "Set AVMT" },
+                "if": [ { "left": "$msg.value", "op": "==", "right": "11" } ],
+                "do": [ { "assign": { "videoMute": 1 } }, { "send": "Answer", "with": { "cmd": "AVMT", "value": "OK" } } ]
+              },
+              {
+                "event": { "received": "Set AVMT" },
+                "if": [ { "left": "$msg.value", "op": "==", "right": "10" } ],
+                "do": [ { "assign": { "videoMute": 0 } }, { "send": "Answer", "with": { "cmd": "AVMT", "value": "OK" } } ]
+              },
+              {
+                "event": { "received": "Set AVMT" },
+                "if": [ { "left": "$msg.value", "op": "==", "right": "21" } ],
+                "do": [ { "assign": { "audioMute": 1 } }, { "send": "Answer", "with": { "cmd": "AVMT", "value": "OK" } } ]
+              },
+              {
+                "event": { "received": "Set AVMT" },
+                "if": [ { "left": "$msg.value", "op": "==", "right": "20" } ],
+                "do": [ { "assign": { "audioMute": 0 } }, { "send": "Answer", "with": { "cmd": "AVMT", "value": "OK" } } ]
+              },
+              {
+                "event": { "received": "Set AVMT" },
+                "if": [ { "left": "$msg.value", "op": "==", "right": "31" } ],
+                "do": [
+                  { "assign": { "videoMute": 1, "audioMute": 1 } },
+                  { "send": "Answer", "with": { "cmd": "AVMT", "value": "OK" } }
+                ]
+              },
+              {
+                "event": { "received": "Set AVMT" },
+                "if": [ { "left": "$msg.value", "op": "==", "right": "30" } ],
+                "do": [
+                  { "assign": { "videoMute": 0, "audioMute": 0 } },
+                  { "send": "Answer", "with": { "cmd": "AVMT", "value": "OK" } }
+                ]
+              },
+              {
+                "event": { "received": "Set AVMT" },
+                "do": [ { "send": "Answer", "with": { "cmd": "AVMT", "value": "ERR2" } } ]
+              }
+            ]
+          },
+          "Làm nguội": {
+            "on": [
+              {
+                "event": { "received": "POWR ?" },
+                "do": [ { "send": "Answer", "with": { "cmd": "POWR", "value": "2" } } ]
+              },
+              {
+                "event": { "received": "Set POWR" },
+                "if": [ { "left": "$msg.value", "op": "==", "right": "0" } ],
+                "do": [ { "send": "Answer", "with": { "cmd": "POWR", "value": "OK" } } ]
+              },
+              {
+                "event": { "received": "Set POWR" },
+                "if": [ { "left": "$msg.value", "op": "==", "right": "1" } ],
+                "do": [ { "send": "Answer", "with": { "cmd": "POWR", "value": "ERR3" } } ]
+              },
+              { "event": { "received": "LAMP ?" }, "do": [ { "send": "Lamp", "with": { "lit": "0" } } ] },
+              { "event": { "afterMs": 5000 }, "goto": "Chờ" }
+            ]
+          }
+        },
+        "any": [
+          { "event": { "connected": true }, "do": [ { "send": "Hello" } ] },
+          {
+            "event": { "received": "Set POWR" },
+            "do": [ { "send": "Answer", "with": { "cmd": "POWR", "value": "ERR2" } } ]
+          },
+          {
+            "event": { "received": "INPT ?" },
+            "do": [ { "send": "Answer", "with": { "cmd": "INPT", "value": "ERR3" } } ]
+          },
+          {
+            "event": { "received": "Set INPT" },
+            "do": [ { "send": "Answer", "with": { "cmd": "INPT", "value": "ERR3" } } ]
+          },
+          {
+            "event": { "received": "AVMT ?" },
+            "do": [ { "send": "Answer", "with": { "cmd": "AVMT", "value": "ERR3" } } ]
+          },
+          {
+            "event": { "received": "Set AVMT" },
+            "do": [ { "send": "Answer", "with": { "cmd": "AVMT", "value": "ERR3" } } ]
+          },
+          { "event": { "received": "LAMP ?" }, "do": [ { "send": "Lamp" } ] },
+          {
+            "event": { "received": "ERST ?" },
+            "do": [ { "send": "Answer", "with": { "cmd": "ERST", "value": "$errors" } } ]
+          },
+          {
+            "event": { "received": "INST ?" },
+            "do": [ { "send": "Answer", "with": { "cmd": "INST", "value": "$inputs" } } ]
+          },
+          {
+            "event": { "received": "NAME ?" },
+            "do": [ { "send": "Answer", "with": { "cmd": "NAME", "value": "$name" } } ]
+          },
+          {
+            "event": { "received": "INF1 ?" },
+            "do": [ { "send": "Answer", "with": { "cmd": "INF1", "value": "$maker" } } ]
+          },
+          {
+            "event": { "received": "INF2 ?" },
+            "do": [ { "send": "Answer", "with": { "cmd": "INF2", "value": "$product" } } ]
+          },
+          {
+            "event": { "received": "INFO ?" },
+            "do": [ { "send": "Answer", "with": { "cmd": "INFO", "value": "$info" } } ]
+          },
+          {
+            "event": { "received": "CLSS ?" },
+            "do": [ { "send": "Answer", "with": { "cmd": "CLSS", "value": "1" } } ]
+          },
+          {
+            "event": { "received": "Unknown command" },
+            "do": [ { "send": "Answer", "with": { "cmd": "$msg.cmd", "value": "ERR1" } } ]
+          },
+          { "event": { "button": "Lỗi đèn" }, "do": [ { "assign": { "errors": "020000" } } ] },
+          { "event": { "button": "Lỗi nhiệt độ" }, "do": [ { "assign": { "errors": "002000" } } ] },
+          { "event": { "button": "Cảnh báo lọc khí" }, "do": [ { "assign": { "errors": "000010" } } ] },
+          { "event": { "button": "Hết lỗi" }, "do": [ { "assign": { "errors": "000000" } } ] }
+        ]
+      }
+    }
+  ]
+}

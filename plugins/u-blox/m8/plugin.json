@@ -1,0 +1,64 @@
+{
+  "name": {
+    "vi": "GPS NMEA (test)",
+    "en": "NMEA GPS (test)",
+    "zh": "NMEA GPS（测试）"
+  },
+  "manufacturer": "u-blox",
+  "model": "NEO-M8",
+  "kind": {
+    "vi": "Bộ thu GPS",
+    "en": "GPS receiver",
+    "zh": "GPS 接收器"
+  },
+  "description": {
+    "vi": "Thiết bị mẫu làm theo bộ thu u-blox M8 khi chỉ dùng vệ tinh GPS. Mỗi giây tự gửi các câu NMEA RMC, VTG, GGA, GSA, GSV và GLL có checksum. Mới kết nối thì tìm vệ tinh 5 giây rồi mới có vị trí. Có nút mất tín hiệu, có lại tín hiệu, di chuyển và dừng; khi di chuyển thì đi thẳng 36 km/h rồi quay lại. Vị trí, ngày và giờ đặt bằng biến, giờ không lấy theo máy tính. Không nhận lệnh UBX. Làm theo tài liệu, chưa so với máy thật.",
+    "en": "Sample device modelled on a u-blox M8 receiver that uses GPS satellites only. Every second it sends the NMEA sentences RMC, VTG, GGA, GSA, GSV and GLL with checksums. After a connection it searches for satellites for 5 seconds before it has a position. Buttons lose and restore the signal, start moving and stop; when moving it drives straight at 36 km/h, then turns back. Position, date and time are variables; the time does not follow the computer. UBX commands are ignored. Made from the manual, not compared with a real receiver.",
+    "zh": "以仅使用 GPS 卫星的 u-blox M8 接收器为原型的示例设备。每秒主动发送带校验和的 NMEA 语句 RMC、VTG、GGA、GSA、GSV 和 GLL。连接后先搜星 5 秒才有位置。按钮可丢失和恢复信号、开始移动和停止；移动时以 36 km/h 直行，然后折返。位置、日期和时间由变量设置，时间不跟随电脑。忽略 UBX 指令。依据手册制作，未与真实设备核对。"
+  },
+  "connection": "UART, 9600 8N1",
+  "version": "1.0.0",
+  "author": "Manh Nguyen",
+  "texts": {
+    "GPS NMEA (test)": {
+      "en": "NMEA GPS (test)",
+      "zh": "NMEA GPS（测试）"
+    },
+    "Chưa có kết nối": {
+      "en": "No connection",
+      "zh": "无连接"
+    },
+    "Đang tìm vệ tinh": {
+      "en": "Searching for satellites",
+      "zh": "正在搜星"
+    },
+    "Đứng yên": {
+      "en": "Standing still",
+      "zh": "静止"
+    },
+    "Đang di chuyển": {
+      "en": "Moving",
+      "zh": "移动中"
+    },
+    "Mất tín hiệu": {
+      "en": "Signal lost",
+      "zh": "信号丢失"
+    },
+    "Ngắt tín hiệu": {
+      "en": "Lose signal",
+      "zh": "断开信号"
+    },
+    "Có lại tín hiệu": {
+      "en": "Restore signal",
+      "zh": "恢复信号"
+    },
+    "Di chuyển": {
+      "en": "Move",
+      "zh": "移动"
+    },
+    "Dừng lại": {
+      "en": "Stop moving",
+      "zh": "停止移动"
+    }
+  }
+}

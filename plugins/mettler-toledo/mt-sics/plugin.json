@@ -1,0 +1,60 @@
+{
+  "name": {
+    "vi": "Cân MT-SICS (test)",
+    "en": "MT-SICS balance (test)",
+    "zh": "MT-SICS 天平（测试）"
+  },
+  "manufacturer": "Mettler Toledo",
+  "model": "MT-SICS",
+  "kind": {
+    "vi": "Cân",
+    "en": "Scale",
+    "zh": "秤"
+  },
+  "description": {
+    "vi": "Thiết bị mẫu cho cân dùng bộ lệnh MT-SICS của Mettler Toledo: hỏi cân nặng (S, SI, SIR), về 0 (Z, ZI), trừ bì (T, TI, TA, TAC), thông tin cân (I0 đến I5), chữ trên màn hình (D, DW) và khởi động lại (@). Có nút cho cân dao động, quá tải và dưới tải. Biến weight là khối lượng tịnh. Chưa có lệnh K, SR và đặt sẵn bì. Làm theo tài liệu MT-SICS, chưa so với cân thật.",
+    "en": "Sample device for balances that use the Mettler Toledo MT-SICS command set: weight (S, SI, SIR), zero (Z, ZI), tare (T, TI, TA, TAC), balance information (I0 to I5), display text (D, DW) and reset (@). Buttons make the balance unstable, overloaded or underloaded. The variable weight is the net weight. The commands K, SR and tare preset are not included. Made from the MT-SICS manual, not compared with a real balance.",
+    "zh": "适用于使用 Mettler Toledo MT-SICS 指令集的天平的示例设备：称重（S、SI、SIR）、清零（Z、ZI）、去皮（T、TI、TA、TAC）、天平信息（I0 至 I5）、屏幕文字（D、DW）和复位（@）。按钮可模拟不稳定、超载和欠载。变量 weight 为净重。不含 K、SR 指令和预设皮重。依据 MT-SICS 手册制作，未与真实天平核对。"
+  },
+  "connection": "RS-232",
+  "version": "1.0.0",
+  "author": "Manh Nguyen",
+  "texts": {
+    "Cân MT-SICS (test)": {
+      "en": "MT-SICS balance (test)",
+      "zh": "MT-SICS 天平（测试）"
+    },
+    "Sẵn sàng": {
+      "en": "Ready",
+      "zh": "就绪"
+    },
+    "Chờ ổn định": {
+      "en": "Waiting for stability",
+      "zh": "等待稳定"
+    },
+    "Gửi liên tục": {
+      "en": "Streaming",
+      "zh": "连续发送"
+    },
+    "Ổn định": {
+      "en": "Stable",
+      "zh": "稳定"
+    },
+    "Dao động": {
+      "en": "Unstable",
+      "zh": "不稳定"
+    },
+    "Quá tải": {
+      "en": "Overload",
+      "zh": "超载"
+    },
+    "Dưới tải": {
+      "en": "Underload",
+      "zh": "欠载"
+    },
+    "Màn hình: $msg.text": {
+      "en": "Display: $msg.text",
+      "zh": "屏幕：$msg.text"
+    }
+  }
+}

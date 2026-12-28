@@ -1,0 +1,363 @@
+{
+  "schemaVersion": 1,
+  "devices": [
+    {
+      "name": "Đồng hồ điện PZEM-004T (test)",
+      "transport": { "type": "tcpServer", "listen": "127.0.0.1:9031" },
+      "framing": { "type": "idle", "gapMs": 20, "maxLength": 256 },
+      "variables": {
+        "address": 1,
+        "voltage_x10": 2200,
+        "current_mA": 1000,
+        "power_x10": 2200,
+        "energy_Wh": 1234,
+        "energyHigh": 0,
+        "frequency_x10": 500,
+        "powerFactor_x100": 100,
+        "alarmWatts": 1500
+      },
+      "sessionVariables": { "end": 0, "limit": 0, "twice": 0, "fn": 0 },
+      "messages": {
+        "Read values": {
+          "fields": [
+            { "type": "uint", "size": 1, "name": "addr" },
+            { "const": "04" },
+            { "type": "uint", "size": 2, "name": "reg" },
+            { "type": "uint", "size": 2, "name": "count" },
+            { "type": "checksum", "algorithm": "crc16Modbus", "endian": "little" }
+          ]
+        },
+        "Read settings": {
+          "fields": [
+            { "type": "uint", "size": 1, "name": "addr" },
+            { "const": "03" },
+            { "type": "uint", "size": 2, "name": "reg" },
+            { "type": "uint", "size": 2, "name": "count" },
+            { "type": "checksum", "algorithm": "crc16Modbus", "endian": "little" }
+          ]
+        },
+        "Write setting": {
+          "fields": [
+            { "type": "uint", "size": 1, "name": "addr" },
+            { "const": "06" },
+            { "type": "uint", "size": 2, "name": "reg" },
+            { "type": "uint", "size": 2, "name": "value" },
+            { "type": "checksum", "algorithm": "crc16Modbus", "endian": "little" }
+          ]
+        },
+        "Reset energy": {
+          "fields": [
+            { "type": "uint", "size": 1, "name": "addr" },
+            { "const": "42" },
+            { "type": "checksum", "algorithm": "crc16Modbus", "endian": "little" }
+          ]
+        },
+        "Other function": {
+          "fields": [
+            { "type": "uint", "size": 1, "name": "addr" },
+            { "type": "uint", "size": 1, "name": "fn" },
+            { "type": "bytes", "name": "data" },
+            { "type": "checksum", "algorithm": "crc16Modbus", "endian": "little" }
+          ]
+        },
+        "All values": {
+          "fields": [
+            { "type": "uint", "size": 1, "name": "addr", "value": "$msg.addr" },
+            { "const": "04" },
+            { "type": "length", "size": 1, "from": "voltage", "to": "noAlarm" },
+            { "type": "uint", "size": 2, "name": "voltage", "value": "$voltage_x10" },
+            { "type": "uint", "size": 2, "name": "currentLow", "value": "$current_mA" },
+            { "type": "uint", "size": 2, "name": "currentHigh", "value": 0 },
+            { "type": "uint", "size": 2, "name": "powerLow", "value": "$power_x10" },
+            { "type": "uint", "size": 2, "name": "powerHigh", "value": 0 },
+            { "type": "uint", "size": 2, "name": "energyLow", "value": "$energy_Wh" },
+            { "type": "uint", "size": 2, "name": "energyHigh", "value": "$energyHigh" },
+            { "type": "uint", "size": 2, "name": "frequency", "value": "$frequency_x10" },
+            { "type": "uint", "size": 2, "name": "powerFactor", "value": "$powerFactor_x100" },
+            { "const": "FF FF", "name": "alarm", "if": { "left": "$power_x10", "op": ">", "right": "$limit" } },
+            { "const": "00 00", "name": "noAlarm", "if": { "left": "$power_x10", "op": "<=", "right": "$limit" } },
+            { "type": "checksum", "algorithm": "crc16Modbus", "endian": "little" }
+          ]
+        },
+        "First values": {
+          "fields": [
+            { "type": "uint", "size": 1, "name": "addr", "value": "$msg.addr" },
+            { "const": "04" },
+            { "type": "length", "size": 1, "from": "voltage", "to": "powerFactor" },
+            { "type": "uint", "size": 2, "name": "voltage", "value": "$voltage_x10" },
+            {
+              "type": "uint",
+              "size": 2,
+              "name": "currentLow",
+              "value": "$current_mA",
+              "if": { "left": "$end", "op": ">", "right": 1 }
+            },
+            {
+              "type": "uint",
+              "size": 2,
+              "name": "currentHigh",
+              "value": 0,
+              "if": { "left": "$end", "op": ">", "right": 2 }
+            },
+            {
+              "type": "uint",
+              "size": 2,
+              "name": "powerLow",
+              "value": "$power_x10",
+              "if": { "left": "$end", "op": ">", "right": 3 }
+            },
+            {
+              "type": "uint",
+              "size": 2,
+              "name": "powerHigh",
+              "value": 0,
+              "if": { "left": "$end", "op": ">", "right": 4 }
+            },
+            {
+              "type": "uint",
+              "size": 2,
+              "name": "energyLow",
+              "value": "$energy_Wh",
+              "if": { "left": "$end", "op": ">", "right": 5 }
+            },
+            {
+              "type": "uint",
+              "size": 2,
+              "name": "energyHigh",
+              "value": "$energyHigh",
+              "if": { "left": "$end", "op": ">", "right": 6 }
+            },
+            {
+              "type": "uint",
+              "size": 2,
+              "name": "frequency",
+              "value": "$frequency_x10",
+              "if": { "left": "$end", "op": ">", "right": 7 }
+            },
+            {
+              "type": "uint",
+              "size": 2,
+              "name": "powerFactor",
+              "value": "$powerFactor_x100",
+              "if": { "left": "$end", "op": ">", "right": 8 }
+            },
+            { "type": "checksum", "algorithm": "crc16Modbus", "endian": "little" }
+          ]
+        },
+        "Alarm": {
+          "fields": [
+            { "type": "uint", "size": 1, "name": "addr", "value": "$msg.addr" },
+            { "const": "04 02" },
+            { "const": "FF FF", "name": "alarm", "if": { "left": "$power_x10", "op": ">", "right": "$limit" } },
+            { "const": "00 00", "name": "noAlarm", "if": { "left": "$power_x10", "op": "<=", "right": "$limit" } },
+            { "type": "checksum", "algorithm": "crc16Modbus", "endian": "little" }
+          ]
+        },
+        "Two registers": {
+          "fields": [
+            { "type": "uint", "size": 1, "name": "addr", "value": "$msg.addr" },
+            { "type": "uint", "size": 1, "name": "fn", "value": 4 },
+            { "const": "04" },
+            { "type": "uint", "size": 2, "name": "low" },
+            { "type": "uint", "size": 2, "name": "high", "value": 0 },
+            { "type": "checksum", "algorithm": "crc16Modbus", "endian": "little" }
+          ]
+        },
+        "One register": {
+          "fields": [
+            { "type": "uint", "size": 1, "name": "addr", "value": "$msg.addr" },
+            { "type": "uint", "size": 1, "name": "fn", "value": 4 },
+            { "const": "02" },
+            { "type": "uint", "size": 2, "name": "value" },
+            { "type": "checksum", "algorithm": "crc16Modbus", "endian": "little" }
+          ]
+        },
+        "Echo": { "fields": [ { "type": "bytes", "name": "frame", "value": "$msg.raw" } ] },
+        "Error": {
+          "fields": [
+            { "type": "uint", "size": 1, "name": "addr", "value": "$msg.addr" },
+            { "type": "uint", "size": 1, "name": "fn" },
+            { "type": "uint", "size": 1, "name": "code" },
+            { "type": "checksum", "algorithm": "crc16Modbus", "endian": "little" }
+          ]
+        }
+      },
+      "flow": {
+        "scope": "device",
+        "initial": "Sẵn sàng",
+        "states": { "Sẵn sàng": { "on": [] } },
+        "any": [
+          {
+            "event": { "received": "Read values" },
+            "if": [
+              { "left": "$msg.addr", "op": "!=", "right": "$address" },
+              { "left": "$msg.addr", "op": "!=", "right": 248 }
+            ],
+            "do": [ { "log": "Bỏ qua lệnh cho địa chỉ $msg.addr" } ]
+          },
+          {
+            "event": { "received": "Read settings" },
+            "if": [
+              { "left": "$msg.addr", "op": "!=", "right": "$address" },
+              { "left": "$msg.addr", "op": "!=", "right": 248 }
+            ],
+            "do": [ { "log": "Bỏ qua lệnh cho địa chỉ $msg.addr" } ]
+          },
+          {
+            "event": { "received": "Write setting" },
+            "if": [
+              { "left": "$msg.addr", "op": "!=", "right": "$address" },
+              { "left": "$msg.addr", "op": "!=", "right": 248 }
+            ],
+            "do": [ { "log": "Bỏ qua lệnh cho địa chỉ $msg.addr" } ]
+          },
+          {
+            "event": { "received": "Reset energy" },
+            "if": [
+              { "left": "$msg.addr", "op": "!=", "right": "$address" },
+              { "left": "$msg.addr", "op": "!=", "right": 248 }
+            ],
+            "do": [ { "log": "Bỏ qua lệnh cho địa chỉ $msg.addr" } ]
+          },
+          {
+            "event": { "received": "Other function" },
+            "if": [
+              { "left": "$msg.addr", "op": "!=", "right": "$address" },
+              { "left": "$msg.addr", "op": "!=", "right": 248 }
+            ],
+            "do": [ { "log": "Bỏ qua lệnh cho địa chỉ $msg.addr" } ]
+          },
+          {
+            "event": { "received": "Read values" },
+            "if": [ { "left": "$msg.count", "op": "==", "right": 0 } ],
+            "do": [ { "send": "Error", "with": { "fn": 132, "code": 3 } } ]
+          },
+          {
+            "event": { "received": "Read values" },
+            "if": [ { "left": "$msg.reg", "op": "==", "right": 0 }, { "left": "$msg.count", "op": "==", "right": 10 } ],
+            "do": [
+              { "assign": { "limit": "$alarmWatts" } },
+              { "increment": { "limit": "$limit" } },
+              { "assign": { "twice": "$limit" } },
+              { "increment": { "limit": "$limit" } },
+              { "increment": { "limit": "$limit" } },
+              { "increment": { "limit": "$twice" } },
+              { "send": "All values" }
+            ]
+          },
+          {
+            "event": { "received": "Read values" },
+            "if": [ { "left": "$msg.reg", "op": "==", "right": 0 }, { "left": "$msg.count", "op": "<", "right": 10 } ],
+            "do": [ { "assign": { "end": "$msg.count" } }, { "send": "First values" } ]
+          },
+          {
+            "event": { "received": "Read values" },
+            "if": [ { "left": "$msg.reg", "op": "==", "right": 1 }, { "left": "$msg.count", "op": "==", "right": 2 } ],
+            "do": [ { "send": "Two registers", "with": { "low": "$current_mA", "high": 0 } } ]
+          },
+          {
+            "event": { "received": "Read values" },
+            "if": [ { "left": "$msg.reg", "op": "==", "right": 3 }, { "left": "$msg.count", "op": "==", "right": 2 } ],
+            "do": [ { "send": "Two registers", "with": { "low": "$power_x10", "high": 0 } } ]
+          },
+          {
+            "event": { "received": "Read values" },
+            "if": [ { "left": "$msg.reg", "op": "==", "right": 5 }, { "left": "$msg.count", "op": "==", "right": 2 } ],
+            "do": [ { "send": "Two registers", "with": { "low": "$energy_Wh", "high": "$energyHigh" } } ]
+          },
+          {
+            "event": { "received": "Read values" },
+            "if": [ { "left": "$msg.reg", "op": "==", "right": 7 }, { "left": "$msg.count", "op": "==", "right": 1 } ],
+            "do": [ { "send": "One register", "with": { "fn": 4, "value": "$frequency_x10" } } ]
+          },
+          {
+            "event": { "received": "Read values" },
+            "if": [ { "left": "$msg.reg", "op": "==", "right": 8 }, { "left": "$msg.count", "op": "==", "right": 1 } ],
+            "do": [ { "send": "One register", "with": { "fn": 4, "value": "$powerFactor_x100" } } ]
+          },
+          {
+            "event": { "received": "Read values" },
+            "if": [ { "left": "$msg.reg", "op": "==", "right": 9 }, { "left": "$msg.count", "op": "==", "right": 1 } ],
+            "do": [
+              { "assign": { "limit": "$alarmWatts" } },
+              { "increment": { "limit": "$limit" } },
+              { "assign": { "twice": "$limit" } },
+              { "increment": { "limit": "$limit" } },
+              { "increment": { "limit": "$limit" } },
+              { "increment": { "limit": "$twice" } },
+              { "send": "Alarm" }
+            ]
+          },
+          { "event": { "received": "Read values" }, "do": [ { "send": "Error", "with": { "fn": 132, "code": 2 } } ] },
+          {
+            "event": { "received": "Read settings" },
+            "if": [ { "left": "$msg.reg", "op": "==", "right": 1 }, { "left": "$msg.count", "op": "==", "right": 1 } ],
+            "do": [ { "send": "One register", "with": { "fn": 3, "value": "$alarmWatts" } } ]
+          },
+          {
+            "event": { "received": "Read settings" },
+            "if": [ { "left": "$msg.reg", "op": "==", "right": 2 }, { "left": "$msg.count", "op": "==", "right": 1 } ],
+            "do": [ { "send": "One register", "with": { "fn": 3, "value": "$address" } } ]
+          },
+          {
+            "event": { "received": "Read settings" },
+            "if": [ { "left": "$msg.reg", "op": "==", "right": 1 }, { "left": "$msg.count", "op": "==", "right": 2 } ],
+            "do": [ { "send": "Two registers", "with": { "fn": 3, "low": "$alarmWatts", "high": "$address" } } ]
+          },
+          {
+            "event": { "received": "Read settings" },
+            "do": [ { "send": "Error", "with": { "fn": 131, "code": 2 } } ]
+          },
+          {
+            "event": { "received": "Write setting" },
+            "if": [ { "left": "$msg.reg", "op": "==", "right": 1 } ],
+            "do": [ { "assign": { "alarmWatts": "$msg.value" } }, { "send": "Echo" } ]
+          },
+          {
+            "event": { "received": "Write setting" },
+            "if": [
+              { "left": "$msg.reg", "op": "==", "right": 2 },
+              { "left": "$msg.value", "op": ">=", "right": 1 },
+              { "left": "$msg.value", "op": "<=", "right": 247 }
+            ],
+            "do": [ { "assign": { "address": "$msg.value" } }, { "send": "Echo" } ]
+          },
+          {
+            "event": { "received": "Write setting" },
+            "if": [ { "left": "$msg.reg", "op": "==", "right": 2 } ],
+            "do": [ { "send": "Error", "with": { "fn": 134, "code": 3 } } ]
+          },
+          {
+            "event": { "received": "Write setting" },
+            "do": [ { "send": "Error", "with": { "fn": 134, "code": 2 } } ]
+          },
+          {
+            "event": { "received": "Reset energy" },
+            "do": [ { "assign": { "energy_Wh": 0, "energyHigh": 0 } }, { "send": "Echo" } ]
+          },
+          {
+            "event": { "received": "Other function" },
+            "if": [ { "left": "$msg.fn", "op": "<", "right": 128 } ],
+            "do": [
+              { "assign": { "fn": "$msg.fn" } },
+              { "increment": { "fn": 128 } },
+              { "send": "Error", "with": { "fn": "$fn", "code": 1 } }
+            ]
+          },
+          {
+            "event": { "button": "Không tải" },
+            "do": [ { "assign": { "voltage_x10": 2205, "current_mA": 0, "power_x10": 0, "powerFactor_x100": 0 } } ]
+          },
+          {
+            "event": { "button": "Tải 220 W" },
+            "do": [ { "assign": { "voltage_x10": 2200, "current_mA": 1000, "power_x10": 2200, "powerFactor_x100": 100 } } ]
+          },
+          {
+            "event": { "button": "Tải 1927 W" },
+            "do": [ { "assign": { "voltage_x10": 2185, "current_mA": 9000, "power_x10": 19272, "powerFactor_x100": 98 } } ]
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,64 @@
+{
+  "name": {
+    "vi": "Máy chiếu PJLink (test)",
+    "en": "PJLink projector (test)",
+    "zh": "PJLink 投影机（测试）"
+  },
+  "manufacturer": "JBMIA",
+  "model": "PJLink Class 1",
+  "kind": {
+    "vi": "Máy chiếu",
+    "en": "Projector",
+    "zh": "投影机"
+  },
+  "description": {
+    "vi": "Thiết bị mẫu theo chuẩn PJLink Class 1 của JBMIA, dùng chung cho máy chiếu của nhiều hãng như Epson, Sony, Canon, BenQ. Bật và tắt có thời gian làm nóng và làm nguội 5 giây, đổi đầu vào, tắt hình và tiếng, giờ đèn, trạng thái lỗi. Có nút tạo lỗi đèn, nhiệt và lọc khí. Không có mật khẩu, không tự ngắt sau 30 giây, chỉ nhận lệnh viết hoa. Phần mềm thường nối vào cổng TCP 4352. Làm theo đặc tả 1.04, chưa so với máy thật.",
+    "en": "Sample device that follows the JBMIA PJLink Class 1 standard, shared by projectors of many makers such as Epson, Sony, Canon and BenQ. Power on and off with 5 seconds of warm-up and cooling, input switching, picture and sound mute, lamp hours and error status. Buttons create lamp, temperature and filter errors. No password, no automatic disconnection after 30 seconds, uppercase commands only. Software usually connects to TCP port 4352. Made from specification 1.04, not compared with a real projector.",
+    "zh": "遵循 JBMIA PJLink Class 1 标准的示例设备，适用于 Epson、Sony、Canon、BenQ 等多家厂商的投影机。开关机带 5 秒预热和冷却，支持切换输入、画面和声音静音、灯泡时间和错误状态。按钮可产生灯泡、温度和滤网错误。无密码，30 秒后不会自动断开，仅接受大写指令。软件通常连接 TCP 端口 4352。依据 1.04 版规范制作，未与真实投影机核对。"
+  },
+  "connection": "TCP 4352",
+  "version": "1.0.0",
+  "author": "Manh Nguyen",
+  "texts": {
+    "Máy chiếu PJLink (test)": {
+      "en": "PJLink projector (test)",
+      "zh": "PJLink 投影机（测试）"
+    },
+    "Chờ": {
+      "en": "Standby",
+      "zh": "待机"
+    },
+    "Làm nóng": {
+      "en": "Warming up",
+      "zh": "预热"
+    },
+    "Đang bật": {
+      "en": "On",
+      "zh": "已开机"
+    },
+    "Làm nguội": {
+      "en": "Cooling",
+      "zh": "冷却"
+    },
+    "Nút nguồn": {
+      "en": "Power button",
+      "zh": "电源键"
+    },
+    "Lỗi đèn": {
+      "en": "Lamp error",
+      "zh": "灯泡错误"
+    },
+    "Lỗi nhiệt độ": {
+      "en": "Temperature error",
+      "zh": "温度错误"
+    },
+    "Cảnh báo lọc khí": {
+      "en": "Filter warning",
+      "zh": "滤网警告"
+    },
+    "Hết lỗi": {
+      "en": "Clear errors",
+      "zh": "清除错误"
+    }
+  }
+}

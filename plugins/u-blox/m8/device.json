@@ -1,0 +1,446 @@
+{
+  "schemaVersion": 1,
+  "devices": [
+    {
+      "name": "GPS NMEA (test)",
+      "transport": { "type": "tcpServer", "listen": "127.0.0.1:9030" },
+      "framing": { "type": "delimiter", "end": "0D 0A", "maxLength": 1024, "timeoutMs": 500 },
+      "variables": {
+        "latitude": 4717.11399,
+        "northSouth": "N",
+        "longitude": 833.9159,
+        "eastWest": "E",
+        "altitude": 499.6,
+        "date": "010126",
+        "hour": 9,
+        "minute": 27,
+        "second": 24,
+        "speedKnots": 0.004,
+        "speedKmh": 0.008,
+        "course": "",
+        "clients": 0
+      },
+      "sessionVariables": { "clock": 0, "step": 0.0054, "moved": 0 },
+      "messages": {
+        "RMC": {
+          "fields": [
+            { "const": "24" },
+            { "const": "47 50 52 4D 43 2C", "name": "first" },
+            { "type": "asciiNumber", "width": 2, "pad": "0", "value": "$hour" },
+            { "type": "asciiNumber", "width": 2, "pad": "0", "value": "$minute" },
+            { "type": "asciiNumber", "width": 2, "pad": "0", "value": "$second" },
+            { "const": "2E 30 30" },
+            { "const": "2C 41 2C" },
+            { "type": "asciiNumber", "width": 10, "decimals": 5, "pad": "0", "value": "$latitude" },
+            { "const": "2C" },
+            { "type": "string", "value": "$northSouth" },
+            { "const": "2C" },
+            { "type": "asciiNumber", "width": 11, "decimals": 5, "pad": "0", "value": "$longitude" },
+            { "const": "2C" },
+            { "type": "string", "value": "$eastWest" },
+            { "const": "2C" },
+            { "type": "string", "value": "$speedKnots" },
+            { "const": "2C" },
+            { "type": "string", "value": "$course" },
+            { "const": "2C" },
+            { "type": "string", "value": "$date" },
+            { "const": "2C 2C 2C 41", "name": "last" },
+            { "const": "2A" },
+            { "type": "checksum", "algorithm": "xor8", "asciiHex": true, "from": "first", "to": "last" }
+          ]
+        },
+        "VTG": {
+          "fields": [
+            { "const": "24" },
+            { "const": "47 50 56 54 47 2C", "name": "first" },
+            { "type": "string", "value": "$course" },
+            { "const": "2C 54 2C 2C 4D 2C" },
+            { "type": "string", "value": "$speedKnots" },
+            { "const": "2C 4E 2C" },
+            { "type": "string", "value": "$speedKmh" },
+            { "const": "2C 4B 2C 41", "name": "last" },
+            { "const": "2A" },
+            { "type": "checksum", "algorithm": "xor8", "asciiHex": true, "from": "first", "to": "last" }
+          ]
+        },
+        "GGA": {
+          "fields": [
+            { "const": "24" },
+            { "const": "47 50 47 47 41 2C", "name": "first" },
+            { "type": "asciiNumber", "width": 2, "pad": "0", "value": "$hour" },
+            { "type": "asciiNumber", "width": 2, "pad": "0", "value": "$minute" },
+            { "type": "asciiNumber", "width": 2, "pad": "0", "value": "$second" },
+            { "const": "2E 30 30" },
+            { "const": "2C" },
+            { "type": "asciiNumber", "width": 10, "decimals": 5, "pad": "0", "value": "$latitude" },
+            { "const": "2C" },
+            { "type": "string", "value": "$northSouth" },
+            { "const": "2C" },
+            { "type": "asciiNumber", "width": 11, "decimals": 5, "pad": "0", "value": "$longitude" },
+            { "const": "2C" },
+            { "type": "string", "value": "$eastWest" },
+            { "const": "2C 31 2C 30 38 2C 31 2E 30 31 2C" },
+            { "type": "string", "value": "$altitude" },
+            { "const": "2C 4D 2C 34 38 2E 30 2C 4D 2C 2C", "name": "last" },
+            { "const": "2A" },
+            { "type": "checksum", "algorithm": "xor8", "asciiHex": true, "from": "first", "to": "last" }
+          ]
+        },
+        "GSA": {
+          "fields": [
+            { "const": "24" },
+            {
+              "const": "47 50 47 53 41 2C 41 2C 33 2C 32 33 2C 32 39 2C 30 37 2C 30 38 2C 30 39 2C 31 38 2C 32 36 2C 32 38 2C 2C 2C 2C 2C 31 2E 39 34 2C 31 2E 31 38 2C 31 2E 35 34",
+              "name": "first"
+            },
+            { "const": "2A" },
+            { "type": "checksum", "algorithm": "xor8", "asciiHex": true, "from": "first", "to": "first" }
+          ]
+        },
+        "GSV 1": {
+          "fields": [
+            { "const": "24" },
+            {
+              "const": "47 50 47 53 56 2C 32 2C 31 2C 30 38 2C 32 33 2C 33 38 2C 32 33 30 2C 34 34 2C 32 39 2C 37 31 2C 31 35 36 2C 34 37 2C 30 37 2C 32 39 2C 31 31 36 2C 34 31 2C 30 38 2C 30 39 2C 30 38 31 2C 33 36",
+              "name": "first"
+            },
+            { "const": "2A" },
+            { "type": "checksum", "algorithm": "xor8", "asciiHex": true, "from": "first", "to": "first" }
+          ]
+        },
+        "GSV 2": {
+          "fields": [
+            { "const": "24" },
+            {
+              "const": "47 50 47 53 56 2C 32 2C 32 2C 30 38 2C 30 39 2C 33 34 2C 32 37 34 2C 34 32 2C 31 38 2C 32 35 2C 33 30 39 2C 34 34 2C 32 36 2C 38 32 2C 31 38 37 2C 34 37 2C 32 38 2C 34 33 2C 30 35 36 2C 34 36",
+              "name": "first"
+            },
+            { "const": "2A" },
+            { "type": "checksum", "algorithm": "xor8", "asciiHex": true, "from": "first", "to": "first" }
+          ]
+        },
+        "GLL": {
+          "fields": [
+            { "const": "24" },
+            { "const": "47 50 47 4C 4C 2C", "name": "first" },
+            { "type": "asciiNumber", "width": 10, "decimals": 5, "pad": "0", "value": "$latitude" },
+            { "const": "2C" },
+            { "type": "string", "value": "$northSouth" },
+            { "const": "2C" },
+            { "type": "asciiNumber", "width": 11, "decimals": 5, "pad": "0", "value": "$longitude" },
+            { "const": "2C" },
+            { "type": "string", "value": "$eastWest" },
+            { "const": "2C" },
+            { "type": "asciiNumber", "width": 2, "pad": "0", "value": "$hour" },
+            { "type": "asciiNumber", "width": 2, "pad": "0", "value": "$minute" },
+            { "type": "asciiNumber", "width": 2, "pad": "0", "value": "$second" },
+            { "const": "2E 30 30" },
+            { "const": "2C 41 2C 41", "name": "last" },
+            { "const": "2A" },
+            { "type": "checksum", "algorithm": "xor8", "asciiHex": true, "from": "first", "to": "last" }
+          ]
+        },
+        "RMC no fix": {
+          "fields": [
+            { "const": "24" },
+            { "const": "47 50 52 4D 43 2C", "name": "first" },
+            {
+              "type": "asciiNumber",
+              "width": 2,
+              "pad": "0",
+              "value": "$hour",
+              "if": { "left": "$clock", "op": "==", "right": 1 }
+            },
+            {
+              "type": "asciiNumber",
+              "width": 2,
+              "pad": "0",
+              "value": "$minute",
+              "if": { "left": "$clock", "op": "==", "right": 1 }
+            },
+            {
+              "type": "asciiNumber",
+              "width": 2,
+              "pad": "0",
+              "value": "$second",
+              "if": { "left": "$clock", "op": "==", "right": 1 }
+            },
+            { "const": "2E 30 30", "if": { "left": "$clock", "op": "==", "right": 1 } },
+            { "const": "2C 56 2C 2C 2C 2C 2C 2C 2C" },
+            { "type": "string", "value": "$date", "if": { "left": "$clock", "op": "==", "right": 1 } },
+            { "const": "2C 2C 2C 4E", "name": "last" },
+            { "const": "2A" },
+            { "type": "checksum", "algorithm": "xor8", "asciiHex": true, "from": "first", "to": "last" }
+          ]
+        },
+        "VTG no fix": {
+          "fields": [
+            { "const": "24" },
+            { "const": "47 50 56 54 47 2C 2C 2C 2C 2C 2C 2C 2C 2C 4E", "name": "first" },
+            { "const": "2A" },
+            { "type": "checksum", "algorithm": "xor8", "asciiHex": true, "from": "first", "to": "first" }
+          ]
+        },
+        "GGA no fix": {
+          "fields": [
+            { "const": "24" },
+            { "const": "47 50 47 47 41 2C", "name": "first" },
+            {
+              "type": "asciiNumber",
+              "width": 2,
+              "pad": "0",
+              "value": "$hour",
+              "if": { "left": "$clock", "op": "==", "right": 1 }
+            },
+            {
+              "type": "asciiNumber",
+              "width": 2,
+              "pad": "0",
+              "value": "$minute",
+              "if": { "left": "$clock", "op": "==", "right": 1 }
+            },
+            {
+              "type": "asciiNumber",
+              "width": 2,
+              "pad": "0",
+              "value": "$second",
+              "if": { "left": "$clock", "op": "==", "right": 1 }
+            },
+            { "const": "2E 30 30", "if": { "left": "$clock", "op": "==", "right": 1 } },
+            { "const": "2C 2C 2C 2C 2C 30 2C 30 30 2C 39 39 2E 39 39 2C 2C 2C 2C 2C 2C", "name": "last" },
+            { "const": "2A" },
+            { "type": "checksum", "algorithm": "xor8", "asciiHex": true, "from": "first", "to": "last" }
+          ]
+        },
+        "GSA no fix": {
+          "fields": [
+            { "const": "24" },
+            {
+              "const": "47 50 47 53 41 2C 41 2C 31 2C 2C 2C 2C 2C 2C 2C 2C 2C 2C 2C 2C 2C 39 39 2E 39 39 2C 39 39 2E 39 39 2C 39 39 2E 39 39",
+              "name": "first"
+            },
+            { "const": "2A" },
+            { "type": "checksum", "algorithm": "xor8", "asciiHex": true, "from": "first", "to": "first" }
+          ]
+        },
+        "GSV no fix": {
+          "fields": [
+            { "const": "24" },
+            { "const": "47 50 47 53 56 2C 31 2C 31 2C 30 30", "name": "first" },
+            { "const": "2A" },
+            { "type": "checksum", "algorithm": "xor8", "asciiHex": true, "from": "first", "to": "first" }
+          ]
+        },
+        "GLL no fix": {
+          "fields": [
+            { "const": "24" },
+            { "const": "47 50 47 4C 4C 2C 2C 2C 2C 2C", "name": "first" },
+            {
+              "type": "asciiNumber",
+              "width": 2,
+              "pad": "0",
+              "value": "$hour",
+              "if": { "left": "$clock", "op": "==", "right": 1 }
+            },
+            {
+              "type": "asciiNumber",
+              "width": 2,
+              "pad": "0",
+              "value": "$minute",
+              "if": { "left": "$clock", "op": "==", "right": 1 }
+            },
+            {
+              "type": "asciiNumber",
+              "width": 2,
+              "pad": "0",
+              "value": "$second",
+              "if": { "left": "$clock", "op": "==", "right": 1 }
+            },
+            { "const": "2E 30 30", "if": { "left": "$clock", "op": "==", "right": 1 } },
+            { "const": "2C 56 2C 4E", "name": "last" },
+            { "const": "2A" },
+            { "type": "checksum", "algorithm": "xor8", "asciiHex": true, "from": "first", "to": "last" }
+          ]
+        }
+      },
+      "flow": {
+        "scope": "device",
+        "initial": "Chưa có kết nối",
+        "states": {
+          "Chưa có kết nối": {
+            "on": [
+              {
+                "event": { "connected": true },
+                "do": [ { "assign": { "clients": 1, "clock": 0 } } ],
+                "goto": "Đang tìm vệ tinh"
+              },
+              {
+                "event": { "start": true },
+                "if": [ { "left": "$clients", "op": ">", "right": 0 } ],
+                "goto": "Đang tìm vệ tinh"
+              }
+            ]
+          },
+          "Đang tìm vệ tinh": {
+            "on": [
+              {
+                "event": { "everyMs": 1000 },
+                "do": [
+                  { "send": "RMC no fix" },
+                  { "send": "VTG no fix" },
+                  { "send": "GGA no fix" },
+                  { "send": "GSA no fix" },
+                  { "send": "GSV no fix" },
+                  { "send": "GLL no fix" }
+                ]
+              },
+              {
+                "event": { "afterMs": 5000 },
+                "do": [
+                  { "assign": { "speedKnots": 0.004, "speedKmh": 0.008, "course": "" } },
+                  { "assign": { "clock": 1 } }
+                ],
+                "goto": "Đứng yên"
+              }
+            ]
+          },
+          "Đứng yên": {
+            "on": [
+              { "event": { "everyMs": 1000 }, "do": [ { "increment": { "second": 1 } } ] },
+              {
+                "event": { "everyMs": 1000 },
+                "if": [ { "left": "$second", "op": ">=", "right": 60 } ],
+                "do": [ { "increment": { "minute": 1 } }, { "assign": { "second": 0 } } ]
+              },
+              {
+                "event": { "everyMs": 1000 },
+                "if": [ { "left": "$minute", "op": ">=", "right": 60 } ],
+                "do": [ { "increment": { "hour": 1 } }, { "assign": { "minute": 0 } } ]
+              },
+              {
+                "event": { "everyMs": 1000 },
+                "if": [ { "left": "$hour", "op": ">=", "right": 24 } ],
+                "do": [ { "assign": { "hour": 0 } } ]
+              },
+              {
+                "event": { "everyMs": 1000 },
+                "do": [
+                  { "send": "RMC" },
+                  { "send": "VTG" },
+                  { "send": "GGA" },
+                  { "send": "GSA" },
+                  { "send": "GSV 1" },
+                  { "send": "GSV 2" },
+                  { "send": "GLL" }
+                ]
+              },
+              { "event": { "button": "Ngắt tín hiệu" }, "goto": "Mất tín hiệu" },
+              {
+                "event": { "button": "Di chuyển" },
+                "do": [
+                  { "assign": { "speedKnots": 19.438, "speedKmh": 36, "course": "0.00", "step": 0.0054, "moved": 0 } }
+                ],
+                "goto": "Đang di chuyển"
+              }
+            ]
+          },
+          "Đang di chuyển": {
+            "on": [
+              { "event": { "everyMs": 1000 }, "do": [ { "increment": { "second": 1 } } ] },
+              {
+                "event": { "everyMs": 1000 },
+                "if": [ { "left": "$second", "op": ">=", "right": 60 } ],
+                "do": [ { "increment": { "minute": 1 } }, { "assign": { "second": 0 } } ]
+              },
+              {
+                "event": { "everyMs": 1000 },
+                "if": [ { "left": "$minute", "op": ">=", "right": 60 } ],
+                "do": [ { "increment": { "hour": 1 } }, { "assign": { "minute": 0 } } ]
+              },
+              {
+                "event": { "everyMs": 1000 },
+                "if": [ { "left": "$hour", "op": ">=", "right": 24 } ],
+                "do": [ { "assign": { "hour": 0 } } ]
+              },
+              { "event": { "everyMs": 1000 }, "do": [ { "increment": { "latitude": "$step", "moved": 1 } } ] },
+              {
+                "event": { "everyMs": 1000 },
+                "if": [ { "left": "$moved", "op": "==", "right": 600 } ],
+                "do": [ { "assign": { "step": -0.0054, "course": "180.00" } } ]
+              },
+              {
+                "event": { "everyMs": 1000 },
+                "if": [ { "left": "$moved", "op": "==", "right": 1200 } ],
+                "do": [ { "assign": { "step": 0.0054, "course": "0.00", "moved": 0 } } ]
+              },
+              {
+                "event": { "everyMs": 1000 },
+                "do": [
+                  { "send": "RMC" },
+                  { "send": "VTG" },
+                  { "send": "GGA" },
+                  { "send": "GSA" },
+                  { "send": "GSV 1" },
+                  { "send": "GSV 2" },
+                  { "send": "GLL" }
+                ]
+              },
+              {
+                "event": { "button": "Dừng lại" },
+                "do": [ { "assign": { "speedKnots": 0.004, "speedKmh": 0.008, "course": "" } } ],
+                "goto": "Đứng yên"
+              },
+              { "event": { "button": "Ngắt tín hiệu" }, "goto": "Mất tín hiệu" }
+            ]
+          },
+          "Mất tín hiệu": {
+            "on": [
+              { "event": { "everyMs": 1000 }, "do": [ { "increment": { "second": 1 } } ] },
+              {
+                "event": { "everyMs": 1000 },
+                "if": [ { "left": "$second", "op": ">=", "right": 60 } ],
+                "do": [ { "increment": { "minute": 1 } }, { "assign": { "second": 0 } } ]
+              },
+              {
+                "event": { "everyMs": 1000 },
+                "if": [ { "left": "$minute", "op": ">=", "right": 60 } ],
+                "do": [ { "increment": { "hour": 1 } }, { "assign": { "minute": 0 } } ]
+              },
+              {
+                "event": { "everyMs": 1000 },
+                "if": [ { "left": "$hour", "op": ">=", "right": 24 } ],
+                "do": [ { "assign": { "hour": 0 } } ]
+              },
+              {
+                "event": { "everyMs": 1000 },
+                "do": [
+                  { "send": "RMC no fix" },
+                  { "send": "VTG no fix" },
+                  { "send": "GGA no fix" },
+                  { "send": "GSA no fix" },
+                  { "send": "GSV no fix" },
+                  { "send": "GLL no fix" }
+                ]
+              },
+              {
+                "event": { "button": "Có lại tín hiệu" },
+                "do": [ { "assign": { "speedKnots": 0.004, "speedKmh": 0.008, "course": "" } } ],
+                "goto": "Đứng yên"
+              }
+            ]
+          }
+        },
+        "any": [
+          { "event": { "connected": true }, "do": [ { "increment": { "clients": 1 } } ] },
+          {
+            "event": { "disconnected": true },
+            "if": [ { "left": "$clients", "op": "<=", "right": 1 } ],
+            "do": [ { "assign": { "clients": 0 } } ],
+            "goto": "Chưa có kết nối"
+          },
+          { "event": { "disconnected": true }, "do": [ { "increment": { "clients": -1 } } ] }
+        ]
+      }
+    }
+  ]
+}

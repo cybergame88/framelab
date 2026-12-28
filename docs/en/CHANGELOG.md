@@ -2,6 +2,10 @@
 
 [Tiếng Việt](../../CHANGELOG.md) | **English** | [简体中文](../zh-CN/CHANGELOG.md)
 
+## Unreleased
+
+- Four more sample devices in the Plugins store: Mettler Toledo MT-SICS balance, PJLink projector, u-blox M8 GPS (NMEA) and PZEM-004T energy meter (Modbus RTU). FrameLab 0.4.3 and later show them right away, without an update.
+
 ## 0.4.4 (2026-12-28)
 
 - Fixed: self-update failed to unpack (os error 2) on Windows older than Windows 10 1803. Computers with this error need to download the new version by hand once.

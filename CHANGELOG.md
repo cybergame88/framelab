@@ -2,6 +2,10 @@
 
 **Tiếng Việt** | [English](docs/en/CHANGELOG.md) | [简体中文](docs/zh-CN/CHANGELOG.md)
 
+## Chưa phát hành
+
+- Kho Plugins có thêm 4 thiết bị mẫu: cân Mettler Toledo MT-SICS, máy chiếu PJLink, GPS u-blox M8 (NMEA) và đồng hồ điện PZEM-004T (Modbus RTU). FrameLab 0.4.3 trở lên thấy ngay, không cần cập nhật.
+
 ## 0.4.4 (2026-12-28)
 
 - Sửa: tự cập nhật báo lỗi giải nén (os error 2) trên Windows cũ hơn Windows 10 1803. Máy bị lỗi này cần tải bản mới bằng tay một lần.

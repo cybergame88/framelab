@@ -2,6 +2,10 @@
 
 [Tiếng Việt](../../CHANGELOG.md) | [English](../en/CHANGELOG.md) | **简体中文**
 
+## 未发布
+
+- Plugins 库新增 4 个示例设备：Mettler Toledo MT-SICS 天平、PJLink 投影机、u-blox M8 GPS（NMEA）和 PZEM-004T 电能表（Modbus RTU）。FrameLab 0.4.3 及以上版本可立即看到，无需更新。
+
 ## 0.4.4（2026-12-28）
 
 - 修复：在早于 Windows 10 1803 的系统上，自动更新解压失败（os error 2）。遇到此错误的电脑需手动下载一次新版本。
