@@ -1,12 +1,18 @@
 {
-  "version": "0.4.2",
+  "version": "0.4.3",
   "vi": [
-    "Trang Thông tin có tác giả, địa chỉ mã nguồn, nút mở trang GitHub và nút báo lỗi."
+    "Kho Plugins trong Thêm thiết bị: thiết bị làm sẵn, xếp theo hãng, lấy từ GitHub.",
+    "Máy quét mã và cân mẫu chuyển vào kho Plugins.",
+    "Báo rõ khi Windows quá cũ cho driver cổng COM ảo, kèm cách thay thế."
   ],
   "en": [
-    "The About page shows the author and the source code address, with buttons to open GitHub and to report a problem."
+    "Plugins store under Add device: ready-made devices sorted by manufacturer, read from GitHub.",
+    "The sample scanner and scale moved to the Plugins store.",
+    "Explains when Windows is too old for the virtual COM port driver, and suggests alternatives."
   ],
   "zh": [
-    "“关于”页显示作者和源代码地址，并提供打开 GitHub 和报告问题的按钮。"
+    "“添加设备”中新增 Plugins 设备库：现成设备按厂商分类，从 GitHub 读取。",
+    "示例扫码器和电子秤移至 Plugins 设备库。",
+    "Windows 过旧而无法使用虚拟串口驱动时会明确说明，并给出替代方法。"
   ]
 }

@@ -2,7 +2,7 @@
 
 [Tiếng Việt](../../CHANGELOG.md) | **English** | [简体中文](../zh-CN/CHANGELOG.md)
 
-## Unreleased
+## 0.4.3 (2026-12-28)
 
 - Plugins store: ready-made simulated devices sorted by manufacturer, read from GitHub, with a copy in the package for computers without a network. The sample scanner and scale moved here from the Add device menu.
 - On Windows older than Windows 10 1903, the Virtual ports page says that the driver is not supported and suggests alternatives, instead of reporting that the installer stopped with code 1.
