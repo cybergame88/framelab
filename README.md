@@ -51,4 +51,6 @@ Cổng COM ảo cần driver usbip-win2, có sẵn trong gói và cài từ tran
 
 ## Giấy phép
 
+Copyright 2026 [Manh Nguyen](https://github.com/cybergame88)
+
 Apache-2.0, xem [LICENSE](LICENSE). Gói phát hành kèm giấy phép của các thành phần khác trong `THIRD-PARTY-NOTICES.txt` và `driver/LICENSE.txt`.

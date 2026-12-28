@@ -13,6 +13,8 @@ const NOTICES: &str = "THIRD-PARTY-NOTICES.txt";
 #[derive(Serialize)]
 pub struct About {
     version: &'static str,
+    author: &'static str,
+    repository: &'static str,
     windows: String,
     webview: Option<String>,
     /// Đang dùng WebView2 trong gói đầy đủ thay vì bản của Windows.
@@ -51,6 +53,8 @@ fn windows() -> String {
 pub async fn about() -> About {
     About {
         version: env!("CARGO_PKG_VERSION"),
+        author: env!("CARGO_PKG_AUTHORS"),
+        repository: env!("CARGO_PKG_REPOSITORY"),
         windows: windows(),
         webview: tauri::webview_version().ok(),
         bundled: std::env::var_os("WEBVIEW2_BROWSER_EXECUTABLE_FOLDER").is_some(),

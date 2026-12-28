@@ -51,4 +51,6 @@ FrameLab 在 Windows 上通过 TCP 和串口模拟设备，让您在没有真实
 
 ## 许可证
 
+Copyright 2026 [Manh Nguyen](https://github.com/cybergame88)
+
 Apache-2.0，见 [LICENSE](LICENSE)。发布包在 `THIRD-PARTY-NOTICES.txt` 和 `driver/LICENSE.txt` 中附有其他组件的许可证。

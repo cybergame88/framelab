@@ -170,10 +170,14 @@ try {
     await sleep(500);
     const text = await p.locator(".about").innerText();
     assert.match(text, /FrameLab \d+\.\d+\.\d+/);
+    assert.ok(text.includes("Manh Nguyen") && text.includes("https://github.com/cybergame88/framelab"), `${lang}: tác giả và repo`);
     assert.match(text, /Windows (1[01]|Server) .*\(\d+\.\d+\)/);
     if (lang !== "vi") assert.ok(!vietnamese.test(text), `${lang}: ${text.split("\n").filter((l) => vietnamese.test(l))}`);
     await a.shot(`about-${lang}`);
   }
+  // Tên trang lạ thì bị từ chối và lỗi liệt kê các trang hợp lệ; kiểm tra bằng cách này để không mở trình duyệt.
+  const refused = await p.evaluate(() => window.__TAURI_INTERNALS__.invoke("open_page", { page: "x" }).then(() => "", String));
+  assert.match(refused, /releases.*repository.*issues/);
   await p.evaluate(() => { navigator.clipboard.writeText = async (t) => void (window.copied = t); }); // không ghi đè clipboard của người đang dùng máy
   await button("Sao chép thông tin máy").click();
   await button("Đã sao chép").waitFor();

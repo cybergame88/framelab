@@ -48,8 +48,23 @@ pub fn reopen(project: State<Project>, reopen: State<Reopen>) {
     *reopen.0.lock().unwrap() = Some(project.0.lock().unwrap().clone());
 }
 
-/// Dùng khi không tự cài được, ví dụ thư mục chỉ đọc.
+#[derive(serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Page {
+    /// Dùng khi không tự cài được, ví dụ thư mục chỉ đọc.
+    Releases,
+    Repository,
+    Issues,
+}
+
+/// Chỉ mở các trang cố định của dự án, không nhận địa chỉ từ giao diện.
 #[tauri::command]
-pub async fn open_releases() -> Result<()> {
-    Command::new("explorer.exe").arg(format!("{}/latest", SOURCE.base)).spawn().map(drop).map_err(|e| e.to_string())
+pub async fn open_page(page: Page) -> Result<()> {
+    let repository = env!("CARGO_PKG_REPOSITORY");
+    let url = match page {
+        Page::Releases => format!("{repository}/releases/latest"),
+        Page::Repository => repository.into(),
+        Page::Issues => format!("{repository}/issues"),
+    };
+    Command::new("explorer.exe").arg(url).spawn().map(drop).map_err(|e| e.to_string())
 }

@@ -51,4 +51,6 @@ Virtual COM ports need the usbip-win2 driver, which is included and installed fr
 
 ## License
 
+Copyright 2026 [Manh Nguyen](https://github.com/cybergame88)
+
 Apache-2.0, see [LICENSE](LICENSE). Release packages include the licenses of other components in `THIRD-PARTY-NOTICES.txt` and `driver/LICENSE.txt`.

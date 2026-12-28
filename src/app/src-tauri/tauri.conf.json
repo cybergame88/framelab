@@ -7,5 +7,5 @@
     "windows": [{ "title": "FrameLab", "width": 1360, "height": 860, "minWidth": 900, "minHeight": 600, "create": false }],
     "security": { "csp": "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src ipc: http://ipc.localhost" }
   },
-  "bundle": { "icon": ["icons/icon.ico"] }
+  "bundle": { "publisher": "Manh Nguyen", "copyright": "Copyright 2026 Manh Nguyen. Apache-2.0", "icon": ["icons/icon.ico"] }
 }

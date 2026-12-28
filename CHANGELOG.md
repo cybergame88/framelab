@@ -2,6 +2,10 @@
 
 **Tiếng Việt** | [English](docs/en/CHANGELOG.md) | [简体中文](docs/zh-CN/CHANGELOG.md)
 
+## Chưa phát hành
+
+- Trang Thông tin có tác giả, địa chỉ mã nguồn, nút mở trang GitHub và nút báo lỗi.
+
 ## 0.4.1 (2026-12-25)
 
 - Hướng dẫn trong ứng dụng chi tiết hơn, có ảnh đánh số, sơ đồ kết nối, dải byte và ví dụ hỏi đáp.

@@ -3,7 +3,7 @@ import { language, tr } from "./i18n";
 import { call, checkUpdate, get, installUpdate, openHelp, setAutoUpdate, useStore } from "./store";
 import { Check, tone } from "./ui";
 
-type Info = { version: string; windows: string; webview: string | null; bundled: boolean; packaged: boolean; data: string; program: string };
+type Info = { version: string; author: string; repository: string; windows: string; webview: string | null; bundled: boolean; packaged: boolean; data: string; program: string };
 type Driver = { state: "ready"; version: string } | { state: "missing" } | { state: "broken"; why: string };
 
 /** Phần đầu của THIRD-PARTY-NOTICES.txt: mỗi thành phần một dòng "tên bản | giấy phép | địa chỉ". */
@@ -53,7 +53,7 @@ function Updates({ packaged }: { packaged: boolean }) {
           {busy && <progress max={100} value={u.progress!} />}
           <div className="line">
             <button type="button" className={tone("go", busy)} disabled={busy} onClick={installUpdate}>{u.ready ? tr("Mở lại để dùng bản mới") : !busy ? tr("Cập nhật và mở lại") : u.progress! < 100 ? tr("Đang tải {0}%", u.progress) : tr("Đang cài bản mới…")}</button>
-            <button type="button" disabled={busy} onClick={() => call("open_releases")}>{tr("Tải bằng tay")}</button>
+            <button type="button" disabled={busy} onClick={() => call("open_page", { page: "releases" })}>{tr("Tải bằng tay")}</button>
           </div>
           <p className="note">{tr("Các thiết bị đang chạy sẽ dừng, rồi FrameLab mở lại project này. Project và khoá của máy được giữ nguyên.")}</p>
         </>
@@ -102,6 +102,19 @@ export function About() {
         </div>
       </section>
       <section>
+        <h2>{tr("Dự án")}</h2>
+        <dl className="facts">
+          <div><dt>{tr("Tác giả")}</dt><dd>{info.author}</dd></div>
+          <div><dt>{tr("Mã nguồn")}</dt><dd className="mono">{info.repository}</dd></div>
+          <div><dt>{tr("Giấy phép")}</dt><dd>Apache-2.0</dd></div>
+        </dl>
+        <div className="line">
+          <button type="button" onClick={() => call("open_page", { page: "repository" })}>{tr("Mở trang GitHub")}</button>
+          <button type="button" onClick={() => call("open_page", { page: "issues" })}>{tr("Báo lỗi hoặc góp ý")}</button>
+        </div>
+        <p className="note">{tr("Mục báo lỗi trên GitHub ai cũng đọc được. Xem lại nhật ký và project trước khi gửi kèm.")}</p>
+      </section>
+      <section>
         <h2>{tr("Cập nhật")}</h2>
         <Updates packaged={info.packaged} />
       </section>
@@ -109,7 +122,6 @@ export function About() {
         <h2>{tr("Máy này")}</h2>
         <dl className="facts">
           <div><dt>{tr("Phiên bản")}</dt><dd>{info.version}</dd></div>
-          <div><dt>{tr("Giấy phép")}</dt><dd>Apache-2.0</dd></div>
           <div><dt>Windows</dt><dd>{info.windows}</dd></div>
           <div><dt>WebView2</dt><dd>{webview}</dd></div>
           <div><dt>{tr("Driver cổng COM ảo")}</dt><dd>{drives}</dd></div>

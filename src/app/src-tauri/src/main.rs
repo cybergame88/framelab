@@ -535,7 +535,7 @@ fn main() {
             about::open_folder,
             update::check_update,
             update::install_update,
-            update::open_releases,
+            update::open_page,
             update::reopen,
             startup,
             open_path,
