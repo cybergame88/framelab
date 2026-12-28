@@ -2,7 +2,7 @@
 
 [Tiếng Việt](../../CHANGELOG.md) | [English](../en/CHANGELOG.md) | **简体中文**
 
-## 未发布
+## 0.4.4（2026-12-28）
 
 - 修复：在早于 Windows 10 1803 的系统上，自动更新解压失败（os error 2）。遇到此错误的电脑需手动下载一次新版本。
 

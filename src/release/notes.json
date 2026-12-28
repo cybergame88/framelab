@@ -1,18 +1,12 @@
 {
-  "version": "0.4.3",
+  "version": "0.4.4",
   "vi": [
-    "Kho Plugins trong Thêm thiết bị: thiết bị làm sẵn, xếp theo hãng, lấy từ GitHub.",
-    "Máy quét mã và cân mẫu chuyển vào kho Plugins.",
-    "Báo rõ khi Windows quá cũ cho driver cổng COM ảo, kèm cách thay thế."
+    "Sửa: tự cập nhật báo lỗi giải nén (os error 2) trên Windows cũ hơn Windows 10 1803. Máy bị lỗi này cần tải bản mới bằng tay một lần."
   ],
   "en": [
-    "Plugins store under Add device: ready-made devices sorted by manufacturer, read from GitHub.",
-    "The sample scanner and scale moved to the Plugins store.",
-    "Explains when Windows is too old for the virtual COM port driver, and suggests alternatives."
+    "Fixed: self-update failed to unpack (os error 2) on Windows older than Windows 10 1803. Computers with this error need to download the new version by hand once."
   ],
   "zh": [
-    "“添加设备”中新增 Plugins 设备库：现成设备按厂商分类，从 GitHub 读取。",
-    "示例扫码器和电子秤移至 Plugins 设备库。",
-    "Windows 过旧而无法使用虚拟串口驱动时会明确说明，并给出替代方法。"
+    "修复：在早于 Windows 10 1803 的系统上，自动更新解压失败（os error 2）。遇到此错误的电脑需手动下载一次新版本。"
   ]
 }

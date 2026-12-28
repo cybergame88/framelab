@@ -2,7 +2,7 @@
 
 **Tiếng Việt** | [English](docs/en/CHANGELOG.md) | [简体中文](docs/zh-CN/CHANGELOG.md)
 
-## Chưa phát hành
+## 0.4.4 (2026-12-28)
 
 - Sửa: tự cập nhật báo lỗi giải nén (os error 2) trên Windows cũ hơn Windows 10 1803. Máy bị lỗi này cần tải bản mới bằng tay một lần.
 

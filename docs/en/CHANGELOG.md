@@ -2,7 +2,7 @@
 
 [Tiếng Việt](../../CHANGELOG.md) | **English** | [简体中文](../zh-CN/CHANGELOG.md)
 
-## Unreleased
+## 0.4.4 (2026-12-28)
 
 - Fixed: self-update failed to unpack (os error 2) on Windows older than Windows 10 1803. Computers with this error need to download the new version by hand once.
 
