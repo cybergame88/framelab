@@ -103,6 +103,7 @@ pub fn list() -> io::Result<Vec<Port>> {
     if let Ok(k) = LOCAL_MACHINE.open(r"HARDWARE\DEVICEMAP\SERIALCOMM") {
         for (_, v) in k.values().into_iter().flatten() {
             if let Ok(name) = String::try_from(v)
+                && !crate::com0com::ours(&name) // đầu của FrameLab, phần mềm khác không cần mở
                 && !out.iter().any(|p| p.name == name)
             {
                 out.push(Port { name, description: String::new(), usb: None, cdc: false });

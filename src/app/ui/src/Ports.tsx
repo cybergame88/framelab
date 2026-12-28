@@ -4,9 +4,10 @@ import type { Project, Transport } from "./model";
 import { call, set, toast, useStore, type View } from "./store";
 import { IconButton, tone } from "./ui";
 
-type Driver = { state: "ready"; version: string; canInstall: boolean } | { state: "missing"; canInstall: boolean } | { state: "broken" | "unsupported"; why: string; canInstall: boolean };
+type Driver = { state: "ready"; version: string; canInstall: boolean } | { state: "missing"; canInstall: boolean } | { state: "broken"; why: string; canInstall: boolean } | { state: "unsupported"; why: string; com0com: Com0com; canInstall: boolean };
+export type Com0com = { installed: boolean; version: string | null; problem: string | null; secureBoot: boolean | null };
 type Known = { instance: string; com: string; owner: string; present: boolean };
-type Virtual = { ports: Known[]; instances: string[]; taken: Record<string, string> };
+type Virtual = { ports: Known[]; instances: string[]; taken: Record<string, string>; pairs: boolean };
 type Owner = { owner: string; usbId?: string; view: View };
 
 /** Mỗi cổng ảo trong project và tên mà phía Rust dùng để đặt số seri cho nó. */
@@ -22,12 +23,57 @@ function ownersOf(p: Project): Owner[] {
 }
 const number = (com: string) => Number(com.slice(3));
 
-function DriverSection() {
+/** Chỉ hiện khi Windows quá cũ cho usbip-win2. */
+function Com0comPart({ state }: { state: Com0com }) {
+  const works = state.installed && !state.problem;
+  return (
+    <>
+      {works && (
+        <>
+          <p>{tr("Máy này dùng com0com {0} để tạo cổng COM ảo.", state.version ?? "")}</p>
+          <ul>
+            <li>{tr("Bấm “Tạo cổng” cho từng thiết bị trước khi chạy lần đầu. Windows sẽ hỏi quyền quản trị.")}</li>
+            <li>{tr("Cổng COM có mặt cả khi thiết bị không chạy. Lúc đó phần mềm mở được cổng nhưng không nhận được trả lời.")}</li>
+            <li>{tr("FrameLab không thấy baud và parity mà phần mềm đặt, nên không báo được khi đặt sai.")}</li>
+            <li>{tr("VID:PID không có tác dụng. “Truyền chậm” chạy theo baud ghi trong project.")}</li>
+          </ul>
+        </>
+      )}
+      {state.problem && <p className="errors">{state.problem}</p>}
+      {!works && (
+        <>
+          <h3>{tr("Cổng COM ảo bằng com0com")}</h3>
+          <p>{tr("com0com là chương trình mã nguồn mở khác (GPL-2.0), không kèm trong FrameLab. Cài xong thì FrameLab tự dùng nó để tạo cổng COM ảo.")}</p>
+          {state.secureBoot && <p className="errors">{tr("Secure Boot đang bật trên máy này, nên Windows có thể chặn driver com0com (Code 52).")}</p>}
+          <ul>
+            <li>{tr("Driver này có từ năm 2012 và không còn được cập nhật. Chỉ nên cài trên máy dùng để thử, không cài trên máy sản xuất.")}</li>
+            <li>{tr("Máy của công ty: hỏi bộ phận IT trước khi cài driver hoặc đổi Secure Boot.")}</li>
+            <li>{tr("Tắt Secure Boot làm máy kém an toàn hơn. Nếu ổ đĩa dùng BitLocker, lưu khoá khôi phục trước, nếu không có thể không mở được máy.")}</li>
+            <li>{tr("Không bật chế độ TESTSIGNING để cài driver này.")}</li>
+            <li>{tr("Hai bộ chuyển USB-COM nối chéo là cách an toàn hơn, không cần driver này.")}</li>
+          </ul>
+          {!state.installed && (
+            <>
+              <ol>
+                <li>{tr("Mở trang tải của com0com và tải file {0}.", "com0com-3.0.0.0-i386-and-x64-signed.zip")}</li>
+                <li>{tr("Giải nén, chạy bộ cài bằng quyền quản trị và giữ nguyên các lựa chọn.")}</li>
+                <li>{tr("Quay lại đây và bấm “Kiểm tra lại”.")}</li>
+              </ol>
+              <button type="button" onClick={() => call("open_page", { page: "com0com" })}>{tr("Mở trang tải com0com")}</button>
+            </>
+          )}
+        </>
+      )}
+    </>
+  );
+}
+
+function DriverSection({ stamp }: { stamp: number }) {
   const [driver, setDriver] = useState<Driver>();
   const [busy, setBusy] = useState(false);
   const [restart, setRestart] = useState(false);
   const read = useCallback(async () => setDriver(await call<Driver>("driver")), []);
-  useEffect(() => void read(), [read]);
+  useEffect(() => void read(), [read, stamp]);
   const install = async () => {
     setBusy(true);
     const again = await call<boolean>("install_driver");
@@ -40,16 +86,22 @@ function DriverSection() {
     <>
       {driver.state === "ready" && <p className="ok">{tr("Driver usbip-win2 {0} đang chạy tốt.", driver.version)}</p>}
       {driver.state === "missing" && <p className="errors">{tr("Máy này chưa có driver usbip-win2, nên chưa tạo được cổng COM ảo. TCP và cổng COM có sẵn vẫn dùng được.")}</p>}
-      {(driver.state === "broken" || driver.state === "unsupported") && <p className="errors">{driver.why}</p>}
+      {driver.state === "broken" && <p className="errors">{driver.why}</p>}
+      {driver.state === "unsupported" && <p className={driver.com0com.installed && !driver.com0com.problem ? "note" : "errors"}>{driver.why}</p>}
       {restart && driver.state !== "ready" && <p className="errors">{tr("Đã cài driver. Khởi động lại Windows để dùng.")}</p>}
       {driver.state === "unsupported" && (
         <>
-          <p>{tr("Trên máy này vẫn dùng được:")}</p>
-          <ul>
-            <li>{tr("TCP server, TCP client và cầu nối, nếu phần mềm nói chuyện được qua TCP.")}</li>
-            <li>{tr("Cổng COM có sẵn: cắm hai bộ chuyển USB-COM nối chéo TX với RX. FrameLab mở một cổng, phần mềm mở cổng kia.")}</li>
-            <li>{tr("Chia sẻ thiết bị thật đang cắm ở máy này cho máy khác.")}</li>
-          </ul>
+          {(!driver.com0com.installed || driver.com0com.problem) && (
+            <>
+              <p>{tr("Trên máy này vẫn dùng được:")}</p>
+              <ul>
+                <li>{tr("TCP server, TCP client và cầu nối, nếu phần mềm nói chuyện được qua TCP.")}</li>
+                <li>{tr("Cổng COM có sẵn: cắm hai bộ chuyển USB-COM nối chéo TX với RX. FrameLab mở một cổng, phần mềm mở cổng kia.")}</li>
+                <li>{tr("Chia sẻ thiết bị thật đang cắm ở máy này cho máy khác.")}</li>
+              </ul>
+            </>
+          )}
+          <Com0comPart state={driver.com0com} />
         </>
       )}
       {driver.state !== "ready" && driver.state !== "unsupported" && (driver.canInstall ? (
@@ -68,6 +120,7 @@ export function Ports() {
   const [data, setData] = useState<Virtual>();
   const [wanted, setWanted] = useState<Record<string, number>>({});
   const [busy, setBusy] = useState("");
+  const [stamp, setStamp] = useState(0);
   const owners = ownersOf(project);
   const key = JSON.stringify(owners.map((o) => [o.owner, o.usbId ?? null]));
   const read = useCallback(async () => {
@@ -83,6 +136,7 @@ export function Ports() {
     setBusy(name);
     await f();
     await read();
+    setStamp((n) => n + 1);
     setBusy("");
   };
   const change = (renumber: [string, number][], forget: string[]) => act("change", async () => {
@@ -93,7 +147,8 @@ export function Ports() {
   const mine = owners.map((o, i) => ({ ...o, instance: data.instances[i], known: byInstance.get(data.instances[i]) }));
   const others = data.ports.filter((k) => !data.instances.includes(k.instance));
   const idle = others.filter((k) => !k.present);
-  const label = new Map(data.ports.map((k) => [number(k.com), `FrameLab: ${k.owner || "?"}`]));
+  const ownerOf = new Map(mine.map((o) => [o.instance, o.owner]));
+  const label = new Map(data.ports.map((k) => [number(k.com), `FrameLab: ${ownerOf.get(k.instance) || k.owner || "?"}`]));
   const changes = Object.entries(wanted).filter(([i, n]) => byInstance.has(i) && !byInstance.get(i)!.present && number(byInstance.get(i)!.com) !== n);
   const chosen = new Set(changes.map(([, n]) => n));
   const picker = (k: Known, owner: string) => {
@@ -112,7 +167,7 @@ export function Ports() {
     <div className="page columns">
       <section>
         <h2>{tr("Driver")}</h2>
-        <DriverSection />
+        <DriverSection stamp={stamp} />
       </section>
       <section>
         <h2>{tr("Cổng ảo của project này")}</h2>
@@ -126,7 +181,7 @@ export function Ports() {
                   <button type="button" className={tone("", busy === o.owner)} disabled={!!busy} onClick={() => act(o.owner, async () => { const com = await call<string>("create_port", { owner: o.owner, usbId: o.usbId ?? null }); if (com) toast("ok", tr("Đã tạo {0} cho {1}.", com, o.owner)); })}>{busy === o.owner ? tr("Đang tạo…") : tr("Tạo cổng")}</button>
                 )}
               </div>
-              <span className="note">{!o.known ? tr("Chưa có số COM. Windows cấp số khi tạo cổng hoặc khi chạy lần đầu.") : o.known.present ? tr("đang cắm") : tr("chưa cắm, có mặt khi chạy")}</span>
+              <span className="note">{!o.known ? (data.pairs ? tr("Chưa có cổng. Bấm “Tạo cổng” trước khi chạy.") : tr("Chưa có số COM. Windows cấp số khi tạo cổng hoặc khi chạy lần đầu.")) : o.known.present ? tr("đang cắm") : data.pairs ? tr("có mặt, thiết bị chưa chạy") : tr("chưa cắm, có mặt khi chạy")}</span>
             </li>
           ))}
         </ul>

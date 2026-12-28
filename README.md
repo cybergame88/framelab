@@ -30,7 +30,7 @@ Tải ở [trang Releases](https://github.com/cybergame88/framelab/releases/late
 
 File chưa có chữ ký số của Windows, nên lần đầu có thể hiện "Windows protected your PC". Bấm **More info**, rồi **Run anyway**.
 
-Cổng COM ảo cần driver usbip-win2, có sẵn trong gói và cài từ trang **Cổng ảo**. Driver này cần Windows 10 1903 trở lên. TCP và cổng COM có sẵn không cần driver.
+Cổng COM ảo cần driver usbip-win2, có sẵn trong gói và cài từ trang **Cổng ảo**. Driver này cần Windows 10 1903 trở lên; Windows cũ hơn có thể dùng com0com do bạn tự cài. TCP và cổng COM có sẵn không cần driver.
 
 ## Thử trong một phút
 

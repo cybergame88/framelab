@@ -139,6 +139,7 @@ section { min-width: 0; }
 .cards { list-style: none; margin: 0; padding: 0; width: 100%; max-width: 480px; display: flex; flex-direction: column; gap: 8px; }
 .card { width: 100%; max-width: 480px; border: 1px solid var(--line); border-radius: 4px; background: var(--bg); padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; }
 .asking { border: 1.5px solid var(--accent); }
+.columns :is(ul:not([class]), ol) { margin: 0; padding-left: 20px; }
 .columns textarea { max-width: 480px; overflow-wrap: anywhere; }
 .qr { background: #fff; image-rendering: pixelated; max-width: 100%; height: auto; border-radius: 4px; }
 .camera { width: 100%; max-width: 480px; border-radius: 4px; background: #000; }

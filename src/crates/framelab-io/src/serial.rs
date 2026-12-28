@@ -59,7 +59,8 @@ impl Drop for Handle {
     }
 }
 
-fn open(port: &PortRef, cfg: &Serial) -> io::Result<(SerialPort, String)> {
+/// `shown`: tên để báo cho người dùng, khi khác tên thật.
+fn open(port: &PortRef, shown: Option<&str>, cfg: &Serial) -> io::Result<(SerialPort, String)> {
     let name = match port {
         PortRef::Name(n) => n.clone(),
         PortRef::Usb { vid, pid, serial } => ports::find_usb(*vid, *pid, serial.as_deref())?,
@@ -75,6 +76,7 @@ fn open(port: &PortRef, cfg: &Serial) -> io::Result<(SerialPort, String)> {
         });
         Ok(s)
     });
+    let name = shown.map_or(name, Into::into);
     let opened = opened.map_err(|e| {
         let why = match e.kind() {
             io::ErrorKind::NotFound => ts!("không có cổng này", "there is no such port", "没有此端口").to_string(),
@@ -91,12 +93,12 @@ fn open(port: &PortRef, cfg: &Serial) -> io::Result<(SerialPort, String)> {
 }
 
 /// Giữ cổng mở, và mở lại mỗi khi mất.
-pub async fn run(port: PortRef, cfg: Serial, hub: Hub) {
+pub async fn run(port: PortRef, shown: Option<String>, cfg: Serial, hub: Hub) {
     let mut once = Once::default();
     loop {
         // Mở cổng có thể lâu (Bluetooth, driver treo), nên không làm trên luồng chung.
-        let (p, c) = (port.clone(), cfg.clone());
-        match tokio::task::spawn_blocking(move || open(&p, &c)).await {
+        let (p, s, c) = (port.clone(), shown.clone(), cfg.clone());
+        match tokio::task::spawn_blocking(move || open(&p, s.as_deref(), &c)).await {
             Ok(Ok((port, name))) => {
                 once.clear();
                 session(Handle(Some(Arc::new(port))), name, &cfg, &hub).await;

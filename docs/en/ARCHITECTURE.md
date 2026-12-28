@@ -15,6 +15,8 @@ flowchart TB
   IO <-. "P2P over iroh, encrypted" .-> REMOTE["FrameLab on another machine"]
 ```
 
+On Windows older than 10 1903, the driver part above is replaced by a pair of com0com ports if com0com is installed: FrameLab opens the `FL…` end, the software opens the end with the COM number (`com0com.rs`).
+
 ## Parts
 
 | Folder in `src` | Purpose |

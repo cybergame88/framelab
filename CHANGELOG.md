@@ -5,6 +5,7 @@
 ## Chưa phát hành
 
 - Kho Plugins có thêm hai máy quét RTscan (RT830C, RT236) và hai hub USB có quản lý EXSYS (EX-1594HMS-PL, EX-1596HMVS-PL). Tên thiết bị bỏ chữ "(test)"; trang Plugins có một lưu ý chung thay cho nó. FrameLab 0.4.3 trở lên thấy ngay, không cần cập nhật.
+- Windows cũ hơn Windows 10 1903 (như LTSB 2016): nếu máy đã cài com0com, FrameLab dùng nó để tạo cổng COM ảo, đổi số và xoá cổng. usbip-win2 vẫn được dùng trên mọi máy chạy được nó. Trang Cổng ảo có cách cài com0com, tình trạng Secure Boot và những điều cần cân nhắc trước khi cài.
 
 ## 0.5.0 (2026-12-28)
 

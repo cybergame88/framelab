@@ -1,4 +1,4 @@
-//! Những việc cần quyền quản trị: cài driver, đổi số và xoá cổng COM ảo.
+//! Những việc cần quyền quản trị: cài driver, tạo cặp cổng com0com, đổi số và xoá cổng COM ảo.
 //!
 //! Ứng dụng chạy lại chính nó với quyền đó (Windows hỏi người dùng), chỉ để làm một việc rồi thoát.
 //! Kết quả trả về qua exit code. Bản có quyền tự kiểm tra lại mọi thứ được yêu cầu.
@@ -43,6 +43,7 @@ pub fn run(args: impl Iterator<Item = String>) -> i32 {
     let args: Vec<String> = args.collect();
     match args.first().map(String::as_str) {
         Some("install") => install(),
+        Some("pair") => args.get(1).map_or(Refusal::NotOurs as i32, |i| manage::create_pair(i).err().map_or(0, |r| r as i32)),
         Some("ports") => ports(&args[1..]).err().map_or(0, |r| r as i32),
         _ => Refusal::Failed as i32,
     }
@@ -136,6 +137,17 @@ pub async fn install_driver(window: isize) -> Result<bool, String> {
     }
 }
 
+/// Tạo cặp cổng com0com cho thiết bị `owner` và trả về số COM của nó.
+pub async fn create_pair(window: isize, owner: &str) -> Result<String, String> {
+    let instance = manage::instance_of(owner, None);
+    match ask(window, vec!["pair".into(), instance.clone()]).await? {
+        0 => {}
+        c => return Err(Refusal::from_code(c).unwrap_or(Refusal::Failed).to_string()),
+    }
+    let known = manage::known().map_err(|e| e.to_string())?;
+    known.into_iter().find(|k| k.instance == instance).map(|k| k.com).ok_or_else(|| Refusal::Failed.to_string())
+}
+
 pub async fn change_ports(window: isize, renumber: Vec<(String, u16)>, forget: Vec<String>) -> Result<(), String> {
     let mut args = vec!["ports".to_string()];
     args.extend(forget);
@@ -161,6 +173,8 @@ mod tests {
         assert_eq!(run(&["ports", r"USB\VID_1EAB&PID_1D06\EP050132"]), Refusal::NotOurs as i32);
         assert_eq!(run(&["ports", r"USB\VID_1EAB&PID_1D06\EP050132=9"]), Refusal::NotOurs as i32);
         assert_eq!(run(&["ports", "x=70000"]), Refusal::BadNumber as i32);
+        assert_eq!(run(&["pair"]), Refusal::NotOurs as i32);
+        assert_eq!(run(&["pair", r"COM0COM\CNCA0"]), Refusal::NotOurs as i32);
         assert_eq!(run(&["install"]), NO_INSTALLER);
     }
 }

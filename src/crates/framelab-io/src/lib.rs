@@ -2,6 +2,8 @@
 
 mod bridge;
 mod capture;
+#[cfg(windows)]
+mod com0com;
 mod learn;
 mod link;
 #[cfg(windows)]

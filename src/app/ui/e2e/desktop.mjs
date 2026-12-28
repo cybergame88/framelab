@@ -184,15 +184,32 @@ try {
 
   step = "Windows quá cũ cho driver";
   // Giả câu trả lời của phía Rust; cách nhận ra Windows cũ có bài kiểm tra riêng trong vport.rs.
-  await p.evaluate(() => {
-    const real = window.fetch;
-    window.fetch = (url, ...rest) => (String(url).endsWith("/driver") ? Promise.resolve(new Response(JSON.stringify({ state: "unsupported", why: "bản dựng 14393 quá cũ", canInstall: true }), { headers: { "Content-Type": "application/json", "Tauri-Response": "ok" } })) : real(url, ...rest));
-  });
+  const old = (com0com) => p.evaluate((state) => {
+    window.realFetch ??= window.fetch;
+    window.fetch = (url, ...rest) => (String(url).endsWith("/driver") ? Promise.resolve(new Response(JSON.stringify({ state: "unsupported", why: "bản dựng 14393 quá cũ", com0com: state, canInstall: true }), { headers: { "Content-Type": "application/json", "Tauri-Response": "ok" } })) : window.realFetch(url, ...rest));
+  }, com0com);
+  await old({ installed: false, version: null, problem: null, secureBoot: true });
   await button("Kiểm tra lại").click();
   await p.getByText("bản dựng 14393 quá cũ").waitFor();
   await p.getByText(/hai bộ chuyển USB-COM/).waitFor();
   assert.equal(await button("Cài driver").count() + await button("Cài lại driver").count(), 0);
+  await p.getByText(/Secure Boot đang bật trên máy này/).waitFor();
+  await p.getByText(/lưu khoá khôi phục trước/).waitFor();
+  await button("Mở trang tải com0com").waitFor();
+  await p.getByRole("button", { name: "Đóng" }).first().click({ timeout: 1000 }).catch(() => {});
   await a.shot("ports-unsupported");
+  await old({ installed: true, version: "3.0.0.0", problem: "Windows chặn (Code 52)", secureBoot: true });
+  await button("Kiểm tra lại").click();
+  await p.locator(".errors", { hasText: "Code 52)" }).first().waitFor();
+  await p.getByText("Windows chặn (Code 52)", { exact: true }).waitFor();
+  await p.getByText(/lưu khoá khôi phục trước/).waitFor();
+  assert.equal(await button("Mở trang tải com0com").count(), 0, "đã cài rồi thì không mời tải nữa");
+  await a.shot("ports-com0com-blocked");
+  await old({ installed: true, version: "3.0.0.0", problem: null, secureBoot: false });
+  await button("Kiểm tra lại").click();
+  await p.getByText("Máy này dùng com0com 3.0.0.0 để tạo cổng COM ảo.").waitFor();
+  assert.equal(await p.locator(".page section").first().locator(".errors").count(), 0, "dùng được thì không còn báo đỏ");
+  await a.shot("ports-com0com");
   console.log("cổng ảo, dùng chung, khay: đạt");
 } catch (e) {
   await a.shot("e2e-fail-desktop").catch(() => {});

@@ -800,7 +800,7 @@ Phần mềm | COM ảo | FrameLab | RFC 2217, `192.168.1.50:4000` | ser2net ho�
 
 Cổng COM ảo cần driver usbip-win2, một dự án mã nguồn mở có chữ ký của Microsoft. TCP và cổng COM có sẵn không cần driver này.
 
-Driver chạy trên Windows 10 phiên bản 1903 (bản dựng 18362) trở lên và Windows 11. Windows cũ hơn, kể cả LTSB 2016 và LTSC 2019, không cài được; xem [[trouble|cách thay thế]].
+Driver chạy trên Windows 10 phiên bản 1903 (bản dựng 18362) trở lên và Windows 11. Windows cũ hơn, kể cả LTSB 2016 và LTSC 2019, không cài được. Ở những máy đó, FrameLab dùng com0com nếu máy đã cài; xem phần cuối của mục này.
 
 ```chain
 Phần mềm | mở COM11 | Windows và driver | | Thiết bị giả lập
@@ -839,6 +839,29 @@ Windows nhớ số theo tên của thiết bị hoặc cầu nối. Đổi tên 
 ## Gỡ driver
 
 Mở Settings của Windows, vào Apps, tìm tên bắt đầu bằng `USBip` rồi gỡ.
+
+## Windows cũ: dùng com0com
+
+com0com là chương trình mã nguồn mở khác, tạo cặp cổng COM nối chéo. FrameLab chỉ dùng nó khi Windows quá cũ cho usbip-win2, và không kèm nó trong gói.
+
+> Driver com0com có từ năm 2012 và không còn được cập nhật. Chỉ cài trên máy dùng để thử. Máy công ty hoặc máy sản xuất: hỏi bộ phận IT, hoặc dùng hai bộ chuyển USB-COM nối chéo.
+
+1. Vào trang {{Cổng ảo}}, bấm {{Mở trang tải com0com}} và tải file `com0com-3.0.0.0-i386-and-x64-signed.zip`.
+2. Giải nén, chạy bộ cài bằng quyền quản trị và giữ nguyên các lựa chọn.
+3. Quay lại trang {{Cổng ảo}} và bấm {{Kiểm tra lại}}.
+4. Bấm {{Tạo cổng}} cho từng thiết bị và đồng ý khi Windows hỏi quyền quản trị. Số COM hiện ra là số mà phần mềm phải mở.
+
+Nếu trang báo Code 52, Windows đã chặn driver, thường do Secure Boot đang bật:
+
+- Tắt Secure Boot trong BIOS có thể giúp được, nhưng làm máy kém an toàn hơn.
+- Ổ đĩa dùng BitLocker: lưu khoá khôi phục trước khi tắt, nếu không có thể không mở được máy.
+- Không bật chế độ TESTSIGNING của Windows để cài driver này.
+
+Khác với usbip-win2:
+
+- Cổng COM có mặt cả khi thiết bị không chạy. Lúc đó phần mềm mở được cổng nhưng không nhận được trả lời.
+- FrameLab không thấy baud và parity mà phần mềm đặt, nên không báo được khi đặt sai. Trong cầu nối, đặt baud của thiết bị thật bằng tay.
+- VID:PID không có tác dụng.
 
 # plugins | Plugins
 
@@ -977,7 +1000,8 @@ Xem {{Nhật ký}} theo thứ tự này:
 ## Cổng COM ảo không xuất hiện
 
 - Mở trang {{Cổng ảo}} để xem tình trạng driver và cách sửa.
-- Windows cũ hơn Windows 10 1903 không dùng được driver. Hãy dùng TCP, hoặc hai bộ chuyển USB-COM nối chéo TX với RX: FrameLab mở một cổng, phần mềm mở cổng kia.
+- Windows cũ hơn Windows 10 1903 không dùng được driver usbip-win2. Hãy dùng TCP, hoặc hai bộ chuyển USB-COM nối chéo TX với RX: FrameLab mở một cổng, phần mềm mở cổng kia. Cách thứ ba là com0com, xem [[ports|Cổng COM ảo và driver]].
+- Trang {{Cổng ảo}} báo Code 52: Windows chặn driver com0com, thường do Secure Boot đang bật.
 - Cổng chỉ có mặt khi thiết bị đang chạy. Có phần mềm chỉ đọc danh sách cổng lúc mở, nên hãy chạy thiết bị trước.
 
 ## Kết nối từ xa không được

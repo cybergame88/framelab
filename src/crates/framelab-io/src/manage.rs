@@ -3,10 +3,11 @@
 //! Đọc thì ai cũng làm được. `renumber` và `forget` cần quyền quản trị, và chỉ đụng tới cổng do
 //! FrameLab tạo ra.
 
+pub use crate::com0com::chosen as uses_com0com;
 pub use crate::vport::unsupported;
 
 use crate::link::{Hub, Link};
-use crate::{LogSink, ports, vport};
+use crate::{LogSink, com0com, ports, vport};
 use framelab_core::config::{Serial, Transport};
 use framelab_core::{tr, ts};
 use serde::Serialize;
@@ -28,7 +29,7 @@ pub enum Driver {
     Ready { version: String },
     Missing,
     /// Windows quá cũ, cài cũng không được.
-    Unsupported { why: String },
+    Unsupported { why: String, com0com: com0com::State },
     /// Đã cài nhưng không chạy; `why` nói cho người dùng phải làm gì.
     Broken { why: String },
 }
@@ -48,6 +49,12 @@ fn children(k: &Key) -> Vec<String> {
     k.keys().map(|i| i.collect()).unwrap_or_default()
 }
 
+/// Tên của mọi thiết bị nằm ngay dưới `class`, ví dụ `ROOT\COM0COM`.
+pub(crate) fn devices(class: &str) -> Vec<String> {
+    let instances = LOCAL_MACHINE.open(format!(r"{ENUM}\{class}")).map(|k| children(&k)).unwrap_or_default();
+    instances.into_iter().map(|i| format!(r"{class}\{i}")).collect()
+}
+
 fn number(com: &str) -> Option<u16> {
     com.strip_prefix("COM")?.parse().ok().filter(|n| *n > 0)
 }
@@ -63,7 +70,7 @@ fn ours(instance: &str) -> bool {
 
 /// Tên của cổng mà `owner` sẽ có trong Windows.
 pub fn instance_of(owner: &str, usb_id: Option<&str>) -> String {
-    vport::instance_of(owner, usb_id)
+    if uses_com0com() { com0com::instance_of(owner) } else { vport::instance_of(owner, usb_id) }
 }
 
 fn node(instance: &str) -> Option<u32> {
@@ -83,7 +90,12 @@ fn reported_name(node: u32) -> Option<String> {
 }
 
 pub fn known() -> io::Result<Vec<Known>> {
-    known_in(&format!(r"{ENUM}\USB"))
+    let mut known = known_in(&format!(r"{ENUM}\USB"))?;
+    if uses_com0com() {
+        known.extend(com0com::known());
+    }
+    known.sort_by_key(|k| number(&k.com));
+    Ok(known)
 }
 
 fn known_in(path: &str) -> io::Result<Vec<Known>> {
@@ -106,7 +118,6 @@ fn known_in(path: &str) -> io::Result<Vec<Known>> {
             out.push(Known { present: ports::present(&instance), instance, com, owner });
         }
     }
-    out.sort_by_key(|k| number(&k.com));
     Ok(out)
 }
 
@@ -157,6 +168,18 @@ fn problem(code: u32) -> Option<String> {
     })
 }
 
+pub(crate) const NOT_SIGNED: u32 = CM_PROB_UNSIGNED_DRIVER;
+pub(crate) const NEEDS_RESTART: u32 = CM_PROB_NEED_RESTART;
+
+/// Mã lỗi mà Device Manager ghi cho thiết bị, 0 khi chạy tốt; None khi không có thiết bị.
+pub(crate) fn problem_code(instance: &str) -> Option<u32> {
+    let node = node(instance)?;
+    let (mut status, mut code) = (0, 0);
+    // An toàn: hai tham số đầu trỏ tới biến còn sống.
+    let ok = unsafe { CM_Get_DevNode_Status(&mut status, &mut code, node, 0) } == CR_SUCCESS;
+    ok.then_some(if status & DN_HAS_PROBLEM == 0 { 0 } else { code })
+}
+
 /// Bộ điều khiển USB ảo mà driver tạo ra: None khi không có.
 fn controller() -> Option<Option<String>> {
     let root = LOCAL_MACHINE.open(format!(r"{ENUM}\ROOT")).ok()?;
@@ -167,13 +190,8 @@ fn controller() -> Option<Option<String>> {
             if !ids.iter().any(|i| i.to_ascii_uppercase().contains("USBIP_WIN2")) {
                 continue;
             }
-            let Some(node) = node(&format!(r"ROOT\{class}\{instance}")) else { continue };
-            let (mut status, mut code) = (0, 0);
-            // An toàn: hai tham số đầu trỏ tới biến còn sống.
-            if unsafe { CM_Get_DevNode_Status(&mut status, &mut code, node, 0) } != CR_SUCCESS {
-                continue;
-            }
-            return Some(problem(if status & DN_HAS_PROBLEM == 0 { 0 } else { code }));
+            let Some(code) = problem_code(&format!(r"ROOT\{class}\{instance}")) else { continue };
+            return Some(problem(code));
         }
     }
     None
@@ -181,7 +199,7 @@ fn controller() -> Option<Option<String>> {
 
 pub async fn driver() -> Driver {
     if !vport::exe().is_file() {
-        return vport::unsupported().map_or(Driver::Missing, |why| Driver::Unsupported { why });
+        return vport::unsupported().map_or(Driver::Missing, |why| Driver::Unsupported { why, com0com: com0com::state() });
     }
     let restart = || problem(CM_PROB_NEED_RESTART).unwrap_or_default();
     match tokio::task::spawn_blocking(controller).await.unwrap_or_default() {
@@ -215,12 +233,15 @@ pub enum Refusal {
     BadNumber = 13,
     NoPermission = 14,
     Failed = 15,
+    NoCom0com = 16,
+    /// Đã tạo cặp cổng nhưng Windows không cho driver chạy.
+    Blocked = 17,
 }
 
 impl Refusal {
     pub fn from_code(code: i32) -> Option<Self> {
         use Refusal::*;
-        [NotOurs, InUse, Taken, BadNumber, NoPermission, Failed].into_iter().find(|r| *r as i32 == code)
+        [NotOurs, InUse, Taken, BadNumber, NoPermission, Failed, NoCom0com, Blocked].into_iter().find(|r| *r as i32 == code)
     }
 }
 
@@ -233,6 +254,8 @@ impl fmt::Display for Refusal {
             Refusal::BadNumber => ts!("số COM phải từ 1 đến 256", "the COM number must be from 1 to 256", "串口号必须在 1 到 256 之间"),
             Refusal::NoPermission => ts!("cần quyền quản trị", "administrator rights are needed", "需要管理员权限"),
             Refusal::Failed => ts!("Windows không thực hiện được", "Windows could not do it", "Windows 无法执行"),
+            Refusal::NoCom0com => ts!("máy này chưa cài com0com", "com0com is not installed on this computer", "此电脑尚未安装 com0com"),
+            Refusal::Blocked => ts!("Windows không cho driver com0com chạy. Xem lý do ở mục Driver của trang Cổng ảo", "Windows does not let the com0com driver run. See the reason under Driver on the Virtual ports page", "Windows 不允许 com0com 驱动运行。请在“虚拟串口”页的“驱动”部分查看原因"),
         })
     }
 }
@@ -274,8 +297,12 @@ fn idle(instance: &str) -> Result<Known, Refusal> {
 
 /// Đổi số COM. Có hiệu lực từ lần cắm sau. Cần quyền quản trị.
 pub fn renumber(instance: &str, to: u16) -> Result<(), Refusal> {
+    let valid = (1..=LAST).contains(&to);
+    if let Some(side) = com0com::side_of(instance) {
+        return if valid { com0com::renumber(side, to) } else { Err(Refusal::BadNumber) };
+    }
     let port = idle(instance)?;
-    if !(1..=LAST).contains(&to) {
+    if !valid {
         return Err(Refusal::BadNumber);
     }
     let old = number(&port.com);
@@ -312,6 +339,11 @@ pub fn renumber(instance: &str, to: u16) -> Result<(), Refusal> {
     Ok(())
 }
 
+/// Tạo cặp cổng com0com cho tên lấy từ `instance_of`. Cần quyền quản trị.
+pub fn create_pair(instance: &str) -> Result<(), Refusal> {
+    com0com::create(com0com::side_of(instance).ok_or(Refusal::NotOurs)?)
+}
+
 /// Còn thiết bị nào khác mang số này không, theo tên cổng đã ghi chứ không theo bảng đánh dấu.
 fn still_used(n: u16) -> bool {
     let name = format!("COM{n}");
@@ -321,6 +353,9 @@ fn still_used(n: u16) -> bool {
 
 /// Xoá cổng khỏi Windows và trả lại số COM của nó. Cần quyền quản trị.
 pub fn forget(instance: &str) -> Result<(), Refusal> {
+    if let Some(side) = com0com::side_of(instance) {
+        return com0com::forget(side);
+    }
     let port = idle(instance)?;
     let numbers = Numbers::open()?;
     let node = node(instance).ok_or(Refusal::Failed)?;
@@ -384,7 +419,7 @@ mod tests {
 
     #[test]
     fn refusals_survive_the_exit_code() {
-        for r in [Refusal::NotOurs, Refusal::InUse, Refusal::Taken, Refusal::BadNumber, Refusal::NoPermission, Refusal::Failed] {
+        for r in [Refusal::NotOurs, Refusal::InUse, Refusal::Taken, Refusal::BadNumber, Refusal::NoPermission, Refusal::Failed, Refusal::NoCom0com, Refusal::Blocked] {
             assert_eq!(Refusal::from_code(r as i32), Some(r));
         }
         assert_eq!(Refusal::from_code(0), None);

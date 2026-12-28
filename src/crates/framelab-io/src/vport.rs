@@ -47,10 +47,14 @@ impl Identity {
     fn of(owner: &str, usb_id: Option<&str>) -> Self {
         // 1209:0001 là mã thử nghiệm của pid.codes, phải thay trước khi phát hành.
         let (vid, pid) = usb_id.and_then(parse_usb_id).unwrap_or((0x1209, 0x0001));
-        // Seri cố định theo tên, để Windows luôn cấp lại đúng số COM cũ.
-        let hash = owner.bytes().fold(0xcbf2_9ce4_8422_2325u64, |h, b| (h ^ b as u64).wrapping_mul(0x100_0000_01b3));
-        Self { vid, pid, product: owner.into(), serial: format!("FL{:010X}", hash & 0xFF_FFFF_FFFF) }
+        Self { vid, pid, product: owner.into(), serial: serial_of(owner) }
     }
+}
+
+/// Số seri cố định theo tên, để Windows luôn cấp lại đúng số COM cũ.
+pub fn serial_of(owner: &str) -> String {
+    let hash = owner.bytes().fold(0xcbf2_9ce4_8422_2325u64, |h, b| (h ^ b as u64).wrapping_mul(0x100_0000_01b3));
+    format!("FL{:010X}", hash & 0xFF_FFFF_FFFF)
 }
 
 /// Tên thiết bị trong Windows của cổng ảo thuộc về `owner`.
@@ -156,7 +160,7 @@ pub async fn usbip(args: &[&str]) -> io::Result<String> {
     let exe = exe();
     if !exe.is_file() {
         if let Some(why) = unsupported() {
-            return Err(io::Error::new(io::ErrorKind::Unsupported, why));
+            return Err(io::Error::new(io::ErrorKind::Unsupported, tr!("{why}. Trang “Cổng ảo” có cách thay thế", "{why}. The “Virtual ports” page has alternatives", "{why}。“虚拟串口”页提供了替代方法")));
         }
         return Err(io::Error::new(io::ErrorKind::NotFound, ts!("máy này chưa cài driver cổng COM ảo (usbip-win2). Mở trang “Cổng ảo” của FrameLab để cài", "the virtual COM port driver (usbip-win2) is not installed on this computer. Open the “Virtual ports” page in FrameLab to install it", "此电脑尚未安装虚拟串口驱动（usbip-win2）。请在 FrameLab 的“虚拟串口”页面安装")));
     }

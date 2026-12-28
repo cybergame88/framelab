@@ -800,7 +800,7 @@ Software | virtual COM | FrameLab | RFC 2217, `192.168.1.50:4000` | ser2net or n
 
 Virtual COM ports need the usbip-win2 driver, an open source project signed by Microsoft. TCP and existing COM ports do not need it.
 
-The driver runs on Windows 10 version 1903 (build 18362) or later and on Windows 11. It cannot be installed on older Windows, including LTSB 2016 and LTSC 2019; see the [[trouble|alternatives]].
+The driver runs on Windows 10 version 1903 (build 18362) or later and on Windows 11. It cannot be installed on older Windows, including LTSB 2016 and LTSC 2019. On those computers FrameLab uses com0com if it is installed; see the end of this page.
 
 ```chain
 Software | opens COM11 | Windows and the driver | | Simulated device
@@ -839,6 +839,29 @@ Windows remembers the number by the name of the device or bridge. After a rename
 ## Remove the driver
 
 Open Windows Settings, go to Apps, find the entry that starts with `USBip` and uninstall it.
+
+## Older Windows: use com0com
+
+com0com is a separate open source program that creates pairs of crossed COM ports. FrameLab uses it only when Windows is too old for usbip-win2, and does not include it in the package.
+
+> The com0com driver dates from 2012 and is no longer updated. Install it only on a test computer. On a company or production computer, ask the IT department, or use two crossed USB-to-COM adapters.
+
+1. Open the {{Cổng ảo}} page, click {{Mở trang tải com0com}} and download `com0com-3.0.0.0-i386-and-x64-signed.zip`.
+2. Extract it, run the installer as administrator and keep the default choices.
+3. Go back to the {{Cổng ảo}} page and click {{Kiểm tra lại}}.
+4. Click {{Tạo cổng}} for each device and agree when Windows asks for administrator rights. The COM number shown is the one the software has to open.
+
+If the page reports Code 52, Windows has blocked the driver, usually because Secure Boot is on:
+
+- Turning Secure Boot off in the BIOS may help, but it makes the computer less safe.
+- If the drive uses BitLocker, save the recovery key before turning it off, or you may be locked out.
+- Do not turn on the TESTSIGNING mode of Windows to install this driver.
+
+Differences from usbip-win2:
+
+- The COM port exists even when the device is not running. The software can then open the port but gets no reply.
+- FrameLab does not see the baud rate and parity that the software sets, so it cannot warn about wrong ones. In a bridge, set the baud rate of the real device by hand.
+- VID:PID has no effect.
 
 # plugins | Plugins
 
@@ -977,7 +1000,8 @@ Check the {{Nhật ký}} in this order:
 ## The virtual COM port does not appear
 
 - Open the {{Cổng ảo}} page to see the state of the driver and how to fix it.
-- Windows older than Windows 10 1903 cannot use the driver. Use TCP, or two USB-to-COM adapters with TX and RX crossed: FrameLab opens one port, the software opens the other.
+- Windows older than Windows 10 1903 cannot use the usbip-win2 driver. Use TCP, or two USB-to-COM adapters with TX and RX crossed: FrameLab opens one port, the software opens the other. The third way is com0com, see [[ports|Virtual COM ports and the driver]].
+- The {{Cổng ảo}} page reports Code 52: Windows blocks the com0com driver, usually because Secure Boot is on.
 - The port exists only while the device is running. Some software reads the list of ports only when it starts, so run the device first.
 
 ## Remote access does not work

@@ -5,6 +5,7 @@
 ## 未发布
 
 - Plugins 库新增两款 RTscan 扫码器（RT830C、RT236）和两款 EXSYS 可管理 USB 集线器（EX-1594HMS-PL、EX-1596HMVS-PL）。设备名称不再带“（测试）”，改为在 Plugins 页统一说明。FrameLab 0.4.3 及以上版本可立即看到，无需更新。
+- 早于 Windows 10 1903 的系统（如 LTSB 2016）：如果已安装 com0com，FrameLab 会用它创建虚拟串口、更改串口号和删除端口。能运行 usbip-win2 的电脑仍使用 usbip-win2。虚拟串口页说明如何安装 com0com、显示安全启动状态，并列出安装前的注意事项。
 
 ## 0.5.0（2026-12-28）
 

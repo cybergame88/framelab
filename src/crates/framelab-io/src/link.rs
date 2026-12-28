@@ -174,12 +174,14 @@ impl Link {
                 (format!("tcp://{connect}"), tokio::spawn(dial(connect.clone(), wait, hub)))
             }
             Transport::Serial(s) => match s.port_ref().map_err(io::Error::other)? {
+                #[cfg(windows)]
+                PortRef::Virtual if crate::com0com::chosen() => crate::com0com::start(owner, s, hub).await?,
                 PortRef::Virtual => {
                     let (address, task, stop) = vport::start(owner, s, hub).await?;
                     detach = Some(stop);
                     (address, task)
                 }
-                port => (s.port.clone(), tokio::spawn(serial::run(port, s.clone(), hub))),
+                port => (s.port.clone(), tokio::spawn(serial::run(port, None, s.clone(), hub))),
             },
             Transport::Rfc2217(r) => (format!("rfc2217://{}", r.connect), tokio::spawn(rfc2217::run(r.clone(), hub))),
             Transport::Remote(r) => {

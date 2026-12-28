@@ -230,6 +230,8 @@ struct VirtualPorts {
     instances: Vec<String>,
     /// Số COM đã có chủ.
     taken: BTreeMap<u16, String>,
+    /// Cổng là cặp com0com: có mặt cả khi thiết bị không chạy, và tạo thì cần quyền quản trị.
+    pairs: bool,
 }
 
 /// `owners`: tên và VID:PID của các cổng ảo trong project.
@@ -237,7 +239,7 @@ struct VirtualPorts {
 async fn virtual_ports(owners: Vec<(String, Option<String>)>) -> Result<VirtualPorts> {
     let read = move || {
         let instances = owners.iter().map(|(o, id)| manage::instance_of(o, id.as_deref())).collect();
-        Ok(VirtualPorts { ports: manage::known()?, instances, taken: manage::taken()? })
+        Ok(VirtualPorts { ports: manage::known()?, instances, taken: manage::taken()?, pairs: manage::uses_com0com() })
     };
     let r: std::io::Result<_> = tokio::task::spawn_blocking(read).await.map_err(|e| e.to_string())?;
     r.map_err(|e| tr!("Không liệt kê được cổng COM: {e}", "Could not list COM ports: {e}", "无法列出串口：{e}"))
@@ -267,7 +269,10 @@ async fn install_driver(window: WebviewWindow) -> Result<bool> {
 }
 
 #[tauri::command]
-async fn create_port(owner: String, usb_id: Option<String>) -> Result<String> {
+async fn create_port(window: WebviewWindow, owner: String, usb_id: Option<String>) -> Result<String> {
+    if manage::uses_com0com() {
+        return admin::create_pair(handle(&window), &owner).await;
+    }
     manage::reserve(&owner, usb_id).await.map_err(|e| e.to_string())
 }
 

@@ -84,6 +84,8 @@ Tầng serial chỉ cần một cổng để đọc và ghi, nên driver cổng 
 - Có người dùng báo bản 3.0.0.0 "signed" vẫn lỗi Code 52 khi bật Secure Boot ([mailing list](https://sourceforge.net/p/com0com/mailman/message/59168049), [bug #32](https://sourceforge.net/p/com0com/bugs/32)).
 - Từ bản cập nhật tháng 4/2026, Windows 11 24H2 trở lên bỏ tin cậy mặc định với driver cross-signed, bắt đầu bằng giai đoạn đánh giá và có danh sách ngoại lệ ([Microsoft](https://techcommunity.microsoft.com/blog/windows-itpro-blog/advancing-windows-driver-security-removing-trust-for-the-cross-signed-driver-pro/4504818)). Chưa rõ com0com có trong danh sách không.
 
+Vì vậy com0com chỉ được dùng khi Windows quá cũ cho usbip-win2 (trước 1903). FrameLab không kèm com0com mà gọi `setupc.exe` do người dùng tự cài, và trang Cổng ảo nói rõ rủi ro trước khi cài.
+
 ### So sánh
 
 | Phương án | Chữ ký trên Windows 11 | Giấy phép | Nhận xét |
