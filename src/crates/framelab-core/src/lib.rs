@@ -8,6 +8,7 @@ pub mod engine;
 pub mod fault;
 pub mod frame;
 pub mod lang;
+pub mod modbus;
 pub mod model;
 pub mod preview;
 pub mod value;

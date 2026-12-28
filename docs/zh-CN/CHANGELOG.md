@@ -4,6 +4,8 @@
 
 ## 未发布
 
+- Modbus RTU、TCP 和 ASCII 寄存器表：输入或粘贴手册中的表，FrameLab 自动应答读写命令并报告错误。附帮助页和示例项目 `modbus.json`。
+- 移除整数和 BCD 字段的“小数位”输入框；使用它会导致项目无法运行。
 - Plugins 库新增 4 个示例设备：Mettler Toledo MT-SICS 天平、PJLink 投影机、u-blox M8 GPS（NMEA）和 PZEM-004T 电能表（Modbus RTU）。FrameLab 0.4.3 及以上版本可立即看到，无需更新。
 
 ## 0.4.4（2026-12-28）

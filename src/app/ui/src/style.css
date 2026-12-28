@@ -376,3 +376,12 @@ dialog::backdrop { background: #0007; }
 .plugininfo .facts > div { max-width: none; }
 .side button.add.current { background: var(--ink); color: var(--bg); }
 .addmenu .menu { min-width: 0; left: 0; right: 0; }
+.registers td:nth-child(n) { width: auto; text-align: left; vertical-align: top; }
+.registers td:nth-child(1) { width: 200px; } .registers td:nth-child(2) { width: 130px; } .registers td:nth-child(3) { width: 104px; } .registers td:nth-child(5) { width: 76px; } .registers td.rowtools { width: 100px; white-space: nowrap; }
+.registers .address { display: flex; align-items: center; gap: 6px; } .registers .address input { width: 66px; }
+.registers td > input.num { width: 70px; }
+.registers tr.more > td { border-top: 0; padding: 0 0 8px; }
+.registers .details { padding: 4px 0 0; } .registers .details select, .registers .details .value input { width: auto; } .registers .details input.num { width: 84px; }
+.registers .bit { display: block; padding: 6px 0 0 4px; }
+.warnline { border: 1px solid var(--accent); border-radius: 6px; padding: 8px 10px; } .warnline > span { flex: 1 1 300px; }
+.paste { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; } .paste textarea { width: 100%; }

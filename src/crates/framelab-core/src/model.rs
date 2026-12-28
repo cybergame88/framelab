@@ -4,6 +4,7 @@ use crate::{tr, ts};
 use crate::codec::{BitPart, Checksum, Condition, Field, Kind as FieldKind, Num};
 use crate::command::{self, CommandSet, parse_range};
 use crate::config::{self as raw, FieldKind as RawKind, Scope, Transport};
+use crate::modbus::{Modbus, Register};
 use crate::frame::{Framing, Kind as FrameKind};
 use crate::value::{Operand, Value, parse_hex};
 use indexmap::IndexMap;
@@ -40,6 +41,7 @@ pub struct Message {
 pub enum Body {
     Fields(Vec<Field>),
     Commands(CommandSet),
+    Modbus(Modbus),
 }
 
 #[derive(Debug)]
@@ -201,6 +203,18 @@ impl Compiler {
             broken: std::mem::take(&mut self.broken),
             consequence: Cell::new(false),
         };
+        for (name, m) in &messages {
+            let Body::Modbus(table) = &m.body else { continue };
+            let known = |op: &Operand| if let Operand::Ref(r) = op { scoped.reference(r) } else { Ok(()) };
+            self.check(&format!("messages.{name}.unit"), known(&table.unit));
+            for (i, r) in table.registers.iter().enumerate() {
+                let path = format!("messages.{name}.registers[{i}]");
+                self.check(&path, known(&r.value));
+                for op in r.condition.iter().flat_map(|c| [&c.0, &c.2]) {
+                    self.check(&format!("{path}.if"), known(op));
+                }
+            }
+        }
         let flow = self.flow(d.flow, &scoped);
         Some(Device {
             name: d.name,
@@ -227,7 +241,43 @@ impl Compiler {
     }
 
     fn message(&mut self, path: &str, m: raw::Message) -> Option<Body> {
+        let modbus = m.mode.is_some() || m.unit.is_some() || m.also_units.is_some() || m.fill_gaps.is_some() || m.registers.is_some();
+        if modbus && m.kind != raw::MessageKind::Modbus {
+            self.errors.push(tr!(
+                "{path}: mode, unit, alsoUnits, fillGaps, registers chỉ dùng với \"type\": \"modbus\"", "{path}: mode, unit, alsoUnits, fillGaps and registers only work with \"type\": \"modbus\"", "{path}: mode、unit、alsoUnits、fillGaps、registers 只能与 \"type\": \"modbus\" 一起使用"
+            ));
+        }
         match m.kind {
+            raw::MessageKind::Modbus => {
+                if m.fields.is_some() || !m.framed || m.syntax.is_some() || m.reply.is_some() || m.parameters.is_some() {
+                    self.errors.push(tr!("{path}: modbus chỉ dùng mode, unit, alsoUnits, fillGaps và registers", "{path}: modbus only uses mode, unit, alsoUnits, fillGaps and registers", "{path}: modbus 只使用 mode、unit、alsoUnits、fillGaps 和 registers"));
+                }
+                let unit = m.unit.unwrap_or(Json::from(1));
+                let unit = Operand::from_json(&unit).and_then(|u| match &u {
+                    Operand::Literal(v) if !v.as_int().is_some_and(|n| (0..=255).contains(&n)) => {
+                        Err(ts!("địa chỉ phải là số từ 0 đến 255 hoặc $biến", "the address must be a number from 0 to 255 or a $variable", "地址必须是 0 到 255 的数字或 $变量").into())
+                    }
+                    _ => Ok(u),
+                });
+                let unit = self.check(&format!("{path}.unit"), unit);
+                let mut registers: Vec<Register> = Vec::new();
+                let mut whole = true;
+                for (i, r) in m.registers.unwrap_or_default().into_iter().enumerate() {
+                    let r = register(r).and_then(|r| match registers.iter().find(|x| x.condition.is_none() && x.overlaps(&r)) {
+                        Some(x) => Err(tr!(
+                            "trùng địa chỉ với {} {}; dòng có điều kiện phải đứng trước dòng không có", "same address as {} {}; a row with a condition must come before the one without", "与 {} {} 地址重叠；带条件的行必须位于无条件的行之前",
+                            x.table.name(), x.address
+                        )),
+                        None => Ok(r),
+                    });
+                    match self.check(&format!("{path}.registers[{i}]"), r) {
+                        Some(r) => registers.push(r),
+                        None => whole = false,
+                    }
+                }
+                let also_units = m.also_units.unwrap_or_default();
+                whole.then_some(Body::Modbus(Modbus { mode: m.mode.unwrap_or_default(), unit: unit?, also_units, fill_gaps: m.fill_gaps.unwrap_or(false), registers }))
+            }
             raw::MessageKind::Fields => {
                 if m.syntax.is_some() || m.reply.is_some() || m.parameters.is_some() {
                     self.errors.push(tr!(
@@ -513,6 +563,49 @@ fn field(f: raw::Field, i: usize, names: &[Option<String>]) -> Result<Field, Str
     Ok(Field { name: f.name, kind, value: f.value.map(|v| Operand::from_json(&v)).transpose()?, condition })
 }
 
+fn register(r: raw::Register) -> Result<Register, String> {
+    use raw::RegisterKind as K;
+    let bit = r.table.is_bit();
+    if bit && (r.kind.is_some() || r.length.is_some() || r.order.is_some() || r.scale.is_some() || r.min.is_some() || r.max.is_some()) {
+        return Err(ts!("coil và discrete chỉ là bit, không dùng type, length, order, scale, min, max", "coil and discrete are single bits and do not use type, length, order, scale, min or max", "coil 和 discrete 是单个位，不使用 type、length、order、scale、min、max").into());
+    }
+    let kind = r.kind.unwrap_or_default();
+    let words = match kind {
+        _ if bit => 1,
+        K::Uint16 | K::Int16 => 1,
+        K::Uint32 | K::Int32 | K::Float32 => 2,
+        K::Uint64 | K::Int64 | K::Float64 => 4,
+        K::String => r.length.filter(|n| (1..=123).contains(n)).ok_or(ts!("chuỗi cần length từ 1 đến 123 thanh ghi", "a string needs length from 1 to 123 registers", "字符串需要 length，取值 1 到 123 个寄存器"))?,
+    };
+    if kind != K::String && r.length.is_some() {
+        return Err(ts!("length chỉ dùng với chuỗi", "length only works with a string", "length 只能用于字符串").into());
+    }
+    if kind == K::String && (r.scale.is_some() || r.min.is_some() || r.max.is_some()) {
+        return Err(ts!("chuỗi không dùng scale, min, max", "a string does not use scale, min or max", "字符串不使用 scale、min、max").into());
+    }
+    if r.address as usize + words > 0x10000 {
+        return Err(ts!("vượt quá thanh ghi 65535", "goes past register 65535", "超出寄存器 65535").into());
+    }
+    let scale = r.scale.unwrap_or(1.0);
+    if !scale.is_finite() || scale == 0.0 {
+        return Err(ts!("scale phải khác 0", "scale must not be 0", "scale 不能为 0").into());
+    }
+    let condition = r.condition.map(|c| Ok::<_, String>((Operand::from_json(&c.left)?, c.op, Operand::from_json(&c.right)?))).transpose()?;
+    Ok(Register {
+        table: r.table,
+        address: r.address,
+        kind,
+        words,
+        order: r.order.unwrap_or_default(),
+        scale,
+        value: Operand::from_json(&r.value)?,
+        min: r.min,
+        max: r.max,
+        read_only: r.read_only,
+        condition,
+    })
+}
+
 fn parameter(p: raw::Parameter) -> Result<command::Parameter, String> {
     let kind = match (p.range, p.hex_max, p.info, p.reset) {
         (Some(r), None, false, false) => command::Kind::Range(parse_range(&r)?, r),
@@ -576,7 +669,7 @@ impl Scoped<'_> {
     fn send(&self, name: String, with: IndexMap<String, Json>, to_all: bool) -> Result<Action, String> {
         let message = self.message(&name).ok_or(tr!("không có bản tin '{name}'", "there is no message '{name}'", "没有报文 '{name}'"))?;
         let Body::Fields(fields) = &message.body else {
-            return Err(tr!("'{name}' là danh sách lệnh, không gửi trực tiếp được", "'{name}' is a command list and cannot be sent directly", "'{name}' 是命令列表，不能直接发送"));
+            return Err(tr!("'{name}' tự trả lời lệnh, không gửi trực tiếp được", "'{name}' answers commands by itself and cannot be sent directly", "'{name}' 自动回复命令，不能直接发送"));
         };
         let with: IndexMap<_, _> =
             with.into_iter().map(|(k, v)| Ok((k, self.operand(&v)?))).collect::<Result<_, String>>()?;
@@ -641,12 +734,14 @@ fn transition(
     }
     if let Some(parameter) = e.set {
         scoped.note(&parameter);
-        let mut found = scoped.messages.values().filter_map(|m| match &m.body {
-            Body::Commands(c) => c.parameters.get(&parameter),
-            _ => None,
-        });
-        let p = found.next().ok_or(tr!("event.set: không có tham số '{parameter}'", "event.set: there is no parameter '{parameter}'", "event.set: 没有参数 '{parameter}'"))?;
-        if let Some(to) = e.to.as_ref().filter(|v| !p.kind.accepts(v)) {
+        let bodies = || scoped.messages.values().map(|m| &m.body);
+        let found = bodies().find_map(|b| if let Body::Commands(c) = b { c.parameters.get(&parameter) } else { None });
+        // Thanh ghi Modbus mà phần mềm ghi được gọi theo tên biến.
+        let register = bodies().any(|b| matches!(b, Body::Modbus(t) if t.registers.iter().any(|r| r.writes() == Some(&parameter))));
+        if found.is_none() && !register {
+            return Err(tr!("event.set: không có tham số '{parameter}'", "event.set: there is no parameter '{parameter}'", "event.set: 没有参数 '{parameter}'"));
+        }
+        if let Some(to) = e.to.as_ref().filter(|v| found.is_some_and(|p| !p.kind.accepts(v))) {
             return Err(tr!("event.to: '{to}' không phải giá trị hợp lệ của {parameter}", "event.to: '{to}' is not a valid value of {parameter}", "event.to: '{to}' 不是 {parameter} 的有效值"));
         }
         events.push(Event::Set { parameter, to: e.to });

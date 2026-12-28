@@ -4,6 +4,8 @@
 
 ## Chưa phát hành
 
+- Bảng thanh ghi Modbus RTU, TCP và ASCII: khai báo hoặc dán bảng từ tài liệu, FrameLab tự trả lời lệnh đọc, ghi và báo lỗi. Có hướng dẫn trong ứng dụng và project mẫu `modbus.json`.
+- Bỏ ô "Số lẻ" ở trường số nguyên và BCD; ô này làm project báo lỗi khi chạy.
 - Kho Plugins có thêm 4 thiết bị mẫu: cân Mettler Toledo MT-SICS, máy chiếu PJLink, GPS u-blox M8 (NMEA) và đồng hồ điện PZEM-004T (Modbus RTU). FrameLab 0.4.3 trở lên thấy ngay, không cần cập nhật.
 
 ## 0.4.4 (2026-12-28)

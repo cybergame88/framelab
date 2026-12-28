@@ -4,6 +4,8 @@
 
 ## Unreleased
 
+- Modbus RTU, TCP and ASCII register table: enter or paste the table from a manual, and FrameLab answers reads and writes and reports errors by itself. Includes a help page and the sample project `modbus.json`.
+- Removed the "Decimals" box from integer and BCD fields; using it made the project fail to run.
 - Four more sample devices in the Plugins store: Mettler Toledo MT-SICS balance, PJLink projector, u-blox M8 GPS (NMEA) and PZEM-004T energy meter (Modbus RTU). FrameLab 0.4.3 and later show them right away, without an update.
 
 ## 0.4.4 (2026-12-28)

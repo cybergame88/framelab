@@ -78,6 +78,22 @@
 
 `endian` 为 `big`（默认）或 `little`。`if` 可在发送时省略某个字段。带有 `"type": "commandList"` 的报文是参数命令集，包含 `syntax`、`reply` 和 `parameters`；见 `src/examples/em27.json`。
 
+### Modbus 寄存器表
+
+带有 `"type": "modbus"` 的报文会自动应答 Modbus 功能码 01 到 06、15 和 16。完整示例见 `src/examples/modbus.json`。
+
+| 字段 | 含义 |
+|---|---|
+| `mode` | `rtu`（默认）、`ascii`、`tcp` |
+| `unit` | 设备地址，数字或 `$变量` |
+| `alsoUnits` | 同样应答的其他地址，例如 `[248]` |
+| `fillGaps` | 为 `true` 时，未声明的寄存器读出 0，而不是错误 02 |
+| `registers` | 寄存器列表 |
+
+每个寄存器包含 `table`（默认 `holding`，另有 `input`、`coil`、`discrete`）、从 0 起的 `address`、`value`，以及可选字段：`type`（默认 `uint16`，另有 `int16`、`uint32`、`int32`、`uint64`、`int64`、`float32`、`float64`，以及 `string`，其 `length` 为寄存器数）、`order`（默认 `ABCD`，另有 `CDAB`、`BADC`、`DCBA`）、`scale`（实际值 = 寄存器中的数 × `scale`）、写入时的 `min` 和 `max`、`readOnly`、`note`、`if`。两行地址相同时，带 `if` 的行必须在前。
+
+匹配的分帧：RTU 用 `idle`；TCP 用 `lengthField`，`offset` 4、`size` 2、`adjust` 6；ASCII 用 `startEnd`，`start` "3A"、`end` "0D 0A"。
+
 ## flow
 
 `scope` 为 `connection`（默认，每个连接有自己的状态）或 `device`。每个状态有一个 `on` 列表；`any` 在所有状态下有效。转换包含 `event`、`if`、`do` 和 `goto`。
@@ -85,7 +101,7 @@
 | `event` | 含义 |
 |---|---|
 | `received`: "Ask" | 收到该报文 |
-| `set`: "SCNENA", `to`: "1" | 参数被设置，`to` 可省略 |
+| `set`: "SCNENA", `to`: "1" | 参数被设置，或变量经 Modbus 表被写入；`to` 可省略 |
 | `afterMs`: 200 | 从进入状态起计时，只发生一次 |
 | `everyMs`: 1000 | 重复 |
 | `button`: "Scan" | 在应用中按下按钮 |

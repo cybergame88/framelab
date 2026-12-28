@@ -154,10 +154,10 @@ try {
       assert.ok(!got.wide, `${at}: tràn ngang`);
       if (lang !== "vi") assert.ok(!vietnamese.test(got.text), `${at}: còn chữ Việt: ${got.text.split("\n").filter((l) => vietnamese.test(l))}`);
       ids.push([got.parts, got.rows, got.links, got.shots.length, got.figures]);
-      if (i === 0 || i === 3) await a.shot(`help-${lang}-${i + 1}`);
+      if (i === 0 || i === 3 || i === 5) await a.shot(`help-${lang}-${i + 1}`);
     }
     shape[lang] = ids;
-    assert.equal(ids.length, 17);
+    assert.equal(ids.length, 18);
   }
   assert.deepEqual(shape.en, shape.vi, "bản tiếng Anh đủ như bản tiếng Việt");
   assert.deepEqual(shape.zh, shape.vi, "bản tiếng Trung đủ như bản tiếng Việt");

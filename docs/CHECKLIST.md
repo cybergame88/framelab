@@ -96,7 +96,9 @@
 
 ## Giai đoạn 6: mở rộng
 
-- [ ] Script, Modbus, UDP, giả lập chip CH340/FTDI, kịch bản kiểm thử cho CI, bộ cài đặt
+- [x] Bảng thanh ghi Modbus RTU, TCP, ASCII: khai báo, dán từ tài liệu, tự trả lời; đã đối chiếu với thư viện pymodbus
+- [ ] Thử bảng Modbus với phần mềm đọc thiết bị thật qua cổng COM
+- [ ] Script, UDP, giả lập chip CH340/FTDI, kịch bản kiểm thử cho CI, bộ cài đặt
 
 ## Cần quyết định
 

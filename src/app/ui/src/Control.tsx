@@ -1,6 +1,6 @@
 import { tr } from "./i18n";
 import { useState } from "react";
-import { buttons, escapeText, unescapeText, valueFields, type Device, type Options } from "./model";
+import { buttons, escapeText, sendableMessages, unescapeText, valueFields, type Device, type Options } from "./model";
 import { call, control, startItem, useStore, type DeviceStatus, type Fault } from "./store";
 import { Hex, Num, Select, tone } from "./ui";
 
@@ -48,7 +48,7 @@ export function Control({ device }: { device: Device }) {
     );
   // Bản đang chạy có thể khác bản đang sửa.
   const live: Device = started ? JSON.parse(started) : device;
-  const sendable = Object.entries(live.messages ?? {}).filter(([, m]) => m.type !== "commandList").map(([n]) => n);
+  const sendable = sendableMessages(live);
   const chosen = message && sendable.includes(message) ? message : sendable[0];
   const presses = buttons(live);
   const act = (action: object) => control(device.name, action);

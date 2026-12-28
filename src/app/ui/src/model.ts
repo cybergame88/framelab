@@ -23,8 +23,13 @@ export type Parameter = {
   default?: string; range?: string; hexMax?: number; info?: boolean; reset?: boolean; listed?: boolean; note?: string;
 };
 export type Message = {
-  type?: "fields" | "commandList"; framed?: boolean; fields?: Field[]; syntax?: Record<string, any>;
+  type?: "fields" | "commandList" | "modbus"; framed?: boolean; fields?: Field[]; syntax?: Record<string, any>;
   reply?: Record<string, string>; parameters?: Record<string, Parameter>;
+  mode?: "rtu" | "ascii" | "tcp"; unit?: Value; alsoUnits?: number[]; fillGaps?: boolean; registers?: Register[];
+};
+export type Register = {
+  table?: string; address: number; type?: string; length?: number; order?: string; scale?: number; value: Value;
+  min?: number; max?: number; readOnly?: boolean; note?: string; if?: Condition;
 };
 export type Event = {
   received?: string; set?: string; to?: string; afterMs?: number; everyMs?: number; button?: string;
@@ -159,6 +164,8 @@ export function renameParameter(d: Device, message: string, from: string, to: st
 }
 export function renameVariable(d: Device, group: "variables" | "sessionVariables", from: string, to: string) {
   d[group] = renameKey(d[group] ?? {}, from, to);
+  const written = registerNames(d).includes(from);
+  for (const t of transitionsOf(d)) if (written && t.event.set === from) t.event.set = to;
   for (const t of transitionsOf(d))
     for (const a of t.do ?? [])
       for (const k of ["assign", "increment"] as const) if (a[k]) a[k] = renameKey(a[k]!, from, to);
@@ -172,10 +179,16 @@ export function references(d: Device, received?: string): string[] {
   const params = messages.flatMap(([n, m]) => Object.keys(m.parameters ?? {}).map((p) => `$${n}.${p}`));
   const from = received ? messages.filter(([n]) => n === received) : [];
   const fields = from.flatMap(([, m]) => (m.fields ?? []).flatMap((f) => [f.name, ...(f.parts ?? []).map((p) => p.name)]));
+  if (from[0]?.[1].type === "modbus") fields.push("unit", "function", "address", "count");
   return [...fields.filter(Boolean).map((f) => `$msg.${f}`), ...vars, ...params];
 }
 export const buttons = (d: Device) => [...new Set(transitionsOf(d).map((t) => t.event.button).filter((b): b is string => !!b))];
-export const parameterNames = (d: Device) => Object.values(d.messages ?? {}).flatMap((m) => Object.keys(m.parameters ?? {}));
+/** Những biến mà phần mềm ghi được qua bảng Modbus. */
+const registerNames = (d: Device) => [...new Set(Object.values(d.messages ?? {}).flatMap((m) => m.registers ?? [])
+  .filter((r) => !r.readOnly && ["coil", "holding"].includes(r.table ?? "holding") && /^\$[^$.]+$/.test(String(r.value))).map((r) => String(r.value).slice(1)))];
+export const parameterNames = (d: Device) => [...Object.values(d.messages ?? {}).flatMap((m) => Object.keys(m.parameters ?? {})), ...registerNames(d)];
+/** Bản tin gửi đi được; bộ lệnh và bảng Modbus chỉ tự trả lời. */
+export const sendableMessages = (d: Device) => Object.entries(d.messages ?? {}).filter(([, m]) => (m.type ?? "fields") === "fields").map(([n]) => n);
 
 /** Các trường cần giá trị khi gửi một bản tin. */
 export const valueFields = (m?: Message): { name: string; value?: Value }[] =>
@@ -201,6 +214,67 @@ export const newCommandList = (): Message => ({
   reply: { ok: "06", badValue: "15", unknown: "05" },
   parameters: {},
 });
+
+export const newModbus = (): Message => ({ type: "modbus", mode: "rtu", unit: 1, registers: [] });
+export const modbusFraming = (mode: string): Framing =>
+  mode === "tcp" ? { type: "lengthField", offset: 4, size: 2, adjust: 6, maxLength: 260, timeoutMs: 1000 }
+    : mode === "ascii" ? { type: "startEnd", start: "3A", end: "0D 0A", maxLength: 520, timeoutMs: 1000 } : { type: "idle", gapMs: 20, maxLength: 260 };
+export function framingFits(f: Framing, mode: string): boolean {
+  const same = (a: unknown, b: string) => String(a ?? "").replace(/\s/g, "").toUpperCase() === b;
+  if (mode === "tcp") return f.type === "lengthField" && !f.start && f.offset === 4 && f.size === 2 && f.adjust === 6 && (f.endian ?? "big") === "big";
+  if (mode === "ascii") return f.type === "startEnd" && same(f.start, "3A") && same(f.end, "0D0A") && !f.trailer && !f.escape && !f.sendStart && !f.sendEnd;
+  return f.type === "idle" || f.type === "raw";
+}
+export const registerTables = (): Options => [["holding", tr("Holding (4x), đọc và ghi")], ["input", tr("Input (3x), chỉ đọc")], ["coil", tr("Coil (0x), bit đọc và ghi")], ["discrete", tr("Discrete (1x), bit chỉ đọc")]];
+export const registerKinds = (): Options => [...["uint16", "int16", "uint32", "int32", "uint64", "int64", "float32", "float64"].map((k): [string, string] => [k, k]), ["string", tr("Chuỗi")]];
+export const wordsOf = (r: Register) => (["coil", "discrete"].includes(r.table ?? "") ? 1 : r.type === "string" ? (r.length ?? 1) : Number(/\d+$/.exec(r.type ?? "uint16")![0]) / 16);
+export function newVariable(base: string, d: Device): string {
+  const taken = { ...d.variables, ...d.sessionVariables };
+  let i = 1;
+  while (`${base}${i}` in taken) i++;
+  return `${base}${i}`;
+}
+
+/** Mỗi dòng: bảng  địa-chỉ  kiểu[/thứ tự]  tên-biến  giá-trị-đầu  hệ-số  ghi-chú. Bỏ bảng thì địa chỉ viết kiểu 40001. */
+export function parseRegisters(text: string): { rows: { register: Register; variable?: string; initial: string | number }[]; bad: string[] } {
+  const rows: { register: Register; variable?: string; initial: string | number }[] = [];
+  const bad: string[] = [];
+  const number = (t?: string) => (t !== undefined && /^-?\d+(\.\d+)?$/.test(t) ? Number(t) : undefined);
+  for (const line of text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean)) {
+    const cells = line.includes("\t") ? line.split("\t").map((c) => c.trim()) : line.split(/\s+/);
+    let table = /^(coil|discrete|input|holding)s?$/i.exec(cells[0])?.[1].toLowerCase();
+    let address = NaN;
+    if (table) {
+      cells.shift();
+      const t = cells.shift() ?? "";
+      address = /^\d+$/.test(t) ? Number(t) : /^(0x[\da-f]+|[\da-f]+h)$/i.test(t) ? parseInt(t, 16) : NaN;
+    } else {
+      const old = /^([0134])(\d{4,5})$/.exec(cells.shift() ?? "");
+      if (old) { table = { 0: "coil", 1: "discrete", 3: "input", 4: "holding" }[old[1]]; address = Number(old[2]) - 1; }
+    }
+    const bit = table === "coil" || table === "discrete";
+    const kind = /^(u?int16|u?int32|u?int64|float32|float64|float|string:\d+|bit)(?:\/(ABCD|CDAB|BADC|DCBA))?$/i.exec(cells[0] ?? "");
+    if (kind) cells.shift();
+    let type = kind?.[1].toLowerCase();
+    const length = type?.startsWith("string:") ? Number(type.slice(7)) : undefined;
+    type = length ? "string" : type === "float" ? "float32" : type;
+    const name = cells.shift() ?? "";
+    const constant = number(name);
+    if (!table || !(address >= 0 && address <= 65535) || (constant === undefined && !/^[\p{L}\p{N}_]+$/u.test(name)) || (kind && bit !== (type === "bit"))) { bad.push(line); continue; }
+    const first = constant === undefined ? cells.shift() : undefined;
+    const initial = type === "string" ? (first ?? "") : first ? number(first) : 0;
+    const scale = !bit && type !== "string" ? number(cells[0]) : undefined;
+    if (scale !== undefined) cells.shift();
+    if (initial === undefined || scale === 0) { bad.push(line); continue; }
+    const order = kind?.[2]?.toUpperCase();
+    const note = cells.filter(Boolean).join(" ");
+    rows.push({
+      variable: constant === undefined ? name : undefined, initial,
+      register: { table, address, ...(!bit && { type: type ?? "uint16" }), ...(length && { length }), ...(order && order !== "ABCD" && { order }), ...(scale !== undefined && scale !== 1 && { scale }), value: constant ?? `$${name}`, ...(note && { note }) },
+    });
+  }
+  return { rows, bad };
+}
 
 /** Mỗi dòng: TÊN  mặc-định  khoảng. Khoảng là "0-1", "hex 10", "chỉ đọc" hoặc "khôi phục". */
 export function parseParameters(text: string): { parameters: Record<string, Parameter>; bad: string[] } {

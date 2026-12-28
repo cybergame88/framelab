@@ -78,6 +78,22 @@ Mỗi bản tin có `fields`, một danh sách trường theo thứ tự byte. `
 
 `endian` là `big` (mặc định) hoặc `little`. `if` cho phép bỏ một trường khi gửi. Bản tin có `"type": "commandList"` là bộ lệnh tham số, gồm `syntax`, `reply` và `parameters`; xem `src/examples/em27.json`.
 
+### Bảng thanh ghi Modbus
+
+Bản tin có `"type": "modbus"` tự trả lời lệnh Modbus 01 đến 06, 15 và 16. Ví dụ đầy đủ ở `src/examples/modbus.json`.
+
+| Trường | Ý nghĩa |
+|---|---|
+| `mode` | `rtu` (mặc định), `ascii`, `tcp` |
+| `unit` | địa chỉ thiết bị, số hoặc `$biến` |
+| `alsoUnits` | các địa chỉ khác cũng được trả lời, ví dụ `[248]` |
+| `fillGaps` | `true` thì thanh ghi chưa khai báo đọc ra 0, thay vì lỗi 02 |
+| `registers` | danh sách thanh ghi |
+
+Mỗi thanh ghi có `table` (`holding` mặc định, `input`, `coil`, `discrete`), `address` tính từ 0, `value` và các trường không bắt buộc: `type` (`uint16` mặc định, `int16`, `uint32`, `int32`, `uint64`, `int64`, `float32`, `float64`, `string` kèm `length` là số thanh ghi), `order` (`ABCD` mặc định, `CDAB`, `BADC`, `DCBA`), `scale` (giá trị thật = số trong thanh ghi × `scale`), `min` và `max` khi ghi, `readOnly`, `note`, `if`. Hai dòng cùng địa chỉ thì dòng có `if` phải đứng trước.
+
+Khung phù hợp: RTU dùng `idle`; TCP dùng `lengthField` với `offset` 4, `size` 2, `adjust` 6; ASCII dùng `startEnd` với `start` "3A", `end` "0D 0A".
+
 ## flow
 
 `scope` là `connection` (mặc định, mỗi kết nối một trạng thái) hoặc `device`. Mỗi trạng thái có danh sách `on`; `any` có hiệu lực ở mọi trạng thái. Một bước chuyển gồm `event`, `if`, `do` và `goto`.
@@ -85,7 +101,7 @@ Mỗi bản tin có `fields`, một danh sách trường theo thứ tự byte. `
 | `event` | Ý nghĩa |
 |---|---|
 | `received`: "Ask" | nhận đúng bản tin đó |
-| `set`: "SCNENA", `to`: "1" | tham số được đặt, `to` không bắt buộc |
+| `set`: "SCNENA", `to`: "1" | tham số được đặt, hoặc biến được ghi qua bảng Modbus; `to` không bắt buộc |
 | `afterMs`: 200 | một lần, tính từ lúc vào trạng thái |
 | `everyMs`: 1000 | lặp lại |
 | `button`: "Scan" | bấm nút trong ứng dụng |

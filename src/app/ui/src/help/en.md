@@ -258,6 +258,8 @@ check | CS | position 5
 
 A message describes the bytes inside a frame. One definition works both ways: it recognises the bytes your software sends and builds the bytes the device sends.
 
+For a device that speaks Modbus, use the [[modbus|Modbus register table]] instead of writing each message.
+
 ```shot messages
 The `Answer` message of the thermometer
 ```
@@ -389,6 +391,79 @@ FACDEF  reset
 In the [[flow|Flow]], use the event {{Tham số được đặt}} to make the device do more. For example, the EM27 sample goes to its on state when `SCNENA` is set to 1, then sends a barcode.
 
 > {{Tắt rồi bật thiết bị}} on the {{Điều khiển}} tab discards values that were set temporarily. Stopping and running again sets every parameter back to its default.
+
+# modbus | Modbus register table
+
+Energy meters, inverters, PLCs and many sensors speak Modbus: the software reads and writes numbered registers. For these, click {{Thêm bảng Modbus}} and copy the register table from the device manual. FrameLab answers, computes the CRC and reports errors by the standard on its own; no flow needed.
+
+```talk
+Software | Energy meter
+> | `01 04 00 00 00 02 71 CB` | read 2 input registers from 0
+< | `01 04 04 43 66 33 33 5A FA` | 230.2 V
+> | `01 04 00 64 00 01 70 15` | register 100 is not in the table
+< | `01 84 02 C2 C1` | error 02
+```
+
+## Create the table
+
+1. On the {{Bản tin và biến}} tab, click {{Thêm bảng Modbus}}.
+2. Choose the {{Kiểu truyền}}: Modbus RTU for COM ports and RS-485, Modbus TCP for networks.
+3. Enter the {{Địa chỉ thiết bị}}, usually 1. It can come from a variable such as `$address`.
+4. Click {{Thêm thanh ghi}} for each row, or {{Dán nhiều dòng}}.
+5. If you see a warning about framing, click {{Sửa cách chia khung}}.
+
+> USB to COM chips and networks can split one RTU command into several pieces. If FrameLab keeps reporting a wrong CRC, raise the silence time on the {{Kết nối}} tab.
+
+## Addresses start at 0
+
+Manuals write addresses in two ways. FrameLab uses the real address in the bytes, starting at 0. The address box takes decimal (72) and hex (`0x48` or `48h`).
+
+| The manual says | Table | Address |
+|---|---|---|
+| 40001 | {{Holding (4x), đọc và ghi}} | 0 |
+| 30073 | {{Input (3x), chỉ đọc}} | 72 |
+| 00001 | {{Coil (0x), bit đọc và ghi}} | 0 |
+| 10001 | {{Discrete (1x), bit chỉ đọc}} | 0 |
+
+## Columns
+
+- {{Kiểu}}: `uint16` and `int16` take one register; `uint32`, `int32` and `float32` take two; 64-bit types take four.
+- {{Giá trị}}: usually a variable such as `$voltage`. Change the variable on the {{Điều khiển}} tab and the next read returns the new value.
+- {{Hệ số}}: the real value is the number in the register times the scale. If the manual says "unit 0.1 V", enter 0.1; a variable of 230.2 is sent as 2302.
+- {{Thêm…}}: {{Thứ tự byte}}, the range allowed when writing, {{Chỉ đọc}} and a condition.
+
+> Meaningless numbers at the right address usually mean a wrong byte order. Try {{CDAB, đổi chỗ hai thanh ghi}} first.
+
+Two rows can share an address if the upper one has {{Chỉ dùng dòng này khi}}. An alarm, for example: the upper row returns 1 when `$power` is greater than `$limit`, the lower row returns 0.
+
+## Paste many lines
+
+```
+input 0 float32 voltage 230.2
+input 0x0006 float32/CDAB current 1.5
+holding 20 uint16 limit 1000 0.1
+40021 int16 offset
+coil 0 relay
+```
+
+Each line has a table, address, type, variable name, initial value, scale and note. Missing variables are created. Write a string as `string:8`, meaning 8 registers long.
+
+## When the software writes
+
+Writing a register changes its variable, unless the row is {{Chỉ đọc}} or its value is a constant. In the [[flow|Flow]], the event {{Tham số được đặt}} with the variable name makes the device do more, for example switch a relay when a coil is set to 1.
+
+## Commands and error codes
+
+Functions 01 to 06, 15 and 16 are supported.
+
+| Error | When |
+|---|---|
+| 01 | The function is not supported |
+| 02 | The register is not in the table, or a read-only register is written |
+| 03 | A wrong count, or a value outside the allowed range |
+| 04 | The variable does not fit the type, for example 70000 in `uint16` |
+
+To make undeclared registers return 0 instead of error 02, turn on {{Đọc thanh ghi không có trong bảng thì trả 0}}. Commands for another address are ignored and noted in the [[log|log]].
 
 # flow | Flow
 

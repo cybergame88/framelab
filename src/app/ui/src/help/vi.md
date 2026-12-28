@@ -258,6 +258,8 @@ check | CS | vị trí 5
 
 Bản tin mô tả các byte bên trong khung. Một định nghĩa dùng cho cả hai chiều: nhận ra byte phần mềm gửi tới, và dựng byte để thiết bị gửi đi.
 
+Thiết bị nói Modbus thì dùng [[modbus|bảng thanh ghi Modbus]], không cần viết từng bản tin.
+
 ```shot messages
 Bản tin `Answer` của nhiệt kế
 ```
@@ -389,6 +391,79 @@ FACDEF  khôi phục
 Trong [[flow|Luồng]], dùng sự kiện {{Tham số được đặt}} để thiết bị làm thêm việc. Ví dụ EM27 mẫu chuyển sang trạng thái bật khi `SCNENA` được đặt bằng 1, rồi gửi mã vạch.
 
 > {{Tắt rồi bật thiết bị}} ở tab {{Điều khiển}} bỏ những giá trị lưu tạm. Dừng rồi chạy lại thì mọi tham số về mặc định.
+
+# modbus | Bảng thanh ghi Modbus
+
+Đồng hồ điện, biến tần, PLC và nhiều cảm biến nói Modbus: phần mềm đọc và ghi những thanh ghi được đánh số. Với loại này, bấm {{Thêm bảng Modbus}} rồi chép bảng thanh ghi trong tài liệu của thiết bị vào. FrameLab tự trả lời, tự tính CRC và tự báo lỗi đúng chuẩn; không cần vẽ luồng.
+
+```talk
+Phần mềm | Đồng hồ điện
+> | `01 04 00 00 00 02 71 CB` | đọc 2 thanh ghi input từ 0
+< | `01 04 04 43 66 33 33 5A FA` | 230.2 V
+> | `01 04 00 64 00 01 70 15` | thanh ghi 100 không có trong bảng
+< | `01 84 02 C2 C1` | báo lỗi 02
+```
+
+## Tạo bảng
+
+1. Ở tab {{Bản tin và biến}}, bấm {{Thêm bảng Modbus}}.
+2. Chọn {{Kiểu truyền}}: Modbus RTU cho cổng COM và RS-485, Modbus TCP cho mạng.
+3. Nhập {{Địa chỉ thiết bị}}, thường là 1. Có thể lấy từ một biến, ví dụ `$address`.
+4. Bấm {{Thêm thanh ghi}} cho từng dòng, hoặc {{Dán nhiều dòng}}.
+5. Nếu thấy cảnh báo về chia khung, bấm {{Sửa cách chia khung}}.
+
+> Các loại chip chuyển USB sang COM và mạng có thể tách một lệnh RTU thành nhiều đoạn. Khi FrameLab báo sai CRC liên tục, tăng khoảng im lặng ở tab {{Kết nối}}.
+
+## Địa chỉ tính từ 0
+
+Tài liệu thường ghi địa chỉ theo hai cách. FrameLab dùng địa chỉ thật trong byte, bắt đầu từ 0. Ô địa chỉ nhận cả số thường (72) và hex (`0x48` hoặc `48h`).
+
+| Tài liệu ghi | Bảng | Địa chỉ |
+|---|---|---|
+| 40001 | {{Holding (4x), đọc và ghi}} | 0 |
+| 30073 | {{Input (3x), chỉ đọc}} | 72 |
+| 00001 | {{Coil (0x), bit đọc và ghi}} | 0 |
+| 10001 | {{Discrete (1x), bit chỉ đọc}} | 0 |
+
+## Các cột
+
+- {{Kiểu}}: `uint16` và `int16` chiếm một thanh ghi; `uint32`, `int32`, `float32` chiếm hai; loại 64 bit chiếm bốn.
+- {{Giá trị}}: thường là một biến như `$voltage`. Đổi biến ở tab {{Điều khiển}} thì lần đọc sau trả giá trị mới.
+- {{Hệ số}}: giá trị thật bằng số trong thanh ghi nhân hệ số. Tài liệu ghi "đơn vị 0.1 V" thì nhập 0.1; biến bằng 230.2 sẽ gửi 2302.
+- {{Thêm…}}: {{Thứ tự byte}}, khoảng cho phép khi ghi, {{Chỉ đọc}} và điều kiện.
+
+> Số đọc về vô nghĩa dù đúng địa chỉ thường là do thứ tự byte. Thử {{CDAB, đổi chỗ hai thanh ghi}} trước.
+
+Hai dòng có thể cùng địa chỉ nếu dòng trên có {{Chỉ dùng dòng này khi}}. Ví dụ báo động: dòng trên trả 1 khi `$power` lớn hơn `$limit`, dòng dưới trả 0.
+
+## Dán nhiều dòng
+
+```
+input 0 float32 voltage 230.2
+input 0x0006 float32/CDAB current 1.5
+holding 20 uint16 limit 1000 0.1
+40021 int16 offset
+coil 0 relay
+```
+
+Mỗi dòng gồm bảng, địa chỉ, kiểu, tên biến, giá trị đầu, hệ số và ghi chú. Biến chưa có được tạo luôn. Chuỗi viết là `string:8`, tức dài 8 thanh ghi.
+
+## Khi phần mềm ghi
+
+Ghi vào thanh ghi thì biến đổi theo, trừ khi dòng đó là {{Chỉ đọc}} hoặc giá trị là hằng số. Trong [[flow|Luồng]], sự kiện {{Tham số được đặt}} với tên biến cho thiết bị làm thêm việc, ví dụ bật relay khi coil được ghi 1.
+
+## Lệnh và mã lỗi
+
+Có các lệnh 01 đến 06, 15 và 16.
+
+| Mã lỗi | Khi nào |
+|---|---|
+| 01 | Lệnh chưa hỗ trợ |
+| 02 | Thanh ghi không có trong bảng, hoặc ghi vào thanh ghi chỉ đọc |
+| 03 | Số lượng sai, hoặc giá trị ngoài khoảng cho phép |
+| 04 | Giá trị của biến không vừa kiểu, ví dụ 70000 trong `uint16` |
+
+Muốn thanh ghi chưa khai báo trả 0 thay vì lỗi 02, chọn {{Đọc thanh ghi không có trong bảng thì trả 0}}. Lệnh gửi cho địa chỉ khác được bỏ qua và ghi trong [[log|nhật ký]].
 
 # flow | Luồng
 

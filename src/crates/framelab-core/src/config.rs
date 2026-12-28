@@ -352,6 +352,98 @@ pub struct Message {
     pub syntax: Option<Syntax>,
     pub reply: Option<Reply>,
     pub parameters: Option<IndexMap<String, Parameter>>,
+    /// Từ đây là phần của "modbus".
+    pub mode: Option<ModbusMode>,
+    /// Địa chỉ thiết bị, số hoặc "$biến"; mặc định 1.
+    pub unit: Option<Json>,
+    pub also_units: Option<Vec<u8>>,
+    pub fill_gaps: Option<bool>,
+    pub registers: Option<Vec<Register>>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Default, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum ModbusMode {
+    #[default]
+    Rtu,
+    Ascii,
+    Tcp,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Default, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum RegisterTable {
+    Coil,
+    Discrete,
+    Input,
+    #[default]
+    Holding,
+}
+
+impl RegisterTable {
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Coil => "coil",
+            Self::Discrete => "discrete",
+            Self::Input => "input",
+            Self::Holding => "holding",
+        }
+    }
+    pub fn writable(self) -> bool {
+        matches!(self, Self::Coil | Self::Holding)
+    }
+    pub fn is_bit(self) -> bool {
+        matches!(self, Self::Coil | Self::Discrete)
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Default, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum RegisterKind {
+    #[default]
+    Uint16,
+    Int16,
+    Uint32,
+    Int32,
+    Uint64,
+    Int64,
+    Float32,
+    Float64,
+    String,
+}
+
+/// Thứ tự byte của số nhiều thanh ghi; ABCD là cao trước.
+#[derive(Debug, Clone, Copy, PartialEq, Default, Deserialize)]
+#[serde(rename_all = "UPPERCASE")]
+pub enum RegisterOrder {
+    #[default]
+    Abcd,
+    Cdab,
+    Badc,
+    Dcba,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Register {
+    #[serde(default)]
+    pub table: RegisterTable,
+    /// Tính từ 0, như trên đường truyền.
+    pub address: u16,
+    #[serde(rename = "type")]
+    pub kind: Option<RegisterKind>,
+    /// Số thanh ghi của chuỗi.
+    pub length: Option<usize>,
+    pub order: Option<RegisterOrder>,
+    pub scale: Option<f64>,
+    pub value: Json,
+    pub min: Option<f64>,
+    pub max: Option<f64>,
+    #[serde(default)]
+    pub read_only: bool,
+    pub note: Option<String>,
+    #[serde(rename = "if")]
+    pub condition: Option<Condition>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Default, Deserialize)]
@@ -360,6 +452,8 @@ pub enum MessageKind {
     #[default]
     Fields,
     CommandList,
+    /// Bảng thanh ghi, tự trả lời lệnh đọc và ghi.
+    Modbus,
 }
 
 #[derive(Debug, Default, Deserialize)]
@@ -558,6 +652,21 @@ pub enum Op {
     Gt,
     #[serde(rename = ">=")]
     Ge,
+}
+
+impl Op {
+    pub fn holds(self, a: &crate::Value, b: &crate::Value) -> bool {
+        use std::cmp::Ordering::*;
+        let Some(o) = a.compare(b) else { return self == Op::Ne };
+        match self {
+            Op::Eq => o == Equal,
+            Op::Ne => o != Equal,
+            Op::Lt => o == Less,
+            Op::Le => o != Greater,
+            Op::Gt => o == Greater,
+            Op::Ge => o != Less,
+        }
+    }
 }
 
 #[derive(Debug, Default, Deserialize)]

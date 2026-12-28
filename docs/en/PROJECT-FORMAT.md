@@ -78,6 +78,22 @@ Each message has `fields`, a list of fields in byte order. `framed`: false sends
 
 `endian` is `big` (the default) or `little`. `if` can leave out a field when sending. A message with `"type": "commandList"` is a parameter command set with `syntax`, `reply` and `parameters`; see `src/examples/em27.json`.
 
+### Modbus register table
+
+A message with `"type": "modbus"` answers Modbus functions 01 to 06, 15 and 16 by itself. See `src/examples/modbus.json` for a full example.
+
+| Field | Meaning |
+|---|---|
+| `mode` | `rtu` (the default), `ascii`, `tcp` |
+| `unit` | device address, a number or a `$variable` |
+| `alsoUnits` | other addresses that are answered too, for example `[248]` |
+| `fillGaps` | with `true`, undeclared registers read as 0 instead of error 02 |
+| `registers` | the list of registers |
+
+Each register has a `table` (`holding` by default, `input`, `coil`, `discrete`), an `address` counted from 0, a `value`, and optional fields: `type` (`uint16` by default, `int16`, `uint32`, `int32`, `uint64`, `int64`, `float32`, `float64`, `string` with `length` in registers), `order` (`ABCD` by default, `CDAB`, `BADC`, `DCBA`), `scale` (real value = number in the register × `scale`), `min` and `max` for writes, `readOnly`, `note`, `if`. When two rows share an address, the one with `if` must come first.
+
+Matching framing: `idle` for RTU; `lengthField` with `offset` 4, `size` 2, `adjust` 6 for TCP; `startEnd` with `start` "3A", `end` "0D 0A" for ASCII.
+
 ## flow
 
 `scope` is `connection` (the default, one state per connection) or `device`. Each state has a list `on`; `any` applies in every state. A transition has `event`, `if`, `do` and `goto`.
@@ -85,7 +101,7 @@ Each message has `fields`, a list of fields in byte order. `framed`: false sends
 | `event` | Meaning |
 |---|---|
 | `received`: "Ask" | that message arrives |
-| `set`: "SCNENA", `to`: "1" | the parameter is set, `to` is optional |
+| `set`: "SCNENA", `to`: "1" | the parameter is set, or the variable is written through a Modbus table; `to` is optional |
 | `afterMs`: 200 | once, counted from entering the state |
 | `everyMs`: 1000 | repeats |
 | `button`: "Scan" | a button is clicked in the application |

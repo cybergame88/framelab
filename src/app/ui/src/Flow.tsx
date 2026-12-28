@@ -6,7 +6,7 @@ import {
 } from "@xyflow/react";
 import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import {
-  actionKinds, actionLabel, buttons, eventKinds, eventLabel, kindOf, moveItem, parameterNames, references, renameState, uniqueName, valueFields,
+  actionKinds, actionLabel, buttons, eventKinds, eventLabel, kindOf, moveItem, parameterNames, sendableMessages, references, renameState, uniqueName, valueFields,
   type Action, type Device, type Event, type Flow as FlowModel, type Transition,
 } from "./model";
 import { editDevice, useFired, useStore, type DeviceStatus } from "./store";
@@ -290,7 +290,7 @@ function ActionForm({ device, action: a, received, onChange }: { device: Device;
   switch (kind) {
     case "send": return (
       <>
-        <Select label={tr("Bản tin gửi")} value={a.send} options={Object.entries(device.messages ?? {}).filter(([, m]) => m.type !== "commandList").map(([n]) => n)} onChange={(send) => onChange({ ...a, send, with: undefined })} />
+        <Select label={tr("Bản tin gửi")} value={a.send} options={sendableMessages(device)} onChange={(send) => onChange({ ...a, send, with: undefined })} />
         {valueFields(device.messages?.[a.send ?? ""]).map((f) => (
           <label className="mini" key={f.name}>
             <span>{f.name || "?"}</span>
@@ -322,7 +322,7 @@ function TransitionInspector({ index, device, from, at, select }: { index: numbe
   const received = t.event.received;
   const refs = references(device, received);
   const vars = [...Object.keys(device.variables ?? {}), ...Object.keys(device.sessionVariables ?? {})];
-  const sendable = Object.entries(device.messages ?? {}).find(([, m]) => m.type !== "commandList")?.[0] ?? "";
+  const sendable = sendableMessages(device)[0] ?? "";
   const starts: Record<string, Action> = {
     send: { send: sendable }, sendRaw: { sendRaw: "06" }, delayMs: { delayMs: 100 }, assign: { assign: { [vars[0] ?? ""]: "" } },
     increment: { increment: { [vars[0] ?? ""]: 1 } }, log: { log: "" }, disconnect: { disconnect: true },

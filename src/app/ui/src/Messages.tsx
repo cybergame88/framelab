@@ -2,11 +2,12 @@ import { tr } from "./i18n";
 import { HelpButton } from "./Help";
 import { useEffect, useState } from "react";
 import {
-  checksums, fieldKinds, moveItem, newCommandList, parseParameters, references, renameMessage, renameParameter, renameVariable, uniqueName, valueFields,
+  checksums, fieldKinds, moveItem, framingFits, modbusFraming, newCommandList, newModbus, parseParameters, references, renameMessage, renameParameter, renameVariable, uniqueName, valueFields,
   type Device, type Field, type Message, type Options, type Parameter, type Value,
 } from "./model";
 import { editDevice } from "./store";
 import { ascii, Check, ConditionInput, Errors, Hex, IconButton, Name, Num, Row, Select, Text, ValueInput } from "./ui";
+import { Registers } from "./Registers";
 import { invoke } from "@tauri-apps/api/core";
 
 type Edit = (change: (m: Message) => void, key?: string) => void;
@@ -59,9 +60,9 @@ function FieldDetails({ field: f, names, put, refs }: { field: Field; names: str
     case "const": return <label className="mini"><span>{tr("Byte")}</span><Hex label={tr("Byte hằng số")} value={f.const} onChange={(v) => put({ const: v ?? "" }, "const")} /></label>;
     case "string": case "bytes": return <><label className="mini"><span>{tr("Số byte")}</span><Num label={tr("Số byte")} value={f.length} placeholder={tr("tự do")} onChange={(length) => put({ length }, "length")} /></label>{f.length !== undefined && kind === "string" && <label className="mini"><span>{tr("Byte đệm")}</span><Hex label={tr("Byte đệm")} placeholder="20" value={f.pad} onChange={(pad) => put({ pad }, "pad")} /></label>}</>;
     case "asciiNumber": return <>{num("width", tr("Số ký tự"))}{num("decimals", tr("Số lẻ"), 0)}</>;
-    case "uint": case "int": return <>{num("size", tr("Số byte"))}{endian}{num("decimals", tr("Số lẻ"), 0)}</>;
+    case "uint": case "int": return <>{num("size", tr("Số byte"))}{endian}</>;
     case "float": return <>{num("size", tr("Số byte (4 hoặc 8)"))}{endian}</>;
-    case "bcd": return <>{num("size", tr("Số byte"))}{num("decimals", tr("Số lẻ"), 0)}</>;
+    case "bcd": return <>{num("size", tr("Số byte"))}</>;
     case "enum": return <>{num("size", tr("Số byte"))}{endian}<label className="mini wide"><span>{tr("Tên = mã, cách nhau dấu phẩy")}</span><EnumValues value={f.values ?? {}} onChange={(values) => put({ values }, "values")} /></label></>;
     case "length": return <>{num("size", tr("Số byte"))}{endian}{range}{num("adjust", tr("Cộng thêm"), 0)}{hexText}</>;
     case "checksum": return (
@@ -281,21 +282,21 @@ function Decoder({ device }: { device: Device }) {
 function MessageEditor({ index, device, name, onRename, onRemove }: { index: number; device: Device; name: string; onRename: (to: string) => void; onRemove: () => void }) {
   const message = device.messages![name];
   const edit: Edit = (change, key) => editDevice(index, (d) => change(d.messages![name]), key && `m.${name}.${key}`);
-  const list = message.type === "commandList";
-  const { hex, error } = useEncoded(device, name, !list && !!message.fields?.length);
+  const kind = message.type ?? "fields";
+  const { hex, error } = useEncoded(device, name, kind === "fields" && !!message.fields?.length);
   const missing = valueFields(message).filter((f) => f.value === undefined);
   return (
     <section className="editor">
       <div className="line heading">
         <Name className="title" label={tr("Tên bản tin")} value={name} taken={Object.keys(device.messages!)} pattern={/^(?!msg$)[^.]+$/} onChange={onRename} />
-        <Select label={tr("Loại bản tin")} value={list ? "commandList" : "fields"} options={[["fields", tr("Các trường nối tiếp")], ["commandList", tr("Bộ lệnh đọc/ghi tham số")]]}
-          onChange={(k) => editDevice(index, (d) => void (d.messages![name] = k === "commandList" ? newCommandList() : { fields: [] }))} />
-        {list && <HelpButton topic="parameters" />}
+        <Select label={tr("Loại bản tin")} value={kind} options={[["fields", tr("Các trường nối tiếp")], ["commandList", tr("Bộ lệnh đọc/ghi tham số")], ["modbus", tr("Bảng thanh ghi Modbus")]]}
+          onChange={(k) => editDevice(index, (d) => void (d.messages![name] = k === "commandList" ? newCommandList() : k === "modbus" ? newModbus() : { fields: [] }))} />
+        {kind !== "fields" && <HelpButton topic={kind === "modbus" ? "modbus" : "parameters"} />}
         <span className="spring" />
         <button type="button" onClick={onRemove}>{tr("Xoá bản tin")}</button>
       </div>
       <Errors item={device.name} prefix={`messages.${name}`} />
-      {list ? <CommandList index={index} name={name} message={message} edit={edit} /> : <Fields message={message} edit={edit} refs={references(device)} />}
+      {kind === "modbus" ? <Registers index={index} name={name} device={device} message={message} edit={edit} refs={references(device)} /> : kind === "commandList" ? <CommandList index={index} name={name} message={message} edit={edit} /> : <Fields message={message} edit={edit} refs={references(device)} />}
       {hex !== undefined && <div className="preview"><span className="label">{tr("Byte sẽ gửi")}</span><HexView hex={hex} /></div>}
       {error && !missing.length && <p className="note">{tr("Chưa xem trước được: {0}", error)}</p>}
       {error && missing.length > 0 && <p className="note">{tr("Trường {0} chưa có giá trị khi gửi. Điền ở đây, hoặc điền ở hành động gửi trong luồng. Bản tin chỉ để nhận thì không cần.", missing.map((f) => f.name).join(", "))}</p>}
@@ -343,7 +344,11 @@ export function Messages({ index, device }: { index: number; device: Device }) {
   const current = chosen === "$" ? "$" : chosen !== null && names.includes(chosen) ? chosen : (names[0] ?? null);
   const add = (make: () => Message, base: string) => {
     const name = uniqueName(base, names);
-    editDevice(index, (d) => void (d.messages = { ...d.messages, [name]: make() }));
+    editDevice(index, (d) => {
+      d.messages = { ...d.messages, [name]: make() };
+      // Thiết bị còn trống thì đặt luôn cách chia khung cho Modbus.
+      if (d.messages[name].type === "modbus" && !names.length && !framingFits(d.framing, "rtu")) d.framing = modbusFraming("rtu");
+    });
     setChosen(name);
   };
   return (
@@ -352,6 +357,7 @@ export function Messages({ index, device }: { index: number; device: Device }) {
         {names.map((n) => <button key={n} type="button" className={n === current ? "current" : ""} aria-current={n === current} onClick={() => setChosen(n)}>{n}</button>)}
         <button type="button" className="add" onClick={() => add(() => ({ fields: [] }), tr("Bản tin"))}>{tr("Thêm bản tin")}</button>
         <button type="button" className="add" onClick={() => add(newCommandList, tr("Lệnh"))}>{tr("Thêm bộ lệnh tham số")}</button>
+        <button type="button" className="add" onClick={() => add(newModbus, tr("Thanh ghi"))}>{tr("Thêm bảng Modbus")}</button>
         <hr />
         <button type="button" className={current === "$" ? "current" : ""} aria-current={current === "$"} onClick={() => setChosen("$")}>{tr("Biến")}</button>
       </nav>

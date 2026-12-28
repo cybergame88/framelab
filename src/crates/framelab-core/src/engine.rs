@@ -9,7 +9,8 @@
 use crate::{tr, ts};
 use crate::codec::{self, Condition};
 use crate::command::Store;
-use crate::config::{Op, Scope};
+use crate::config::{ModbusMode, Scope};
+use crate::modbus::{Answer, Outcome};
 use crate::fault::Fault;
 use crate::frame::{Decoder, Item};
 use crate::model::{Action, Body, Device, Event, Transition};
@@ -126,7 +127,7 @@ impl Engine {
             .messages
             .iter()
             .filter(|(name, m)| {
-                matches!(m.body, Body::Commands(_))
+                matches!(m.body, Body::Commands(_) | Body::Modbus(_))
                     || transitions().any(|t| matches!(&t.event, Event::Received(r) if r == *name))
             })
             .map(|(name, _)| name.clone())
@@ -411,6 +412,8 @@ impl Engine {
         };
         let device = self.device.clone();
         let mut reasons = Vec::new();
+        let mut unsupported = None;
+        let mut foreign = None;
         for name in self.candidates.clone() {
             let raw = ("raw".to_string(), Value::Bytes(frame.clone()));
             match &device.messages[&name].body {
@@ -444,11 +447,53 @@ impl Engine {
                     self.fire(now, key, m, &Ev::Received(id, name));
                     return;
                 }
+                Body::Modbus(table) => {
+                    let spoil = matches!(self.fault, Some((Fault::BadChecksum, _))) && table.mode != ModbusMode::Tcp;
+                    match table.answer(&frame, &|op| self.resolve(m, op), &|c| self.holds(m, c), spoil) {
+                        Outcome::Done(a) => return self.answered(now, key, m, id, name, frame, a, spoil),
+                        Outcome::Unsupported(a) => unsupported = unsupported.or(Some((name, a, spoil))),
+                        Outcome::Foreign(unit) => foreign = foreign.or(Some(unit)),
+                        Outcome::Not(e) => reasons.push(format!("{name}: {e}")),
+                    }
+                }
             }
+        }
+        // Không bản tin nào khác nhận lệnh này.
+        if let Some((name, a, spoil)) = unsupported {
+            return self.answered(now, key, m, id, name, frame, a, spoil);
+        }
+        if let Some(unit) = foreign {
+            return self.log(LogEvent::Note(tr!("Bỏ qua lệnh Modbus cho địa chỉ {unit}", "Ignored a Modbus command for address {unit}", "忽略发往地址 {unit} 的 Modbus 命令")));
         }
         self.log(LogEvent::Unmatched { bytes: frame.clone(), reasons });
         m.msg = vec![("raw".into(), Value::Bytes(frame))];
         self.fire(now, key, m, &Ev::Unmatched(id));
+    }
+
+    /// Trả lời một lệnh Modbus, gán các biến vừa được ghi rồi báo cho luồng.
+    #[allow(clippy::too_many_arguments)]
+    fn answered(&mut self, now: u64, key: Key, m: &mut Machine, id: ConnId, name: String, frame: Vec<u8>, a: Answer, spoil: bool) {
+        self.log(LogEvent::Decoded { message: name.clone(), fields: a.fields() });
+        m.msg = a.fields();
+        m.msg.push(("raw".into(), Value::Bytes(frame)));
+        for (var, v) in &a.changes {
+            self.store(m, var, v.clone());
+        }
+        if let Some((code, why)) = &a.exception {
+            let text = tr!("Trả lỗi Modbus {code}: {why}", "Modbus exception {code}: {why}", "返回 Modbus 异常 {code}：{why}");
+            // Lỗi 4 là do cấu hình của thiết bị giả lập, không phải do lệnh.
+            self.log(if *code == 4 { LogEvent::Error(text) } else { LogEvent::Note(text) });
+        }
+        if let Some(reply) = &a.reply {
+            let bytes = self.device.framing.encode(reply);
+            self.send(now, vec![id], (bytes, spoil), Some(&name));
+        }
+        for (var, v) in a.changes.into_iter().rev() {
+            m.queue.push_front(Ev::Set(id, var, v.to_string()));
+        }
+        if a.exception.is_none() {
+            self.fire(now, key, m, &Ev::Received(id, name));
+        }
     }
 
     /// Chạy mũi tên đầu tiên khớp; false nếu không có.
@@ -473,17 +518,8 @@ impl Engine {
     }
 
     fn holds(&self, m: &Machine, (a, op, b): &Condition) -> bool {
-        use std::cmp::Ordering::*;
         let (Ok(a), Ok(b)) = (self.resolve(m, a), self.resolve(m, b)) else { return false };
-        let Some(o) = a.compare(&b) else { return *op == Op::Ne };
-        match op {
-            Op::Eq => o == Equal,
-            Op::Ne => o != Equal,
-            Op::Lt => o == Less,
-            Op::Le => o != Greater,
-            Op::Gt => o == Greater,
-            Op::Ge => o != Less,
-        }
+        op.holds(&a, &b)
     }
 
     fn run(&mut self, now: u64, key: Key, m: &mut Machine, mut r: Running) {
