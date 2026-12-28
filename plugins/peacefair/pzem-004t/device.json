@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "devices": [
     {
-      "name": "Đồng hồ điện PZEM-004T (test)",
+      "name": "Đồng hồ điện PZEM-004T",
       "transport": { "type": "tcpServer", "listen": "127.0.0.1:9031" },
       "framing": { "type": "idle", "gapMs": 20, "maxLength": 256 },
       "variables": {

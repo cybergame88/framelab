@@ -27,6 +27,7 @@ export function tr(key: keyof typeof words, ...values: unknown[]): string {
 
 const words = {
   "Thiết bị làm sẵn, theo hãng": ["Ready-made devices, by manufacturer", "现成设备，按厂商分类"],
+  "Mọi thiết bị ở đây chỉ để thử phần mềm, không phải sản phẩm của hãng. Bấm Chi tiết để biết thiết bị đã được so với máy thật chưa.": ["Every device here is only for testing software and is not a product of the manufacturer. Click Details to see whether it was compared with a real device.", "此处的所有设备仅用于测试软件，并非厂商产品。点击“详情”可查看是否已与真实设备核对。"],
   "Thiết bị giả lập làm sẵn, xếp theo hãng sản xuất. Thêm vào project rồi sửa tuỳ ý.": ["Ready-made simulated devices, sorted by manufacturer. Add one to the project and change it as you like.", "现成的模拟设备，按制造商分类。添加到项目后可随意修改。"],
   "Tìm thiết bị": ["Search devices", "搜索设备"],
   "Tìm thiết bị, hãng, mẫu máy": ["Device, manufacturer or model", "设备、厂商或型号"],

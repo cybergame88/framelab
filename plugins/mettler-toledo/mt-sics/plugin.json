@@ -1,8 +1,8 @@
 {
   "name": {
-    "vi": "Cân MT-SICS (test)",
-    "en": "MT-SICS balance (test)",
-    "zh": "MT-SICS 天平（测试）"
+    "vi": "Cân MT-SICS",
+    "en": "MT-SICS balance",
+    "zh": "MT-SICS 天平"
   },
   "manufacturer": "Mettler Toledo",
   "model": "MT-SICS",
@@ -17,12 +17,12 @@
     "zh": "适用于使用 Mettler Toledo MT-SICS 指令集的天平的示例设备：称重（S、SI、SIR）、清零（Z、ZI）、去皮（T、TI、TA、TAC）、天平信息（I0 至 I5）、屏幕文字（D、DW）和复位（@）。按钮可模拟不稳定、超载和欠载。变量 weight 为净重。不含 K、SR 指令和预设皮重。依据 MT-SICS 手册制作，未与真实天平核对。"
   },
   "connection": "RS-232",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "author": "Manh Nguyen",
   "texts": {
-    "Cân MT-SICS (test)": {
-      "en": "MT-SICS balance (test)",
-      "zh": "MT-SICS 天平（测试）"
+    "Cân MT-SICS": {
+      "en": "MT-SICS balance",
+      "zh": "MT-SICS 天平"
     },
     "Sẵn sàng": {
       "en": "Ready",

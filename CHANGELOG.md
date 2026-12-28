@@ -4,7 +4,7 @@
 
 ## Chưa phát hành
 
-- Kho Plugins có thêm hai máy quét RTscan: RT830C và RT236. Máy quét mẫu Newland nay có tên `Máy quét EM27 (test)`. FrameLab 0.4.3 trở lên thấy ngay, không cần cập nhật.
+- Kho Plugins có thêm hai máy quét RTscan (RT830C, RT236) và hai hub USB có quản lý EXSYS (EX-1594HMS-PL, EX-1596HMVS-PL). Tên thiết bị bỏ chữ "(test)"; trang Plugins có một lưu ý chung thay cho nó. FrameLab 0.4.3 trở lên thấy ngay, không cần cập nhật.
 
 ## 0.5.0 (2026-12-28)
 

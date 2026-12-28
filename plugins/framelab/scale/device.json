@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "devices": [{
-    "name": "Cân điện tử (test)",
+    "name": "Cân điện tử",
     "transport": { "type": "tcpServer", "listen": "127.0.0.1:9028" },
     "framing": { "type": "startEnd", "start": "02", "end": "03", "trailer": 1, "maxLength": 64, "timeoutMs": 500 },
     "variables": { "weight": 12.5, "stable": 1 },

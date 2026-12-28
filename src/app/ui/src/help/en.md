@@ -19,7 +19,7 @@ remote | The device is on another machine | Use it over the network as if it wer
 
 ## Try a sample device
 
-1. Click {{Thêm thiết bị}} on the left and choose `Plugins…`. At `EM27 scanner (test)`, click {{Thêm}}.
+1. Click {{Thêm thiết bị}} on the left and choose `Plugins…`. At `EM27 scanner`, click {{Thêm}}.
 2. Click {{Chạy}} in the top right corner.
 3. Connect your software to the TCP address shown in {{Địa chỉ lắng nghe}}. To use a COM port, see [[ports|Virtual COM ports and the driver]].
 4. Send a command. The command, the answer and the state appear at once in the {{Nhật ký}} at the bottom of the window.
@@ -27,7 +27,7 @@ remote | The device is on another machine | Use it over the network as if it wer
 With the sample device, turning the scanner on goes like this:
 
 ```talk
-Your software | EM27 scanner (test)
+Your software | EM27 scanner
 > | `@SCNENA1` | turn scanning on
 < | `@SCNENA1` + ACK | command accepted
 . | 200 ms later
@@ -844,8 +844,10 @@ Open Windows Settings, go to Apps, find the entry that starts with `USBip` and u
 
 A store of ready-made simulated devices, sorted by manufacturer. Add a device to the project and change it as you like; the store stays as it is.
 
+> Every device here is only for testing software and is not a product of the manufacturer. Click {{Chi tiết}} to see whether it was compared with a real device.
+
 ```shot plugins
-The `Plugins` page with the two sample devices
+The `Plugins` page
 ```
 
 1. {{Hãng}}: show the devices of one manufacturer only.

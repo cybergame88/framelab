@@ -1,12 +1,12 @@
 {
   "name": {
-    "vi": "Máy quét EM27 (test)",
-    "en": "EM27 scanner (test)",
-    "zh": "EM27 扫码器（测试）"
+    "vi": "Máy quét EM27",
+    "en": "EM27 scanner",
+    "zh": "EM27 扫码器"
   },
   "manufacturer": "Newland",
   "model": "NLS-EM27",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "author": "Manh Nguyen",
   "kind": {
     "vi": "Máy quét mã vạch",
@@ -20,9 +20,9 @@
   },
   "connection": "USB CDC, 9600 8N1",
   "texts": {
-    "Máy quét EM27 (test)": {
-      "en": "EM27 scanner (test)",
-      "zh": "EM27 扫码器（测试）"
+    "Máy quét EM27": {
+      "en": "EM27 scanner",
+      "zh": "EM27 扫码器"
     },
     "Đang đọc": {
       "en": "Reading",

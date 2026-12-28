@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "devices": [
     {
-      "name": "GPS NMEA (test)",
+      "name": "GPS NMEA",
       "transport": { "type": "tcpServer", "listen": "127.0.0.1:9030" },
       "framing": { "type": "delimiter", "end": "0D 0A", "maxLength": 1024, "timeoutMs": 500 },
       "variables": {

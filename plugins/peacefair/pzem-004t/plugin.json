@@ -1,8 +1,8 @@
 {
   "name": {
-    "vi": "Đồng hồ điện PZEM-004T (test)",
-    "en": "PZEM-004T energy meter (test)",
-    "zh": "PZEM-004T 电能表（测试）"
+    "vi": "Đồng hồ điện PZEM-004T",
+    "en": "PZEM-004T energy meter",
+    "zh": "PZEM-004T 电能表"
   },
   "manufacturer": "Peacefair",
   "model": "PZEM-004T-10A v3.0",
@@ -17,12 +17,12 @@
     "zh": "以 10 A 型 PZEM-004T v3.0 电能模块为原型的示例设备，使用 Modbus RTU。读取电压、电流、功率、电能、频率、功率因数和过载报警（功能码 04），读写报警阈值和地址（03、06），清除电能（42）。地址为 1，通用地址 F8 也可使用。变量采用寄存器单位，例如 voltage_x10 = 2200 表示 220.0 V。可从寄存器 0 开始读取任意数量，或逐个读取。按钮可改变负载；电能不会自动增加。依据手册制作，未与真实电表核对。"
   },
   "connection": "TTL UART, 9600 8N1",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "author": "Manh Nguyen",
   "texts": {
-    "Đồng hồ điện PZEM-004T (test)": {
-      "en": "PZEM-004T energy meter (test)",
-      "zh": "PZEM-004T 电能表（测试）"
+    "Đồng hồ điện PZEM-004T": {
+      "en": "PZEM-004T energy meter",
+      "zh": "PZEM-004T 电能表"
     },
     "Sẵn sàng": {
       "en": "Ready",

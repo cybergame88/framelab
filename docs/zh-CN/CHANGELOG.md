@@ -4,7 +4,7 @@
 
 ## 未发布
 
-- Plugins 库新增两款 RTscan 扫码器：RT830C 和 RT236。Newland 示例扫码器改名为 `EM27 扫码器（测试）`。FrameLab 0.4.3 及以上版本可立即看到，无需更新。
+- Plugins 库新增两款 RTscan 扫码器（RT830C、RT236）和两款 EXSYS 可管理 USB 集线器（EX-1594HMS-PL、EX-1596HMVS-PL）。设备名称不再带“（测试）”，改为在 Plugins 页统一说明。FrameLab 0.4.3 及以上版本可立即看到，无需更新。
 
 ## 0.5.0（2026-12-28）
 

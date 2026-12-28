@@ -1,11 +1,11 @@
 {
   "name": {
-    "vi": "Cân điện tử (test)",
-    "en": "Scale (test)",
-    "zh": "电子秤（测试）"
+    "vi": "Cân điện tử",
+    "en": "Scale",
+    "zh": "电子秤"
   },
   "manufacturer": "FrameLab",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "author": "Manh Nguyen",
   "kind": {
     "vi": "Cân",
@@ -18,9 +18,9 @@
     "zh": "FrameLab 的示例设备，不对应任何厂商的秤。帧包含 STX、ETX 和 XOR 校验和。软件可逐次查询重量，或开启每 100 ms 的连续发送。"
   },
   "texts": {
-    "Cân điện tử (test)": {
-      "en": "Scale (test)",
-      "zh": "电子秤（测试）"
+    "Cân điện tử": {
+      "en": "Scale",
+      "zh": "电子秤"
     },
     "Gửi liên tục": {
       "en": "Streaming",

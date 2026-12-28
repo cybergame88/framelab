@@ -1,0 +1,40 @@
+{
+  "name": {
+    "vi": "Hub USB EX-1596HMVS-PL",
+    "en": "EX-1596HMVS-PL USB hub",
+    "zh": "EX-1596HMVS-PL USB 集线器"
+  },
+  "manufacturer": "EXSYS",
+  "model": "EX-1596HMVS-PL",
+  "kind": {
+    "vi": "Hub USB có quản lý",
+    "en": "Managed USB hub",
+    "zh": "可管理 USB 集线器"
+  },
+  "description": {
+    "vi": "Thiết bị mẫu theo cổng COM điều khiển của hub USB 6 cổng EXSYS EX-1596HMVS-PL (bản mạch không vỏ của EX-1596HMVS). Nhận lệnh chữ kết thúc bằng CR: ?Q hỏi loại máy, GP đọc trạng thái cổng, SP đặt, FP đặt và lưu, WP lưu, CP đổi mật khẩu, RD về mặc định, RH khởi động lại rồi ngắt kết nối. Mật khẩu mặc định pass. Cổng đang bật nằm ở biến portsOn, ví dụ P1+P3, dấu - là tắt hết. Chỉ giả lập phần điều khiển, không cấp nguồn hay nối thiết bị USB. Bit của cổng không có phải gửi là 1 như phần mềm của hãng. Hãng không công bố giao thức; làm theo dữ liệu bắt từ hub EX-1504HMS cùng dòng, chưa so với máy EX-1596HMVS-PL. RD bật lại mọi cổng là giả định. Chuỗi nhận dạng CENTOS000106v04 là suy ra từ hub 4 cổng, sửa ở biến identity.",
+    "en": "Sample device modelled on the COM control port of the EXSYS EX-1596HMVS-PL 6-port USB hub (the board version of the EX-1596HMVS). It takes text commands ending in CR: ?Q identifies the hub, GP reads the port states, SP sets them, FP sets and saves, WP saves, CP changes the password, RD restores defaults, RH restarts and drops the connection. The default password is pass. The variable portsOn holds the ports that are on, for example P1+P3; - means all off. Only the control side is simulated: no USB power or data. Bits of missing ports must be sent as 1, as the vendor's software does. The vendor does not publish the protocol; this follows traffic captured from the related EX-1504HMS and has not been compared with a real EX-1596HMVS-PL. RD turning all ports on is an assumption. The identity text CENTOS000106v04 is inferred from the 4-port hub; change it in the variable identity.",
+    "zh": "以 EXSYS EX-1596HMVS-PL 6 口 USB 集线器（EX-1596HMVS 的无外壳板卡版）的 COM 控制口为原型的示例设备。接收以 CR 结尾的文本命令：?Q 查询型号，GP 读取端口状态，SP 设置，FP 设置并保存，WP 保存，CP 修改密码，RD 恢复默认，RH 重启并断开连接。默认密码为 pass。变量 portsOn 为已开启的端口，例如 P1+P3，- 表示全部关闭。仅模拟控制部分，不提供 USB 供电或数据。不存在的端口对应位须发送 1，与厂商软件一致。厂商未公开协议；本设备依据同系列 EX-1504HMS 的抓包数据制作，未与真实 EX-1596HMVS-PL 核对。RD 会开启所有端口属于假设。 标识文本 CENTOS000106v04 由 4 口集线器推断而来，可在变量 identity 中修改。"
+  },
+  "connection": "USB COM, 9600 8N1",
+  "version": "1.0.0",
+  "author": "Manh Nguyen",
+  "texts": {
+    "Hub USB EX-1596HMVS-PL": {
+      "en": "EX-1596HMVS-PL USB hub",
+      "zh": "EX-1596HMVS-PL USB 集线器"
+    },
+    "Sẵn sàng": {
+      "en": "Ready",
+      "zh": "就绪"
+    },
+    "Nút Reset": {
+      "en": "Reset button",
+      "zh": "复位按钮"
+    },
+    "Cổng đang bật: $portsOn": {
+      "en": "Ports on: $portsOn",
+      "zh": "已开启端口：$portsOn"
+    }
+  }
+}

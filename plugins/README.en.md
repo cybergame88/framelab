@@ -4,6 +4,8 @@
 
 Ready-made simulated devices, one folder per manufacturer. The **Plugins** page of FrameLab reads this store straight from the `main` branch, so new devices reach users within minutes, without a new release.
 
+Every device in the store is only for testing software and is not a product of the manufacturer. The description says whether it was compared with a real device or only follows documents, so names do not need the word "test".
+
 ```
 plugins/
   index.json
@@ -62,6 +64,8 @@ The variable also accepts an `https://` address, so a company can use its own st
 | [mettler-toledo/mt-sics](mettler-toledo/mt-sics) | [MT-SICS AX/MX/UMX](https://www.mt.com/dam/P5/labtec/phased-out/1-documents/ax-mx-umx-sics-ba-11780417.pdf) |
 | [jbmia/pjlink](jbmia/pjlink) | [PJLink Class 1, 1.04](https://pjlink.jbmia.or.jp/english/data/5-1_PJLink_eng_20131210.pdf) |
 | [u-blox/m8](u-blox/m8) | [UBX-13003221](https://cdn.sparkfun.com/assets/0/9/4/3/5/u-blox8-M8_ReceiverDescrProtSpec__UBX-13003221__Public.pdf) |
+| [exsys/ex-1594hms-pl](exsys/ex-1594hms-pl) | [EX-1594HMS](https://media.distrelec.com/Web/Downloads/_m/an/EX-1594HMS_mul_man.pdf), [pycusb](https://github.com/ajfite/pycusb) |
+| [exsys/ex-1596hmvs-pl](exsys/ex-1596hmvs-pl) | [EX-1596HMVS-PL](https://www.exsys.ch/en/managed-6-port-usb-2.0-hub-board-with-15kv-esd-surge-protection-EX-1596HMVS-PL), [pycusb](https://github.com/ajfite/pycusb) |
 | [peacefair/pzem-004t](peacefair/pzem-004t) | [PZEM-004T V3.0](https://narodmon.com/img/sens/PZEM-004Tv3.pdf) |
 | [rtscan/rt830c](rtscan/rt830c) | [Programming Command Guide 1.3](https://asset.conrad.com/media10/add/160267/c1/-/en/002568438ML01/navodila-za-uporabo-2568438-quio-qu-r-870-nfc-citalnik-kartic.pdf) |
 | [rtscan/rt236](rtscan/rt236) | [RT204–RT230H Programming Command Manual](https://www.rtscan.net/wp-content/uploads/2021/03/RTscan_Serial_Programming_Command_Manual.pdf) |

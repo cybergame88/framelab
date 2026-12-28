@@ -102,6 +102,7 @@ export function Plugins() {
         <div>
           <h1>Plugins</h1>
           <p className="note">{tr("Thiết bị giả lập làm sẵn, xếp theo hãng sản xuất. Thêm vào project rồi sửa tuỳ ý.")}</p>
+          <p className="note">{tr("Mọi thiết bị ở đây chỉ để thử phần mềm, không phải sản phẩm của hãng. Bấm Chi tiết để biết thiết bị đã được so với máy thật chưa.")}</p>
         </div>
         <span className="spring" />
         <input type="search" aria-label={tr("Tìm thiết bị")} placeholder={tr("Tìm thiết bị, hãng, mẫu máy")} value={filter} onChange={(e) => setFilter(e.target.value)} />

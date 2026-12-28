@@ -4,7 +4,7 @@
 
 ## Unreleased
 
-- Two RTscan scanners in the Plugins store: RT830C and RT236. The Newland sample scanner is now named `EM27 scanner (test)`. FrameLab 0.4.3 and later show them right away, without an update.
+- New in the Plugins store: two RTscan scanners (RT830C, RT236) and two EXSYS managed USB hubs (EX-1594HMS-PL, EX-1596HMVS-PL). Device names no longer end in "(test)"; the Plugins page has one general note instead. FrameLab 0.4.3 and later show them right away, without an update.
 
 ## 0.5.0 (2026-12-28)
 

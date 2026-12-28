@@ -1,8 +1,8 @@
 {
   "name": {
-    "vi": "GPS NMEA (test)",
-    "en": "NMEA GPS (test)",
-    "zh": "NMEA GPS（测试）"
+    "vi": "GPS NMEA",
+    "en": "NMEA GPS",
+    "zh": "NMEA GPS"
   },
   "manufacturer": "u-blox",
   "model": "NEO-M8",
@@ -17,12 +17,12 @@
     "zh": "以仅使用 GPS 卫星的 u-blox M8 接收器为原型的示例设备。每秒主动发送带校验和的 NMEA 语句 RMC、VTG、GGA、GSA、GSV 和 GLL。连接后先搜星 5 秒才有位置。按钮可丢失和恢复信号、开始移动和停止；移动时以 36 km/h 直行，然后折返。位置、日期和时间由变量设置，时间不跟随电脑。忽略 UBX 指令。依据手册制作，未与真实设备核对。"
   },
   "connection": "UART, 9600 8N1",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "author": "Manh Nguyen",
   "texts": {
-    "GPS NMEA (test)": {
-      "en": "NMEA GPS (test)",
-      "zh": "NMEA GPS（测试）"
+    "GPS NMEA": {
+      "en": "NMEA GPS",
+      "zh": "NMEA GPS"
     },
     "Chưa có kết nối": {
       "en": "No connection",

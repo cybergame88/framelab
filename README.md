@@ -34,7 +34,7 @@ Cổng COM ảo cần driver usbip-win2, có sẵn trong gói và cài từ tran
 
 ## Thử trong một phút
 
-1. Bấm **Thêm thiết bị**, chọn **Plugins…**, thêm `Máy quét EM27 (test)`, rồi **Chạy**.
+1. Bấm **Thêm thiết bị**, chọn **Plugins…**, thêm `Máy quét EM27`, rồi **Chạy**.
 2. Cho phần mềm của bạn kết nối tới địa chỉ TCP của thiết bị và gửi lệnh.
 3. Xem từng byte trong **Nhật ký**. Bấm **F1** để mở hướng dẫn của trang đang xem.
 

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "devices": [{
-    "name": "Máy quét EM27 (test)",
+    "name": "Máy quét EM27",
     "transport": { "type": "tcpServer", "listen": "127.0.0.1:9027" },
     "framing": {
       "type": "startEnd",

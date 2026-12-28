@@ -2,14 +2,100 @@
   "format": 1,
   "plugins": [
     {
+      "id": "exsys/ex-1594hms-pl",
+      "name": {
+        "vi": "Hub USB EX-1594HMS-PL",
+        "en": "EX-1594HMS-PL USB hub",
+        "zh": "EX-1594HMS-PL USB 集线器"
+      },
+      "manufacturer": "EXSYS",
+      "model": "EX-1594HMS-PL",
+      "kind": {
+        "vi": "Hub USB có quản lý",
+        "en": "Managed USB hub",
+        "zh": "可管理 USB 集线器"
+      },
+      "description": {
+        "vi": "Thiết bị mẫu theo cổng COM điều khiển của hub USB 4 cổng EXSYS EX-1594HMS-PL (bản mạch không vỏ của EX-1594HMS). Nhận lệnh chữ kết thúc bằng CR: ?Q hỏi loại máy, GP đọc trạng thái cổng, SP đặt, FP đặt và lưu, WP lưu, CP đổi mật khẩu, RD về mặc định, RH khởi động lại rồi ngắt kết nối. Mật khẩu mặc định pass. Cổng đang bật nằm ở biến portsOn, ví dụ P1+P3, dấu - là tắt hết. Chỉ giả lập phần điều khiển, không cấp nguồn hay nối thiết bị USB. Bit của cổng không có phải gửi là 1 như phần mềm của hãng. Hãng không công bố giao thức; làm theo dữ liệu bắt từ hub EX-1504HMS cùng dòng, chưa so với máy EX-1594HMS-PL. RD bật lại mọi cổng là giả định.",
+        "en": "Sample device modelled on the COM control port of the EXSYS EX-1594HMS-PL 4-port USB hub (the board version of the EX-1594HMS). It takes text commands ending in CR: ?Q identifies the hub, GP reads the port states, SP sets them, FP sets and saves, WP saves, CP changes the password, RD restores defaults, RH restarts and drops the connection. The default password is pass. The variable portsOn holds the ports that are on, for example P1+P3; - means all off. Only the control side is simulated: no USB power or data. Bits of missing ports must be sent as 1, as the vendor's software does. The vendor does not publish the protocol; this follows traffic captured from the related EX-1504HMS and has not been compared with a real EX-1594HMS-PL. RD turning all ports on is an assumption.",
+        "zh": "以 EXSYS EX-1594HMS-PL 4 口 USB 集线器（EX-1594HMS 的无外壳板卡版）的 COM 控制口为原型的示例设备。接收以 CR 结尾的文本命令：?Q 查询型号，GP 读取端口状态，SP 设置，FP 设置并保存，WP 保存，CP 修改密码，RD 恢复默认，RH 重启并断开连接。默认密码为 pass。变量 portsOn 为已开启的端口，例如 P1+P3，- 表示全部关闭。仅模拟控制部分，不提供 USB 供电或数据。不存在的端口对应位须发送 1，与厂商软件一致。厂商未公开协议；本设备依据同系列 EX-1504HMS 的抓包数据制作，未与真实 EX-1594HMS-PL 核对。RD 会开启所有端口属于假设。"
+      },
+      "connection": "USB COM, 9600 8N1",
+      "version": "1.0.0",
+      "author": "Manh Nguyen",
+      "texts": {
+        "Hub USB EX-1594HMS-PL": {
+          "en": "EX-1594HMS-PL USB hub",
+          "zh": "EX-1594HMS-PL USB 集线器"
+        },
+        "Sẵn sàng": {
+          "en": "Ready",
+          "zh": "就绪"
+        },
+        "Nút Reset": {
+          "en": "Reset button",
+          "zh": "复位按钮"
+        },
+        "Cổng đang bật: $portsOn": {
+          "en": "Ports on: $portsOn",
+          "zh": "已开启端口：$portsOn"
+        }
+      },
+      "size": 12957,
+      "sha256": "6a8b206a02e6c5a687a1b96a87dadf37a751aab6a18b66fb7992428bd14dd415"
+    },
+    {
+      "id": "exsys/ex-1596hmvs-pl",
+      "name": {
+        "vi": "Hub USB EX-1596HMVS-PL",
+        "en": "EX-1596HMVS-PL USB hub",
+        "zh": "EX-1596HMVS-PL USB 集线器"
+      },
+      "manufacturer": "EXSYS",
+      "model": "EX-1596HMVS-PL",
+      "kind": {
+        "vi": "Hub USB có quản lý",
+        "en": "Managed USB hub",
+        "zh": "可管理 USB 集线器"
+      },
+      "description": {
+        "vi": "Thiết bị mẫu theo cổng COM điều khiển của hub USB 6 cổng EXSYS EX-1596HMVS-PL (bản mạch không vỏ của EX-1596HMVS). Nhận lệnh chữ kết thúc bằng CR: ?Q hỏi loại máy, GP đọc trạng thái cổng, SP đặt, FP đặt và lưu, WP lưu, CP đổi mật khẩu, RD về mặc định, RH khởi động lại rồi ngắt kết nối. Mật khẩu mặc định pass. Cổng đang bật nằm ở biến portsOn, ví dụ P1+P3, dấu - là tắt hết. Chỉ giả lập phần điều khiển, không cấp nguồn hay nối thiết bị USB. Bit của cổng không có phải gửi là 1 như phần mềm của hãng. Hãng không công bố giao thức; làm theo dữ liệu bắt từ hub EX-1504HMS cùng dòng, chưa so với máy EX-1596HMVS-PL. RD bật lại mọi cổng là giả định. Chuỗi nhận dạng CENTOS000106v04 là suy ra từ hub 4 cổng, sửa ở biến identity.",
+        "en": "Sample device modelled on the COM control port of the EXSYS EX-1596HMVS-PL 6-port USB hub (the board version of the EX-1596HMVS). It takes text commands ending in CR: ?Q identifies the hub, GP reads the port states, SP sets them, FP sets and saves, WP saves, CP changes the password, RD restores defaults, RH restarts and drops the connection. The default password is pass. The variable portsOn holds the ports that are on, for example P1+P3; - means all off. Only the control side is simulated: no USB power or data. Bits of missing ports must be sent as 1, as the vendor's software does. The vendor does not publish the protocol; this follows traffic captured from the related EX-1504HMS and has not been compared with a real EX-1596HMVS-PL. RD turning all ports on is an assumption. The identity text CENTOS000106v04 is inferred from the 4-port hub; change it in the variable identity.",
+        "zh": "以 EXSYS EX-1596HMVS-PL 6 口 USB 集线器（EX-1596HMVS 的无外壳板卡版）的 COM 控制口为原型的示例设备。接收以 CR 结尾的文本命令：?Q 查询型号，GP 读取端口状态，SP 设置，FP 设置并保存，WP 保存，CP 修改密码，RD 恢复默认，RH 重启并断开连接。默认密码为 pass。变量 portsOn 为已开启的端口，例如 P1+P3，- 表示全部关闭。仅模拟控制部分，不提供 USB 供电或数据。不存在的端口对应位须发送 1，与厂商软件一致。厂商未公开协议；本设备依据同系列 EX-1504HMS 的抓包数据制作，未与真实 EX-1596HMVS-PL 核对。RD 会开启所有端口属于假设。 标识文本 CENTOS000106v04 由 4 口集线器推断而来，可在变量 identity 中修改。"
+      },
+      "connection": "USB COM, 9600 8N1",
+      "version": "1.0.0",
+      "author": "Manh Nguyen",
+      "texts": {
+        "Hub USB EX-1596HMVS-PL": {
+          "en": "EX-1596HMVS-PL USB hub",
+          "zh": "EX-1596HMVS-PL USB 集线器"
+        },
+        "Sẵn sàng": {
+          "en": "Ready",
+          "zh": "就绪"
+        },
+        "Nút Reset": {
+          "en": "Reset button",
+          "zh": "复位按钮"
+        },
+        "Cổng đang bật: $portsOn": {
+          "en": "Ports on: $portsOn",
+          "zh": "已开启端口：$portsOn"
+        }
+      },
+      "size": 19510,
+      "sha256": "d6f5794f676075188518a35782c4b2a99a28ec9917edf0e5891cbf63a4a21ef4"
+    },
+    {
       "id": "framelab/scale",
       "name": {
-        "vi": "Cân điện tử (test)",
-        "en": "Scale (test)",
-        "zh": "电子秤（测试）"
+        "vi": "Cân điện tử",
+        "en": "Scale",
+        "zh": "电子秤"
       },
       "manufacturer": "FrameLab",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "author": "Manh Nguyen",
       "kind": {
         "vi": "Cân",
@@ -22,9 +108,9 @@
         "zh": "FrameLab 的示例设备，不对应任何厂商的秤。帧包含 STX、ETX 和 XOR 校验和。软件可逐次查询重量，或开启每 100 ms 的连续发送。"
       },
       "texts": {
-        "Cân điện tử (test)": {
-          "en": "Scale (test)",
-          "zh": "电子秤（测试）"
+        "Cân điện tử": {
+          "en": "Scale",
+          "zh": "电子秤"
         },
         "Gửi liên tục": {
           "en": "Streaming",
@@ -39,15 +125,15 @@
           "zh": "第 $count 次读取：$weight kg"
         }
       },
-      "size": 2024,
-      "sha256": "d446b87e9509cc73fee41f3282791a1edf481b01b9d9a5ea24d2a761b291c6a2"
+      "size": 2017,
+      "sha256": "51e28fd22e10b776e4eb5851811fd66ffbcddb76a3e0d16aeb19073e28293936"
     },
     {
       "id": "jbmia/pjlink",
       "name": {
-        "vi": "Máy chiếu PJLink (test)",
-        "en": "PJLink projector (test)",
-        "zh": "PJLink 投影机（测试）"
+        "vi": "Máy chiếu PJLink",
+        "en": "PJLink projector",
+        "zh": "PJLink 投影机"
       },
       "manufacturer": "JBMIA",
       "model": "PJLink Class 1",
@@ -62,12 +148,12 @@
         "zh": "遵循 JBMIA PJLink Class 1 标准的示例设备，适用于 Epson、Sony、Canon、BenQ 等多家厂商的投影机。开关机带 5 秒预热和冷却，支持切换输入、画面和声音静音、灯泡时间和错误状态。按钮可产生灯泡、温度和滤网错误。无密码，30 秒后不会自动断开，仅接受大写指令。软件通常连接 TCP 端口 4352。依据 1.04 版规范制作，未与真实投影机核对。"
       },
       "connection": "TCP 4352",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "author": "Manh Nguyen",
       "texts": {
-        "Máy chiếu PJLink (test)": {
-          "en": "PJLink projector (test)",
-          "zh": "PJLink 投影机（测试）"
+        "Máy chiếu PJLink": {
+          "en": "PJLink projector",
+          "zh": "PJLink 投影机"
         },
         "Chờ": {
           "en": "Standby",
@@ -106,15 +192,15 @@
           "zh": "清除错误"
         }
       },
-      "size": 14267,
-      "sha256": "615b513c699d33968302b9dedb7aea06ad8fa3390bad4782a2b30096e6580d8b"
+      "size": 14260,
+      "sha256": "73e27a771c4e3794611994bd4aa7cb40d767c56cd3fe905ee4a662282dc15060"
     },
     {
       "id": "mettler-toledo/mt-sics",
       "name": {
-        "vi": "Cân MT-SICS (test)",
-        "en": "MT-SICS balance (test)",
-        "zh": "MT-SICS 天平（测试）"
+        "vi": "Cân MT-SICS",
+        "en": "MT-SICS balance",
+        "zh": "MT-SICS 天平"
       },
       "manufacturer": "Mettler Toledo",
       "model": "MT-SICS",
@@ -129,12 +215,12 @@
         "zh": "适用于使用 Mettler Toledo MT-SICS 指令集的天平的示例设备：称重（S、SI、SIR）、清零（Z、ZI）、去皮（T、TI、TA、TAC）、天平信息（I0 至 I5）、屏幕文字（D、DW）和复位（@）。按钮可模拟不稳定、超载和欠载。变量 weight 为净重。不含 K、SR 指令和预设皮重。依据 MT-SICS 手册制作，未与真实天平核对。"
       },
       "connection": "RS-232",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "author": "Manh Nguyen",
       "texts": {
-        "Cân MT-SICS (test)": {
-          "en": "MT-SICS balance (test)",
-          "zh": "MT-SICS 天平（测试）"
+        "Cân MT-SICS": {
+          "en": "MT-SICS balance",
+          "zh": "MT-SICS 天平"
         },
         "Sẵn sàng": {
           "en": "Ready",
@@ -169,19 +255,19 @@
           "zh": "屏幕：$msg.text"
         }
       },
-      "size": 14707,
-      "sha256": "26ed8ad073e9305166fd88d8ea45e49c3f75f10459e39e6cbc0dcf00197c9658"
+      "size": 14700,
+      "sha256": "69a0c75aa4432dcee55a352e916462184bcb1658ff585208c4fcd3e7a29526e6"
     },
     {
       "id": "newland/em27",
       "name": {
-        "vi": "Máy quét EM27 (test)",
-        "en": "EM27 scanner (test)",
-        "zh": "EM27 扫码器（测试）"
+        "vi": "Máy quét EM27",
+        "en": "EM27 scanner",
+        "zh": "EM27 扫码器"
       },
       "manufacturer": "Newland",
       "model": "NLS-EM27",
-      "version": "1.0.1",
+      "version": "1.0.2",
       "author": "Manh Nguyen",
       "kind": {
         "vi": "Máy quét mã vạch",
@@ -195,9 +281,9 @@
       },
       "connection": "USB CDC, 9600 8N1",
       "texts": {
-        "Máy quét EM27 (test)": {
-          "en": "EM27 scanner (test)",
-          "zh": "EM27 扫码器（测试）"
+        "Máy quét EM27": {
+          "en": "EM27 scanner",
+          "zh": "EM27 扫码器"
         },
         "Đang đọc": {
           "en": "Reading",
@@ -228,15 +314,15 @@
           "zh": "仅列出，尚未模拟单独恢复 Code 11 默认值"
         }
       },
-      "size": 4507,
-      "sha256": "d8d8595128b43211f978dac16e8a506367cea48f76acea04e2d449e7bd876b42"
+      "size": 4500,
+      "sha256": "d22bd71faac7c89deb1268a35f8371ec4233c4f6391b3be891a9cc526d7595a7"
     },
     {
       "id": "peacefair/pzem-004t",
       "name": {
-        "vi": "Đồng hồ điện PZEM-004T (test)",
-        "en": "PZEM-004T energy meter (test)",
-        "zh": "PZEM-004T 电能表（测试）"
+        "vi": "Đồng hồ điện PZEM-004T",
+        "en": "PZEM-004T energy meter",
+        "zh": "PZEM-004T 电能表"
       },
       "manufacturer": "Peacefair",
       "model": "PZEM-004T-10A v3.0",
@@ -251,12 +337,12 @@
         "zh": "以 10 A 型 PZEM-004T v3.0 电能模块为原型的示例设备，使用 Modbus RTU。读取电压、电流、功率、电能、频率、功率因数和过载报警（功能码 04），读写报警阈值和地址（03、06），清除电能（42）。地址为 1，通用地址 F8 也可使用。变量采用寄存器单位，例如 voltage_x10 = 2200 表示 220.0 V。可从寄存器 0 开始读取任意数量，或逐个读取。按钮可改变负载；电能不会自动增加。依据手册制作，未与真实电表核对。"
       },
       "connection": "TTL UART, 9600 8N1",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "author": "Manh Nguyen",
       "texts": {
-        "Đồng hồ điện PZEM-004T (test)": {
-          "en": "PZEM-004T energy meter (test)",
-          "zh": "PZEM-004T 电能表（测试）"
+        "Đồng hồ điện PZEM-004T": {
+          "en": "PZEM-004T energy meter",
+          "zh": "PZEM-004T 电能表"
         },
         "Sẵn sàng": {
           "en": "Ready",
@@ -279,15 +365,15 @@
           "zh": "忽略发往地址 $msg.addr 的指令"
         }
       },
-      "size": 15855,
-      "sha256": "de5ad4cdae108b3138ee7b43a6dc3bdc4f64e3314fc1c92b32d49b4a3c9d6137"
+      "size": 15848,
+      "sha256": "060f5d4cdcfe4c2e42159192a33f9fcac2c17aed2c3769aac44df3aebbda0d17"
     },
     {
       "id": "rtscan/rt236",
       "name": {
-        "vi": "Máy quét RT236 (test)",
-        "en": "RT236 scanner (test)",
-        "zh": "RT236 扫码器（测试）"
+        "vi": "Máy quét RT236",
+        "en": "RT236 scanner",
+        "zh": "RT236 扫码器"
       },
       "manufacturer": "RTscan",
       "model": "RT236",
@@ -302,12 +388,12 @@
         "zh": "以 RTscan RT236 固定式扫描器为原型的示例设备。用 1B 31 开始读码，用 1B 30 停止，然后点击“扫描”发送变量 barcode 中的条码；结尾字符在变量 suffix 中。接收 NLS0302010; 等 NLS 命令以切换读码模式，回复 06 或 15，并应答 ? 和 ESN 查询。其他设置会被接受但不起作用。命令手册适用于 RT204 至 RT209 和 RT230H，未提及 RT236；本设备假定 RT236 与 RT230H 使用相同命令。未与真实设备核对。"
       },
       "connection": "USB COM, RS-232",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "author": "Manh Nguyen",
       "texts": {
-        "Máy quét RT236 (test)": {
-          "en": "RT236 scanner (test)",
-          "zh": "RT236 扫码器（测试）"
+        "Máy quét RT236": {
+          "en": "RT236 scanner",
+          "zh": "RT236 扫码器"
         },
         "Chờ": {
           "en": "Idle",
@@ -326,15 +412,15 @@
           "zh": "扫描"
         }
       },
-      "size": 12828,
-      "sha256": "83229373591b2958e7b98fb7e1c989b355c98b3fed90493f594691a3d7bdd137"
+      "size": 12821,
+      "sha256": "8ea52520523d0801c62cd9a34b4c643c9e37ca5993c09d5798399242337d71fe"
     },
     {
       "id": "rtscan/rt830c",
       "name": {
-        "vi": "Máy quét RT830C (test)",
-        "en": "RT830C scanner (test)",
-        "zh": "RT830C 扫码器（测试）"
+        "vi": "Máy quét RT830C",
+        "en": "RT830C scanner",
+        "zh": "RT830C 扫码器"
       },
       "manufacturer": "RTscan",
       "model": "RT830C",
@@ -349,12 +435,12 @@
         "zh": "以 RTscan RT830C 固定式二维码扫描器为原型的示例设备。用 02 F4 03 开始读码，用 02 F5 03 停止，然后点击“扫描”发送变量 barcode 中的条码。支持触发和自动模式，可设置和查询波特率与校验位，并可在条码后添加 CR、LF、CR LF 或 Tab。其他设置会被接受但不起作用。修改波特率只保存数值，不改变端口速度。不支持图像采集。依据命令手册 1.3 版制作，未与真实设备核对。"
       },
       "connection": "USB COM, RS-232 / TTL, 115200 8N1",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "author": "Manh Nguyen",
       "texts": {
-        "Máy quét RT830C (test)": {
-          "en": "RT830C scanner (test)",
-          "zh": "RT830C 扫码器（测试）"
+        "Máy quét RT830C": {
+          "en": "RT830C scanner",
+          "zh": "RT830C 扫码器"
         },
         "Chờ": {
           "en": "Idle",
@@ -373,15 +459,15 @@
           "zh": "扫描"
         }
       },
-      "size": 13004,
-      "sha256": "6fc4ddafb7e8b0657877ea334224c5033a16a691d2632e8162c68dc213011e04"
+      "size": 12997,
+      "sha256": "f20a7179b5611173d8f2bb0ecea707a8fb6b6ca086e9a10ef1f3257cf09416c9"
     },
     {
       "id": "u-blox/m8",
       "name": {
-        "vi": "GPS NMEA (test)",
-        "en": "NMEA GPS (test)",
-        "zh": "NMEA GPS（测试）"
+        "vi": "GPS NMEA",
+        "en": "NMEA GPS",
+        "zh": "NMEA GPS"
       },
       "manufacturer": "u-blox",
       "model": "NEO-M8",
@@ -396,12 +482,12 @@
         "zh": "以仅使用 GPS 卫星的 u-blox M8 接收器为原型的示例设备。每秒主动发送带校验和的 NMEA 语句 RMC、VTG、GGA、GSA、GSV 和 GLL。连接后先搜星 5 秒才有位置。按钮可丢失和恢复信号、开始移动和停止；移动时以 36 km/h 直行，然后折返。位置、日期和时间由变量设置，时间不跟随电脑。忽略 UBX 指令。依据手册制作，未与真实设备核对。"
       },
       "connection": "UART, 9600 8N1",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "author": "Manh Nguyen",
       "texts": {
-        "GPS NMEA (test)": {
-          "en": "NMEA GPS (test)",
-          "zh": "NMEA GPS（测试）"
+        "GPS NMEA": {
+          "en": "NMEA GPS",
+          "zh": "NMEA GPS"
         },
         "Chưa có kết nối": {
           "en": "No connection",
@@ -440,8 +526,8 @@
           "zh": "停止移动"
         }
       },
-      "size": 18076,
-      "sha256": "110dc409f6b9f9842473ec3edb7864a2fa33c6aabb7c086dd0f4c53285fec4f1"
+      "size": 18069,
+      "sha256": "31eb1bf6baf0f86469d7dfc9ad272ff911a9aadf5fc817166014c74ee529fe38"
     }
   ]
 }

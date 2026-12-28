@@ -21,7 +21,7 @@ try {
   await p.getByRole("button", { name: "Thêm thiết bị" }).click();
   await p.getByRole("button", { name: /^Plugins…/ }).click();
   await p.locator("[data-plugin='newland/em27']").getByRole("button", { name: "Thêm", exact: true }).click();
-  await p.locator(".side").getByText("Máy quét EM27 (test)").waitFor();
+  await p.locator(".side").getByText("Máy quét EM27").waitFor();
   await p.getByLabel("Địa chỉ lắng nghe").fill("127.0.0.1:9327");
   await dialog("Lưu*", join(dir, "một hai.json"));
   await has(join(dir, "một hai.json"), (t) => JSON.parse(t).devices.length === 1);
@@ -32,7 +32,7 @@ try {
   for (const s of ["@SCNENA*", "@SCNMOD*"]) { await expectReply(c, cmd(s), ok(s === "@SCNENA*" ? "@SCNENA1" : "@SCNMOD2"), s); await sleep(100); }
   await sleep(200);
   await dialog("Xuất chữ", join(dir, "log.txt"));
-  await has(join(dir, "log.txt"), (t) => t.includes("Máy quét EM27 (test)\tnhận\t") && t.includes("Đã kết nối"));
+  await has(join(dir, "log.txt"), (t) => t.includes("Máy quét EM27\tnhận\t") && t.includes("Đã kết nối"));
   await dialog("Xuất lưu lượng", join(dir, "x.jsonl"));
   await has(join(dir, "x.jsonl"), (t) => t.trim().split("\n").length === 5);
   c.socket.destroy();
@@ -47,7 +47,7 @@ try {
   await p.getByRole("button", { name: "Mới", exact: true }).click();
   await p.getByText("chưa lưu").waitFor();
   await dialog("Mở", join(dir, "một hai.json"));
-  await p.locator(".side").getByText("Máy quét EM27 (test)").waitFor();
+  await p.locator(".side").getByText("Máy quét EM27").waitFor();
   assert.deepEqual(a.problems, []);
   console.log("file và hộp thoại: đạt");
 } catch (e) {

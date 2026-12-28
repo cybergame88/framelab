@@ -376,3 +376,48 @@ fn rt236_follows_the_rt230h_manual() {
     assert_eq!(ask(&mut s, "nls0302000;"), "06");
     assert_eq!(scan(&mut s), "");
 }
+
+/// Lệnh và câu trả lời bắt từ hub EX-1504HMS thật (thư mục logs của dự án pycusb).
+#[test]
+fn exsys_hubs_follow_captured_traffic() {
+    let mut s = Sim::new("exsys/ex-1594hms-pl");
+    s.connect(1);
+    for (ask, want) in [
+        ("?Q\r", "CENTOS000104v04\r\n"),
+        ("GP\r", "FFFFFFFF\r\n"),
+        ("FPpass    FBFFFFFF\r", "GFBFFFFFF\r\n"),
+        ("GP\r", "FBFFFFFF\r\n"),
+        ("SPpass    FFFFFFFF\r", "GFFFFFFFF\r\n"),
+        ("SPpass    F0FFFFFF\r", "GF0FFFFFF\r\n"),
+        ("GP\r", "F0FFFFFF\r\n"),
+        ("CPbaby    pass    \r", "E01\r\n"),
+        ("CPpass    baby    \r", "Gbaby    \r\n"),
+        ("SPpass    FFFFFFFF\r", "E01\r\n"),
+        ("GP\r", "F0FFFFFF\r\n"),
+        ("SPbaby    FAFFFFFF\r", "GFAFFFFFF\r\n"),
+        ("CPbaby    1234    \r", "G1234    \r\n"),
+        ("RHpass    \r", "E01\r\n"),
+        ("RH1234    \r", ""),
+        ("GP\r", "FBFFFFFF\r\n"),
+        ("SP1234    F1FFFFFF\r", "GF1FFFFFF\r\n"),
+        ("WP1234    \r", "G\r\n"),
+        ("SP1234    FFFFFFFF\r", "GFFFFFFFF\r\n"),
+    ] {
+        assert_eq!(s.ask(ask), want, "{ask}");
+    }
+    s.input(Input::Button("Nút Reset"));
+    assert_eq!(s.ask("GP\r"), "F1FFFFFF\r\n", "bật lại theo trạng thái đã lưu");
+    s.input(Input::SetVariable("portsOn", "P1+P3"));
+    assert_eq!(s.ask("GP\r"), "F5FFFFFF\r\n");
+    assert_eq!(s.ask("RD1234    \r"), "G\r\n");
+    assert_eq!(s.ask("SPpass    FEFFFFFF\r"), "GFEFFFFFF\r\n", "mật khẩu về mặc định");
+
+    let mut s = Sim::new("exsys/ex-1596hmvs-pl");
+    s.connect(1);
+    assert_eq!(s.ask("?Q\r"), "CENTOS000106v04\r\n");
+    // Mọi tổ hợp của 6 cổng.
+    for v in 0xC0..=0xFF {
+        assert_eq!(s.ask(&format!("SPpass    {v:02X}FFFFFF\r")), format!("G{v:02X}FFFFFF\r\n"));
+        assert_eq!(s.ask("GP\r"), format!("{v:02X}FFFFFF\r\n"));
+    }
+}

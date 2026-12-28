@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "devices": [
     {
-      "name": "Cân MT-SICS (test)",
+      "name": "Cân MT-SICS",
       "transport": { "type": "tcpServer", "listen": "127.0.0.1:9029" },
       "framing": { "type": "delimiter", "end": "0D 0A", "maxLength": 256, "timeoutMs": 2000 },
       "variables": {

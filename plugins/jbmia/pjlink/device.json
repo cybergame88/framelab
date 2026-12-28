@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "devices": [
     {
-      "name": "Máy chiếu PJLink (test)",
+      "name": "Máy chiếu PJLink",
       "transport": { "type": "tcpServer", "listen": "127.0.0.1:4352" },
       "framing": { "type": "delimiter", "end": "0D", "maxLength": 256, "timeoutMs": 5000 },
       "variables": {

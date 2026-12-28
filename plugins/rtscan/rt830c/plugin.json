@@ -1,8 +1,8 @@
 {
   "name": {
-    "vi": "Máy quét RT830C (test)",
-    "en": "RT830C scanner (test)",
-    "zh": "RT830C 扫码器（测试）"
+    "vi": "Máy quét RT830C",
+    "en": "RT830C scanner",
+    "zh": "RT830C 扫码器"
   },
   "manufacturer": "RTscan",
   "model": "RT830C",
@@ -17,12 +17,12 @@
     "zh": "以 RTscan RT830C 固定式二维码扫描器为原型的示例设备。用 02 F4 03 开始读码，用 02 F5 03 停止，然后点击“扫描”发送变量 barcode 中的条码。支持触发和自动模式，可设置和查询波特率与校验位，并可在条码后添加 CR、LF、CR LF 或 Tab。其他设置会被接受但不起作用。修改波特率只保存数值，不改变端口速度。不支持图像采集。依据命令手册 1.3 版制作，未与真实设备核对。"
   },
   "connection": "USB COM, RS-232 / TTL, 115200 8N1",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "author": "Manh Nguyen",
   "texts": {
-    "Máy quét RT830C (test)": {
-      "en": "RT830C scanner (test)",
-      "zh": "RT830C 扫码器（测试）"
+    "Máy quét RT830C": {
+      "en": "RT830C scanner",
+      "zh": "RT830C 扫码器"
     },
     "Chờ": {
       "en": "Idle",

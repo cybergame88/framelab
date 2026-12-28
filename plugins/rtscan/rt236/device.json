@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "devices": [
     {
-      "name": "Máy quét RT236 (test)",
+      "name": "Máy quét RT236",
       "transport": {
         "type": "tcpServer",
         "listen": "127.0.0.1:9029"

@@ -1,8 +1,8 @@
 {
   "name": {
-    "vi": "Máy chiếu PJLink (test)",
-    "en": "PJLink projector (test)",
-    "zh": "PJLink 投影机（测试）"
+    "vi": "Máy chiếu PJLink",
+    "en": "PJLink projector",
+    "zh": "PJLink 投影机"
   },
   "manufacturer": "JBMIA",
   "model": "PJLink Class 1",
@@ -17,12 +17,12 @@
     "zh": "遵循 JBMIA PJLink Class 1 标准的示例设备，适用于 Epson、Sony、Canon、BenQ 等多家厂商的投影机。开关机带 5 秒预热和冷却，支持切换输入、画面和声音静音、灯泡时间和错误状态。按钮可产生灯泡、温度和滤网错误。无密码，30 秒后不会自动断开，仅接受大写指令。软件通常连接 TCP 端口 4352。依据 1.04 版规范制作，未与真实投影机核对。"
   },
   "connection": "TCP 4352",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "author": "Manh Nguyen",
   "texts": {
-    "Máy chiếu PJLink (test)": {
-      "en": "PJLink projector (test)",
-      "zh": "PJLink 投影机（测试）"
+    "Máy chiếu PJLink": {
+      "en": "PJLink projector",
+      "zh": "PJLink 投影机"
     },
     "Chờ": {
       "en": "Standby",
