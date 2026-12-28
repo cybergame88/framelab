@@ -1,0 +1,614 @@
+{
+  "schemaVersion": 1,
+  "devices": [
+    {
+      "name": "Máy quét RT236 (test)",
+      "transport": {
+        "type": "tcpServer",
+        "listen": "127.0.0.1:9029"
+      },
+      "framing": {
+        "type": "idle",
+        "gapMs": 20,
+        "maxLength": 512
+      },
+      "variables": {
+        "barcode": "QR-0001",
+        "suffix": "0D",
+        "mode": "000",
+        "esn": "FRAMELAB-0236",
+        "esnLength": 13
+      },
+      "messages": {
+        "Ping": {
+          "fields": [
+            {
+              "const": "3F"
+            }
+          ]
+        },
+        "Pong": {
+          "fields": [
+            {
+              "const": "21"
+            }
+          ]
+        },
+        "Ack": {
+          "fields": [
+            {
+              "const": "06"
+            }
+          ]
+        },
+        "Nak": {
+          "fields": [
+            {
+              "const": "15"
+            }
+          ]
+        },
+        "TriggerOn": {
+          "fields": [
+            {
+              "const": "1B 31"
+            }
+          ]
+        },
+        "TriggerOff": {
+          "fields": [
+            {
+              "const": "1B 30"
+            }
+          ]
+        },
+        "Auto": {
+          "fields": [
+            {
+              "const": "1B 32"
+            }
+          ]
+        },
+        "Continuous": {
+          "fields": [
+            {
+              "const": "1B 33"
+            }
+          ]
+        },
+        "AskEsn": {
+          "fields": [
+            {
+              "const": "7E 00"
+            },
+            {
+              "name": "len",
+              "type": "length",
+              "size": 2,
+              "from": "type",
+              "to": "data"
+            },
+            {
+              "name": "type",
+              "const": "33"
+            },
+            {
+              "name": "data",
+              "const": "48 30 32 30"
+            },
+            {
+              "type": "checksum",
+              "algorithm": "xor8",
+              "from": "len",
+              "prefix": "FF"
+            }
+          ]
+        },
+        "AskMode": {
+          "fields": [
+            {
+              "const": "7E 00"
+            },
+            {
+              "name": "len",
+              "type": "length",
+              "size": 2,
+              "from": "type",
+              "to": "data"
+            },
+            {
+              "name": "type",
+              "const": "33"
+            },
+            {
+              "name": "data",
+              "const": "44 30 30 30"
+            },
+            {
+              "type": "checksum",
+              "algorithm": "xor8",
+              "from": "len",
+              "prefix": "FF"
+            }
+          ]
+        },
+        "Esn": {
+          "fields": [
+            {
+              "const": "02 00"
+            },
+            {
+              "name": "len",
+              "type": "length",
+              "size": 2,
+              "from": "type",
+              "to": "data"
+            },
+            {
+              "name": "type",
+              "const": "34"
+            },
+            {
+              "name": "id",
+              "const": "30 32"
+            },
+            {
+              "type": "asciiNumber",
+              "name": "size",
+              "width": 2,
+              "pad": "0",
+              "value": "$esnLength"
+            },
+            {
+              "type": "string",
+              "name": "data",
+              "value": "$esn"
+            },
+            {
+              "type": "checksum",
+              "algorithm": "xor8",
+              "from": "len",
+              "prefix": "FF"
+            }
+          ]
+        },
+        "Mode": {
+          "fields": [
+            {
+              "const": "02 00"
+            },
+            {
+              "name": "len",
+              "type": "length",
+              "size": 2,
+              "from": "type",
+              "to": "data"
+            },
+            {
+              "name": "type",
+              "const": "34"
+            },
+            {
+              "type": "string",
+              "name": "data",
+              "value": "$mode"
+            },
+            {
+              "type": "checksum",
+              "algorithm": "xor8",
+              "from": "len",
+              "prefix": "FF"
+            }
+          ]
+        },
+        "UpperTrigger": {
+          "fields": [
+            {
+              "const": "4E 4C 53"
+            },
+            {
+              "const": "30333032303030"
+            },
+            {
+              "const": "3B"
+            }
+          ]
+        },
+        "UpperAuto": {
+          "fields": [
+            {
+              "const": "4E 4C 53"
+            },
+            {
+              "const": "30333032303130"
+            },
+            {
+              "const": "3B"
+            }
+          ]
+        },
+        "UpperContinuous": {
+          "fields": [
+            {
+              "const": "4E 4C 53"
+            },
+            {
+              "const": "30333032303230"
+            },
+            {
+              "const": "3B"
+            }
+          ]
+        },
+        "UpperSet": {
+          "fields": [
+            {
+              "const": "4E 4C 53"
+            },
+            {
+              "type": "string",
+              "name": "code",
+              "length": 7
+            },
+            {
+              "type": "string",
+              "name": "value"
+            },
+            {
+              "const": "3B"
+            }
+          ]
+        },
+        "LowerTrigger": {
+          "fields": [
+            {
+              "const": "6E 6C 73"
+            },
+            {
+              "const": "30333032303030"
+            },
+            {
+              "const": "3B"
+            }
+          ]
+        },
+        "LowerAuto": {
+          "fields": [
+            {
+              "const": "6E 6C 73"
+            },
+            {
+              "const": "30333032303130"
+            },
+            {
+              "const": "3B"
+            }
+          ]
+        },
+        "LowerContinuous": {
+          "fields": [
+            {
+              "const": "6E 6C 73"
+            },
+            {
+              "const": "30333032303230"
+            },
+            {
+              "const": "3B"
+            }
+          ]
+        },
+        "LowerSet": {
+          "fields": [
+            {
+              "const": "6E 6C 73"
+            },
+            {
+              "type": "string",
+              "name": "code",
+              "length": 7
+            },
+            {
+              "type": "string",
+              "name": "value"
+            },
+            {
+              "const": "3B"
+            }
+          ]
+        },
+        "Barcode": {
+          "fields": [
+            {
+              "type": "string",
+              "name": "data",
+              "value": "$barcode"
+            },
+            {
+              "type": "bytes",
+              "name": "suffix",
+              "value": "$suffix"
+            }
+          ]
+        }
+      },
+      "flow": {
+        "initial": "Chờ",
+        "scope": "device",
+        "states": {
+          "Chờ": {
+            "on": [
+              {
+                "event": {
+                  "received": "TriggerOn"
+                },
+                "do": [
+                  {
+                    "send": "Ack"
+                  }
+                ],
+                "goto": "Đang đọc"
+              }
+            ]
+          },
+          "Đang đọc": {
+            "on": [
+              {
+                "event": {
+                  "button": "Quét"
+                },
+                "do": [
+                  {
+                    "send": "Barcode"
+                  }
+                ],
+                "goto": "Chờ"
+              },
+              {
+                "event": {
+                  "received": "TriggerOff"
+                },
+                "do": [
+                  {
+                    "send": "Ack"
+                  }
+                ],
+                "goto": "Chờ"
+              },
+              {
+                "event": {
+                  "afterMs": 3000
+                },
+                "goto": "Chờ"
+              }
+            ]
+          },
+          "Tự đọc": {
+            "on": [
+              {
+                "event": {
+                  "button": "Quét"
+                },
+                "do": [
+                  {
+                    "send": "Barcode"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "any": [
+          {
+            "event": {
+              "received": "Ping"
+            },
+            "do": [
+              {
+                "send": "Pong"
+              }
+            ]
+          },
+          {
+            "event": {
+              "received": "AskEsn"
+            },
+            "do": [
+              {
+                "send": "Esn"
+              }
+            ]
+          },
+          {
+            "event": {
+              "received": "AskMode"
+            },
+            "do": [
+              {
+                "send": "Mode"
+              }
+            ]
+          },
+          {
+            "event": {
+              "received": "UpperTrigger"
+            },
+            "do": [
+              {
+                "send": "Ack"
+              },
+              {
+                "assign": {
+                  "mode": "000"
+                }
+              }
+            ],
+            "goto": "Chờ"
+          },
+          {
+            "event": {
+              "received": "UpperAuto"
+            },
+            "do": [
+              {
+                "send": "Ack"
+              },
+              {
+                "assign": {
+                  "mode": "001"
+                }
+              }
+            ],
+            "goto": "Tự đọc"
+          },
+          {
+            "event": {
+              "received": "UpperContinuous"
+            },
+            "do": [
+              {
+                "send": "Ack"
+              },
+              {
+                "assign": {
+                  "mode": "002"
+                }
+              }
+            ],
+            "goto": "Tự đọc"
+          },
+          {
+            "event": {
+              "received": "UpperSet"
+            },
+            "do": [
+              {
+                "send": "Ack"
+              }
+            ]
+          },
+          {
+            "event": {
+              "received": "LowerTrigger"
+            },
+            "do": [
+              {
+                "send": "Ack"
+              },
+              {
+                "assign": {
+                  "mode": "000"
+                }
+              }
+            ],
+            "goto": "Chờ"
+          },
+          {
+            "event": {
+              "received": "LowerAuto"
+            },
+            "do": [
+              {
+                "send": "Ack"
+              },
+              {
+                "assign": {
+                  "mode": "001"
+                }
+              }
+            ],
+            "goto": "Tự đọc"
+          },
+          {
+            "event": {
+              "received": "LowerContinuous"
+            },
+            "do": [
+              {
+                "send": "Ack"
+              },
+              {
+                "assign": {
+                  "mode": "002"
+                }
+              }
+            ],
+            "goto": "Tự đọc"
+          },
+          {
+            "event": {
+              "received": "LowerSet"
+            },
+            "do": [
+              {
+                "send": "Ack"
+              }
+            ]
+          },
+          {
+            "event": {
+              "received": "Auto"
+            },
+            "do": [
+              {
+                "send": "Ack"
+              },
+              {
+                "assign": {
+                  "mode": "001"
+                }
+              }
+            ],
+            "goto": "Tự đọc"
+          },
+          {
+            "event": {
+              "received": "Continuous"
+            },
+            "do": [
+              {
+                "send": "Ack"
+              },
+              {
+                "assign": {
+                  "mode": "002"
+                }
+              }
+            ],
+            "goto": "Tự đọc"
+          },
+          {
+            "event": {
+              "received": "TriggerOn"
+            },
+            "do": [
+              {
+                "send": "Ack"
+              }
+            ]
+          },
+          {
+            "event": {
+              "received": "TriggerOff"
+            },
+            "do": [
+              {
+                "send": "Ack"
+              }
+            ]
+          },
+          {
+            "event": {
+              "unmatched": true
+            },
+            "do": [
+              {
+                "send": "Nak"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

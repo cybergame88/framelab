@@ -2,6 +2,10 @@
 
 [Tiếng Việt](../../CHANGELOG.md) | **English** | [简体中文](../zh-CN/CHANGELOG.md)
 
+## Unreleased
+
+- Two RTscan scanners in the Plugins store: RT830C and RT236. The Newland sample scanner is now named `EM27 scanner (test)`. FrameLab 0.4.3 and later show them right away, without an update.
+
 ## 0.5.0 (2026-12-28)
 
 - Modbus RTU, TCP and ASCII register table: enter or paste the table from a manual, and FrameLab answers reads and writes and reports errors by itself. Includes a help page and the sample project `modbus.json`.

@@ -1,0 +1,591 @@
+{
+  "schemaVersion": 1,
+  "devices": [
+    {
+      "name": "Máy quét RT830C (test)",
+      "transport": {
+        "type": "tcpServer",
+        "listen": "127.0.0.1:9029"
+      },
+      "framing": {
+        "type": "idle",
+        "gapMs": 20,
+        "maxLength": 512
+      },
+      "variables": {
+        "barcode": "QR-0001",
+        "suffix": "",
+        "baud": 8,
+        "parity": 2
+      },
+      "messages": {
+        "TriggerOn": {
+          "fields": [
+            {
+              "const": "02 F4 03"
+            }
+          ]
+        },
+        "TriggerOff": {
+          "fields": [
+            {
+              "const": "02 F5 03"
+            }
+          ]
+        },
+        "AskBaud": {
+          "fields": [
+            {
+              "const": "02 F0 03"
+            },
+            {
+              "const": "303630373032"
+            },
+            {
+              "const": "3F"
+            }
+          ]
+        },
+        "AskParity": {
+          "fields": [
+            {
+              "const": "02 F0 03"
+            },
+            {
+              "const": "303630373033"
+            },
+            {
+              "const": "3F"
+            }
+          ]
+        },
+        "Defaults": {
+          "fields": [
+            {
+              "const": "02 F0 03"
+            },
+            {
+              "const": "304430313030"
+            },
+            {
+              "type": "string",
+              "name": "store",
+              "length": 1
+            }
+          ]
+        },
+        "ModeTrigger": {
+          "fields": [
+            {
+              "const": "02 F0 03"
+            },
+            {
+              "const": "303931413030"
+            },
+            {
+              "type": "string",
+              "name": "store",
+              "length": 1
+            }
+          ]
+        },
+        "ModePresentation": {
+          "fields": [
+            {
+              "const": "02 F0 03"
+            },
+            {
+              "const": "303930393031"
+            },
+            {
+              "type": "string",
+              "name": "store",
+              "length": 1
+            }
+          ]
+        },
+        "SuffixCrLf": {
+          "fields": [
+            {
+              "const": "02 F0 03"
+            },
+            {
+              "const": "393930443041"
+            },
+            {
+              "type": "string",
+              "name": "store",
+              "length": 1
+            }
+          ]
+        },
+        "SuffixCr": {
+          "fields": [
+            {
+              "const": "02 F0 03"
+            },
+            {
+              "const": "39393044"
+            },
+            {
+              "type": "string",
+              "name": "store",
+              "length": 1
+            }
+          ]
+        },
+        "SuffixLf": {
+          "fields": [
+            {
+              "const": "02 F0 03"
+            },
+            {
+              "const": "39393041"
+            },
+            {
+              "type": "string",
+              "name": "store",
+              "length": 1
+            }
+          ]
+        },
+        "SuffixTab": {
+          "fields": [
+            {
+              "const": "02 F0 03"
+            },
+            {
+              "const": "39393039"
+            },
+            {
+              "type": "string",
+              "name": "store",
+              "length": 1
+            }
+          ]
+        },
+        "Set": {
+          "fields": [
+            {
+              "const": "02 F0 03"
+            },
+            {
+              "type": "string",
+              "name": "menu",
+              "length": 6
+            },
+            {
+              "type": "string",
+              "name": "value"
+            },
+            {
+              "const": "2E"
+            }
+          ]
+        },
+        "SetTemporary": {
+          "fields": [
+            {
+              "const": "02 F0 03"
+            },
+            {
+              "type": "string",
+              "name": "menu",
+              "length": 6
+            },
+            {
+              "type": "string",
+              "name": "value"
+            },
+            {
+              "const": "21"
+            }
+          ]
+        },
+        "Done": {
+          "fields": [
+            {
+              "type": "string",
+              "name": "setting"
+            },
+            {
+              "type": "string",
+              "name": "value",
+              "value": ""
+            },
+            {
+              "const": "06"
+            },
+            {
+              "type": "string",
+              "name": "end"
+            }
+          ]
+        },
+        "Barcode": {
+          "fields": [
+            {
+              "type": "string",
+              "name": "data",
+              "value": "$barcode"
+            },
+            {
+              "type": "bytes",
+              "name": "suffix",
+              "value": "$suffix"
+            }
+          ]
+        }
+      },
+      "flow": {
+        "initial": "Chờ",
+        "scope": "device",
+        "states": {
+          "Chờ": {
+            "on": [
+              {
+                "event": {
+                  "received": "TriggerOn"
+                },
+                "goto": "Đang đọc"
+              }
+            ]
+          },
+          "Đang đọc": {
+            "on": [
+              {
+                "event": {
+                  "button": "Quét"
+                },
+                "do": [
+                  {
+                    "send": "Barcode"
+                  }
+                ],
+                "goto": "Chờ"
+              },
+              {
+                "event": {
+                  "received": "TriggerOff"
+                },
+                "goto": "Chờ"
+              }
+            ]
+          },
+          "Tự đọc": {
+            "on": [
+              {
+                "event": {
+                  "button": "Quét"
+                },
+                "do": [
+                  {
+                    "send": "Barcode"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "any": [
+          {
+            "event": {
+              "received": "AskBaud"
+            },
+            "do": [
+              {
+                "send": "Done",
+                "with": {
+                  "setting": "060702",
+                  "end": "?",
+                  "value": "$baud"
+                }
+              }
+            ]
+          },
+          {
+            "event": {
+              "received": "AskParity"
+            },
+            "do": [
+              {
+                "send": "Done",
+                "with": {
+                  "setting": "060703",
+                  "end": "?",
+                  "value": "$parity"
+                }
+              }
+            ]
+          },
+          {
+            "event": {
+              "received": "Defaults"
+            },
+            "do": [
+              {
+                "send": "Done",
+                "with": {
+                  "setting": "0D0100",
+                  "end": "$msg.store"
+                }
+              },
+              {
+                "assign": {
+                  "baud": 8,
+                  "parity": 2,
+                  "suffix": ""
+                }
+              }
+            ],
+            "goto": "Chờ"
+          },
+          {
+            "event": {
+              "received": "ModeTrigger"
+            },
+            "do": [
+              {
+                "send": "Done",
+                "with": {
+                  "setting": "091A00",
+                  "end": "$msg.store"
+                }
+              }
+            ],
+            "goto": "Chờ"
+          },
+          {
+            "event": {
+              "received": "ModePresentation"
+            },
+            "do": [
+              {
+                "send": "Done",
+                "with": {
+                  "setting": "090901",
+                  "end": "$msg.store"
+                }
+              }
+            ],
+            "goto": "Tự đọc"
+          },
+          {
+            "event": {
+              "received": "SuffixCrLf"
+            },
+            "do": [
+              {
+                "send": "Done",
+                "with": {
+                  "setting": "990D0A",
+                  "end": "$msg.store"
+                }
+              },
+              {
+                "assign": {
+                  "suffix": "0D 0A"
+                }
+              }
+            ]
+          },
+          {
+            "event": {
+              "received": "SuffixCr"
+            },
+            "do": [
+              {
+                "send": "Done",
+                "with": {
+                  "setting": "990D",
+                  "end": "$msg.store"
+                }
+              },
+              {
+                "assign": {
+                  "suffix": "0D"
+                }
+              }
+            ]
+          },
+          {
+            "event": {
+              "received": "SuffixLf"
+            },
+            "do": [
+              {
+                "send": "Done",
+                "with": {
+                  "setting": "990A",
+                  "end": "$msg.store"
+                }
+              },
+              {
+                "assign": {
+                  "suffix": "0A"
+                }
+              }
+            ]
+          },
+          {
+            "event": {
+              "received": "SuffixTab"
+            },
+            "do": [
+              {
+                "send": "Done",
+                "with": {
+                  "setting": "9909",
+                  "end": "$msg.store"
+                }
+              },
+              {
+                "assign": {
+                  "suffix": "09"
+                }
+              }
+            ]
+          },
+          {
+            "event": {
+              "received": "Set"
+            },
+            "if": [
+              {
+                "left": "$msg.menu",
+                "op": "==",
+                "right": "060702"
+              }
+            ],
+            "do": [
+              {
+                "send": "Done",
+                "with": {
+                  "setting": "$msg.menu",
+                  "end": ".",
+                  "value": "$msg.value"
+                }
+              },
+              {
+                "assign": {
+                  "baud": "$msg.value"
+                }
+              }
+            ]
+          },
+          {
+            "event": {
+              "received": "Set"
+            },
+            "if": [
+              {
+                "left": "$msg.menu",
+                "op": "==",
+                "right": "060703"
+              }
+            ],
+            "do": [
+              {
+                "send": "Done",
+                "with": {
+                  "setting": "$msg.menu",
+                  "end": ".",
+                  "value": "$msg.value"
+                }
+              },
+              {
+                "assign": {
+                  "parity": "$msg.value"
+                }
+              }
+            ]
+          },
+          {
+            "event": {
+              "received": "Set"
+            },
+            "do": [
+              {
+                "send": "Done",
+                "with": {
+                  "setting": "$msg.menu",
+                  "end": ".",
+                  "value": "$msg.value"
+                }
+              }
+            ]
+          },
+          {
+            "event": {
+              "received": "SetTemporary"
+            },
+            "if": [
+              {
+                "left": "$msg.menu",
+                "op": "==",
+                "right": "060702"
+              }
+            ],
+            "do": [
+              {
+                "send": "Done",
+                "with": {
+                  "setting": "$msg.menu",
+                  "end": "!",
+                  "value": "$msg.value"
+                }
+              },
+              {
+                "assign": {
+                  "baud": "$msg.value"
+                }
+              }
+            ]
+          },
+          {
+            "event": {
+              "received": "SetTemporary"
+            },
+            "if": [
+              {
+                "left": "$msg.menu",
+                "op": "==",
+                "right": "060703"
+              }
+            ],
+            "do": [
+              {
+                "send": "Done",
+                "with": {
+                  "setting": "$msg.menu",
+                  "end": "!",
+                  "value": "$msg.value"
+                }
+              },
+              {
+                "assign": {
+                  "parity": "$msg.value"
+                }
+              }
+            ]
+          },
+          {
+            "event": {
+              "received": "SetTemporary"
+            },
+            "do": [
+              {
+                "send": "Done",
+                "with": {
+                  "setting": "$msg.menu",
+                  "end": "!",
+                  "value": "$msg.value"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

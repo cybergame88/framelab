@@ -34,7 +34,7 @@ Virtual COM ports need the usbip-win2 driver, which is included and installed fr
 
 ## Try it in a minute
 
-1. Click **Add device**, choose **Plugins…**, add `Barcode scanner (test)`, then **Run**.
+1. Click **Add device**, choose **Plugins…**, add `EM27 scanner (test)`, then **Run**.
 2. Connect your software to the TCP address of the device and send a command.
 3. Watch every byte in the **Log**. Press **F1** for help on the page you are viewing.
 

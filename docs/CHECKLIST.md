@@ -91,7 +91,8 @@
 - [x] Chọn baud từ danh sách, có mục cho tốc độ riêng
 - [x] Kho Plugins: thiết bị làm sẵn theo hãng, thư mục `plugins` trên git, tìm, xem chi tiết, thêm; có bản kèm khi không có mạng
 - [x] 4 thiết bị mẫu theo tài liệu công khai: MT-SICS, PJLink, GPS NMEA, PZEM-004T; trả lời khớp ví dụ trong tài liệu
-- [ ] So 4 thiết bị mẫu đó với máy thật
+- [x] Máy quét RTscan RT830C và RT236 trong kho Plugins, trả lời khớp ví dụ trong tài liệu
+- [ ] So 6 thiết bị mẫu làm theo tài liệu với máy thật, nhất là bộ lệnh của RT236
 - [ ] **Nghiệm thu:** làm được trọn vẹn trên máy sạch
 
 ## Giai đoạn 6: mở rộng

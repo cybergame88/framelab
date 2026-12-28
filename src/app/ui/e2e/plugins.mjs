@@ -21,7 +21,7 @@ try {
   await p.locator(".addmenu .menu").getByRole("button", { name: /^Plugins…/ }).click();
   await p.locator("[data-plugin]").first().waitFor();
   assert.deepEqual((await cards()).sort(), listed.map((x) => x.id).sort());
-  await p.getByRole("region", { name: "Newland", exact: true }).getByText("Máy quét mã (test)", { exact: true }).waitFor();
+  await p.getByRole("region", { name: "Newland", exact: true }).getByText("Máy quét EM27 (test)", { exact: true }).waitFor();
   await a.shot("plugins");
 
   step = "lọc và tìm";
@@ -39,7 +39,7 @@ try {
   await p.locator(".plugininfo").getByText("Settings, Barcode").waitFor();
   await a.shot("plugin-details");
   await button("Thêm vào project").click();
-  await p.locator(".side").getByText("Máy quét mã (test)", { exact: true }).waitFor();
+  await p.locator(".side").getByText("Máy quét EM27 (test)", { exact: true }).waitFor();
   await store();
   await p.locator("[data-plugin='newland/em27']").getByRole("button", { name: "Thêm", exact: true }).click();
   await until(async () => (await p.locator(".side .lamp").count()) === 2, "hai thiết bị");

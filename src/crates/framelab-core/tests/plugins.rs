@@ -301,3 +301,78 @@ fn pzem_follows_the_manual() {
     all(&[("05 04 00 03 00 02", "05 04 04 4B 48 00 00")], &mut s);
     assert_eq!(s.hex("05 04 00 00 00 0A 00 00"), "", "sai CRC thì không trả lời");
 }
+
+/// Ví dụ lấy từ "Programming Command Guide 1.3" cho 203/830A/830B/830C/830i/870.
+#[test]
+fn rt830c_follows_the_manual() {
+    let mut s = Sim::new("rtscan/rt830c");
+    let scan = |s: &mut Sim| {
+        s.input(Input::Button("Quét"));
+        s.text()
+    };
+    s.connect(1);
+    assert_eq!(scan(&mut s), "", "chưa kích thì không gửi mã");
+    assert_eq!(s.hex("02 F4 03"), "", "lệnh kích không có câu trả lời");
+    assert_eq!(scan(&mut s), "QR-0001");
+    assert_eq!(scan(&mut s), "", "mỗi lần kích chỉ một mã");
+    s.hex("02 F4 03");
+    s.hex("02 F5 03");
+    assert_eq!(scan(&mut s), "", "đã dừng");
+    // 091A00. và 0D0100.
+    assert_eq!(s.hex("02 F0 03 30 39 31 41 30 30 2E"), "30 39 31 41 30 30 06 2E");
+    assert_eq!(s.hex("02 F0 03 30 44 30 31 30 30 2E"), "30 44 30 31 30 30 06 2E");
+    let ask = |s: &mut Sim, t: &str| {
+        let hex: Vec<_> = t.bytes().map(|b| format!("{b:02X}")).collect();
+        let got = s.hex(&format!("02 F0 03 {}", hex.join(" ")));
+        String::from_utf8(got.split(' ').map(|h| u8::from_str_radix(h, 16).unwrap()).collect()).unwrap()
+    };
+    assert_eq!(ask(&mut s, "8002001."), "8002001\x06.");
+    assert_eq!(ask(&mut s, "8002001!"), "8002001\x06!");
+    assert_eq!(ask(&mut s, "060702?"), "0607028\x06?");
+    assert_eq!(ask(&mut s, "0607025."), "0607025\x06.");
+    assert_eq!(ask(&mut s, "060702?"), "0607025\x06?");
+    assert_eq!(ask(&mut s, "060703?"), "0607032\x06?");
+    assert_eq!(ask(&mut s, "990D0A."), "990D0A\x06.");
+    assert_eq!(ask(&mut s, "090901."), "090901\x06.");
+    assert_eq!(scan(&mut s), "QR-0001\r\n");
+    assert_eq!(ask(&mut s, "990D!"), "990D\x06!");
+    assert_eq!(scan(&mut s), "QR-0001\r");
+    ask(&mut s, "0D0100.");
+    assert_eq!(ask(&mut s, "060702?"), "0607028\x06?", "về mặc định");
+}
+
+/// Ví dụ lấy từ "RT204/RT206/RT207/RT208/209/RT230H Programming Command Manual".
+#[test]
+fn rt236_follows_the_rt230h_manual() {
+    let mut s = Sim::new("rtscan/rt236");
+    let ask = |s: &mut Sim, t: &str| {
+        let hex: Vec<_> = t.bytes().map(|b| format!("{b:02X}")).collect();
+        s.hex(&hex.join(" "))
+    };
+    let scan = |s: &mut Sim| {
+        s.input(Input::Button("Quét"));
+        s.text()
+    };
+    s.connect(1);
+    assert_eq!(ask(&mut s, "?"), "21");
+    s.input(Input::SetVariable("esn", "SW058383KH-56"));
+    assert_eq!(s.hex("7E 00 00 05 33 48 30 32 30 B3"), "02 00 00 12 34 30 32 31 33 53 57 30 35 38 33 38 33 4B 48 2D 35 36 F5");
+    assert_eq!(s.hex("7E 00 00 05 33 48 30 32 30 B4"), "15", "sai byte kiểm tra");
+    for good in ["NLS0100060;", "nls0006010;", "NLS0313000 = 3000;", "NLS0310000 = 0x0d0a;", "NLS0300000 = \"AUTO-ID\";"] {
+        assert_eq!(ask(&mut s, good), "06", "{good}");
+    }
+    assert_eq!(ask(&mut s, "abc"), "15");
+    assert_eq!(scan(&mut s), "");
+    assert_eq!(s.hex("1B 31"), "06");
+    assert_eq!(scan(&mut s), "QR-0001\r");
+    s.hex("1B 31");
+    s.wait(3000);
+    assert_eq!(scan(&mut s), "", "hết 3 giây chờ đọc");
+    s.hex("1B 31");
+    assert_eq!(s.hex("1B 30"), "06");
+    assert_eq!(scan(&mut s), "");
+    assert_eq!(ask(&mut s, "NLS0302010;"), "06");
+    assert_eq!(scan(&mut s), "QR-0001\r");
+    assert_eq!(ask(&mut s, "nls0302000;"), "06");
+    assert_eq!(scan(&mut s), "");
+}

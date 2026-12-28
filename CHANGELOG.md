@@ -2,6 +2,10 @@
 
 **Tiếng Việt** | [English](docs/en/CHANGELOG.md) | [简体中文](docs/zh-CN/CHANGELOG.md)
 
+## Chưa phát hành
+
+- Kho Plugins có thêm hai máy quét RTscan: RT830C và RT236. Máy quét mẫu Newland nay có tên `Máy quét EM27 (test)`. FrameLab 0.4.3 trở lên thấy ngay, không cần cập nhật.
+
 ## 0.5.0 (2026-12-28)
 
 - Bảng thanh ghi Modbus RTU, TCP và ASCII: khai báo hoặc dán bảng từ tài liệu, FrameLab tự trả lời lệnh đọc, ghi và báo lỗi. Có hướng dẫn trong ứng dụng và project mẫu `modbus.json`.

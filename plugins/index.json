@@ -175,13 +175,13 @@
     {
       "id": "newland/em27",
       "name": {
-        "vi": "Máy quét mã (test)",
-        "en": "Barcode scanner (test)",
-        "zh": "扫码器（测试）"
+        "vi": "Máy quét EM27 (test)",
+        "en": "EM27 scanner (test)",
+        "zh": "EM27 扫码器（测试）"
       },
       "manufacturer": "Newland",
       "model": "NLS-EM27",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "author": "Manh Nguyen",
       "kind": {
         "vi": "Máy quét mã vạch",
@@ -195,9 +195,9 @@
       },
       "connection": "USB CDC, 9600 8N1",
       "texts": {
-        "Máy quét mã (test)": {
-          "en": "Barcode scanner (test)",
-          "zh": "扫码器（测试）"
+        "Máy quét EM27 (test)": {
+          "en": "EM27 scanner (test)",
+          "zh": "EM27 扫码器（测试）"
         },
         "Đang đọc": {
           "en": "Reading",
@@ -228,8 +228,8 @@
           "zh": "仅列出，尚未模拟单独恢复 Code 11 默认值"
         }
       },
-      "size": 4506,
-      "sha256": "ccb7bf3b2d3fb99e390ea9d8592f0cc847042f139d69101a16b6f505212a61b6"
+      "size": 4507,
+      "sha256": "d8d8595128b43211f978dac16e8a506367cea48f76acea04e2d449e7bd876b42"
     },
     {
       "id": "peacefair/pzem-004t",
@@ -281,6 +281,100 @@
       },
       "size": 15855,
       "sha256": "de5ad4cdae108b3138ee7b43a6dc3bdc4f64e3314fc1c92b32d49b4a3c9d6137"
+    },
+    {
+      "id": "rtscan/rt236",
+      "name": {
+        "vi": "Máy quét RT236 (test)",
+        "en": "RT236 scanner (test)",
+        "zh": "RT236 扫码器（测试）"
+      },
+      "manufacturer": "RTscan",
+      "model": "RT236",
+      "kind": {
+        "vi": "Máy quét mã vạch",
+        "en": "Barcode scanner",
+        "zh": "条码扫描器"
+      },
+      "description": {
+        "vi": "Thiết bị mẫu theo máy quét gắn cố định RTscan RT236. Kích đọc bằng 1B 31, dừng bằng 1B 30, rồi bấm Quét để gửi mã ở biến barcode; phần đuôi ở biến suffix. Nhận lệnh NLS như NLS0302010; để đổi chế độ đọc, trả 06 hoặc 15; trả lời ? và hỏi ESN. Cài đặt khác được nhận nhưng không có tác dụng. Tài liệu lệnh ghi RT204 đến RT209 và RT230H, không ghi RT236; thiết bị này giả định RT236 dùng cùng bộ lệnh với RT230H. Chưa so với máy thật.",
+        "en": "Sample device modelled on the RTscan RT236 fixed-mount scanner. Start reading with 1B 31 and stop with 1B 30, then click Scan to send the code in the variable barcode; its ending is in the variable suffix. It takes NLS commands such as NLS0302010; to change the reading mode, answers 06 or 15, and replies to ? and to the ESN query. Other settings are accepted but have no effect. The command manual covers RT204 to RT209 and RT230H and does not name the RT236; this device assumes the RT236 uses the same commands as the RT230H. Not compared with a real scanner.",
+        "zh": "以 RTscan RT236 固定式扫描器为原型的示例设备。用 1B 31 开始读码，用 1B 30 停止，然后点击“扫描”发送变量 barcode 中的条码；结尾字符在变量 suffix 中。接收 NLS0302010; 等 NLS 命令以切换读码模式，回复 06 或 15，并应答 ? 和 ESN 查询。其他设置会被接受但不起作用。命令手册适用于 RT204 至 RT209 和 RT230H，未提及 RT236；本设备假定 RT236 与 RT230H 使用相同命令。未与真实设备核对。"
+      },
+      "connection": "USB COM, RS-232",
+      "version": "1.0.0",
+      "author": "Manh Nguyen",
+      "texts": {
+        "Máy quét RT236 (test)": {
+          "en": "RT236 scanner (test)",
+          "zh": "RT236 扫码器（测试）"
+        },
+        "Chờ": {
+          "en": "Idle",
+          "zh": "等待"
+        },
+        "Đang đọc": {
+          "en": "Reading",
+          "zh": "读取中"
+        },
+        "Tự đọc": {
+          "en": "Automatic reading",
+          "zh": "自动读码"
+        },
+        "Quét": {
+          "en": "Scan",
+          "zh": "扫描"
+        }
+      },
+      "size": 12828,
+      "sha256": "83229373591b2958e7b98fb7e1c989b355c98b3fed90493f594691a3d7bdd137"
+    },
+    {
+      "id": "rtscan/rt830c",
+      "name": {
+        "vi": "Máy quét RT830C (test)",
+        "en": "RT830C scanner (test)",
+        "zh": "RT830C 扫码器（测试）"
+      },
+      "manufacturer": "RTscan",
+      "model": "RT830C",
+      "kind": {
+        "vi": "Máy quét mã vạch",
+        "en": "Barcode scanner",
+        "zh": "条码扫描器"
+      },
+      "description": {
+        "vi": "Thiết bị mẫu theo máy quét QR gắn cố định RTscan RT830C. Kích đọc bằng 02 F4 03, dừng bằng 02 F5 03, rồi bấm Quét để gửi mã ở biến barcode. Có chế độ kích và tự đọc, đặt và hỏi baud, parity, thêm CR, LF, CR LF hoặc Tab sau mã. Cài đặt khác được nhận nhưng không có tác dụng. Đổi baud chỉ lưu giá trị, không đổi tốc độ cổng. Chưa có chụp ảnh. Làm theo tài liệu lệnh 1.3 của hãng, chưa so với máy thật.",
+        "en": "Sample device modelled on the RTscan RT830C fixed-mount QR scanner. Start reading with 02 F4 03 and stop with 02 F5 03, then click Scan to send the code in the variable barcode. It has trigger and automatic modes, sets and reports baud rate and parity, and can add CR, LF, CR LF or Tab after the code. Other settings are accepted but have no effect. Changing the baud rate only stores the value and does not change the port speed. No image capture. Made from command guide 1.3, not compared with a real scanner.",
+        "zh": "以 RTscan RT830C 固定式二维码扫描器为原型的示例设备。用 02 F4 03 开始读码，用 02 F5 03 停止，然后点击“扫描”发送变量 barcode 中的条码。支持触发和自动模式，可设置和查询波特率与校验位，并可在条码后添加 CR、LF、CR LF 或 Tab。其他设置会被接受但不起作用。修改波特率只保存数值，不改变端口速度。不支持图像采集。依据命令手册 1.3 版制作，未与真实设备核对。"
+      },
+      "connection": "USB COM, RS-232 / TTL, 115200 8N1",
+      "version": "1.0.0",
+      "author": "Manh Nguyen",
+      "texts": {
+        "Máy quét RT830C (test)": {
+          "en": "RT830C scanner (test)",
+          "zh": "RT830C 扫码器（测试）"
+        },
+        "Chờ": {
+          "en": "Idle",
+          "zh": "等待"
+        },
+        "Đang đọc": {
+          "en": "Reading",
+          "zh": "读取中"
+        },
+        "Tự đọc": {
+          "en": "Automatic reading",
+          "zh": "自动读码"
+        },
+        "Quét": {
+          "en": "Scan",
+          "zh": "扫描"
+        }
+      },
+      "size": 13004,
+      "sha256": "6fc4ddafb7e8b0657877ea334224c5033a16a691d2632e8162c68dc213011e04"
     },
     {
       "id": "u-blox/m8",

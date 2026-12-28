@@ -19,7 +19,7 @@ remote | Thiết bị nằm ở máy khác | Dùng nó qua mạng như cắm t�
 
 ## Chạy thử thiết bị mẫu
 
-1. Bấm {{Thêm thiết bị}} ở bên trái, chọn `Plugins…`. Ở thiết bị `Máy quét mã (test)`, bấm {{Thêm}}.
+1. Bấm {{Thêm thiết bị}} ở bên trái, chọn `Plugins…`. Ở thiết bị `Máy quét EM27 (test)`, bấm {{Thêm}}.
 2. Bấm {{Chạy}} ở góc phải.
 3. Cho phần mềm của bạn kết nối tới địa chỉ TCP ghi ở {{Địa chỉ lắng nghe}}. Muốn dùng cổng COM, xem [[ports|Cổng COM ảo và driver]].
 4. Gửi một lệnh. Lệnh, câu trả lời và trạng thái hiện ngay trong {{Nhật ký}} ở cuối cửa sổ.
@@ -27,7 +27,7 @@ remote | Thiết bị nằm ở máy khác | Dùng nó qua mạng như cắm t�
 Với thiết bị mẫu, một lần bật máy quét diễn ra như sau:
 
 ```talk
-Phần mềm của bạn | Máy quét mã (test)
+Phần mềm của bạn | Máy quét EM27 (test)
 > | `@SCNENA1` | bật đọc mã
 < | `@SCNENA1` + ACK | đã nhận lệnh
 . | sau 200 ms

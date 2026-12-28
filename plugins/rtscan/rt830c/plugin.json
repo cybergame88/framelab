@@ -1,0 +1,44 @@
+{
+  "name": {
+    "vi": "Máy quét RT830C (test)",
+    "en": "RT830C scanner (test)",
+    "zh": "RT830C 扫码器（测试）"
+  },
+  "manufacturer": "RTscan",
+  "model": "RT830C",
+  "kind": {
+    "vi": "Máy quét mã vạch",
+    "en": "Barcode scanner",
+    "zh": "条码扫描器"
+  },
+  "description": {
+    "vi": "Thiết bị mẫu theo máy quét QR gắn cố định RTscan RT830C. Kích đọc bằng 02 F4 03, dừng bằng 02 F5 03, rồi bấm Quét để gửi mã ở biến barcode. Có chế độ kích và tự đọc, đặt và hỏi baud, parity, thêm CR, LF, CR LF hoặc Tab sau mã. Cài đặt khác được nhận nhưng không có tác dụng. Đổi baud chỉ lưu giá trị, không đổi tốc độ cổng. Chưa có chụp ảnh. Làm theo tài liệu lệnh 1.3 của hãng, chưa so với máy thật.",
+    "en": "Sample device modelled on the RTscan RT830C fixed-mount QR scanner. Start reading with 02 F4 03 and stop with 02 F5 03, then click Scan to send the code in the variable barcode. It has trigger and automatic modes, sets and reports baud rate and parity, and can add CR, LF, CR LF or Tab after the code. Other settings are accepted but have no effect. Changing the baud rate only stores the value and does not change the port speed. No image capture. Made from command guide 1.3, not compared with a real scanner.",
+    "zh": "以 RTscan RT830C 固定式二维码扫描器为原型的示例设备。用 02 F4 03 开始读码，用 02 F5 03 停止，然后点击“扫描”发送变量 barcode 中的条码。支持触发和自动模式，可设置和查询波特率与校验位，并可在条码后添加 CR、LF、CR LF 或 Tab。其他设置会被接受但不起作用。修改波特率只保存数值，不改变端口速度。不支持图像采集。依据命令手册 1.3 版制作，未与真实设备核对。"
+  },
+  "connection": "USB COM, RS-232 / TTL, 115200 8N1",
+  "version": "1.0.0",
+  "author": "Manh Nguyen",
+  "texts": {
+    "Máy quét RT830C (test)": {
+      "en": "RT830C scanner (test)",
+      "zh": "RT830C 扫码器（测试）"
+    },
+    "Chờ": {
+      "en": "Idle",
+      "zh": "等待"
+    },
+    "Đang đọc": {
+      "en": "Reading",
+      "zh": "读取中"
+    },
+    "Tự đọc": {
+      "en": "Automatic reading",
+      "zh": "自动读码"
+    },
+    "Quét": {
+      "en": "Scan",
+      "zh": "扫描"
+    }
+  }
+}

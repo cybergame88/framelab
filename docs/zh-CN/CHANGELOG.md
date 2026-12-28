@@ -2,6 +2,10 @@
 
 [Tiếng Việt](../../CHANGELOG.md) | [English](../en/CHANGELOG.md) | **简体中文**
 
+## 未发布
+
+- Plugins 库新增两款 RTscan 扫码器：RT830C 和 RT236。Newland 示例扫码器改名为 `EM27 扫码器（测试）`。FrameLab 0.4.3 及以上版本可立即看到，无需更新。
+
 ## 0.5.0（2026-12-28）
 
 - Modbus RTU、TCP 和 ASCII 寄存器表：输入或粘贴手册中的表，FrameLab 自动应答读写命令并报告错误。附帮助页和示例项目 `modbus.json`。
