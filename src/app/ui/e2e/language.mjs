@@ -26,14 +26,22 @@ const scan = async (where) => {
 try {
   let port = 9427;
   for (const [lang, w] of [
-    ["en", { add: "Add device", scale: /^Scale/, blank: /^Blank/, bridge: /^Bridge/, tabs: ["Connection", "Messages and variables", "Flow", "Control"], run: "Run", stop: "Stop", topology: "Topology", replay: "Replay", remote: "Remote", ports: "Virtual ports", shareEnd: "Add sharing software", share: "Add shared device", startShare: "Start sharing", stopShare: "Stop sharing", invite: "Create invite code", vars: "Variables", newer: "New", drop: "Don't save", addField: "Add field", addMessage: "Add message", type: "Field type 1", listen: "Listen address", scan: "Scan" }],
-    ["zh", { add: "添加设备", scale: /^电子秤/, blank: /^空白设备/, bridge: /^桥接/, tabs: ["连接", "报文与变量", "流程", "控制"], run: "运行", stop: "停止", topology: "拓扑图", replay: "回放", remote: "远程", ports: "虚拟串口", shareEnd: "添加共用软件", share: "添加共享设备", startShare: "开始共享", stopShare: "停止共享", invite: "创建邀请码", vars: "变量", newer: "新建", drop: "不保存", addField: "添加字段", addMessage: "添加报文", type: "字段类型 1", listen: "监听地址", scan: "扫描" }],
+    ["en", { add: "Add device", plugin: "Add", detail: "Details", scanner: "Barcode scanner (test)", blank: /^Blank/, bridge: /^Bridge/, tabs: ["Connection", "Messages and variables", "Flow", "Control"], run: "Run", stop: "Stop", topology: "Topology", replay: "Replay", remote: "Remote", ports: "Virtual ports", shareEnd: "Add sharing software", share: "Add shared device", startShare: "Start sharing", stopShare: "Stop sharing", invite: "Create invite code", vars: "Variables", newer: "New", drop: "Don't save", addField: "Add field", addMessage: "Add message", type: "Field type 1", listen: "Listen address", scan: "Scan" }],
+    ["zh", { add: "添加设备", plugin: "添加", detail: "详情", scanner: "扫码器（测试）", blank: /^空白设备/, bridge: /^桥接/, tabs: ["连接", "报文与变量", "流程", "控制"], run: "运行", stop: "停止", topology: "拓扑图", replay: "回放", remote: "远程", ports: "虚拟串口", shareEnd: "添加共用软件", share: "添加共享设备", startShare: "开始共享", stopShare: "停止共享", invite: "创建邀请码", vars: "变量", newer: "新建", drop: "不保存", addField: "添加字段", addMessage: "添加报文", type: "字段类型 1", listen: "监听地址", scan: "扫描" }],
   ]) {
     if (lang === "zh") await p.locator(".prefs select").first().selectOption("zh");
     await p.getByRole("button", { name: w.add }).waitFor();
     assert.equal(await p.evaluate(() => document.documentElement.lang), lang === "zh" ? "zh-CN" : "en");
     const add = async (n) => { await p.getByRole("button", { name: w.add }).click(); await scan("menu"); await p.locator(".addmenu .menu").getByRole("button", { name: n }).click(); };
-    await add(w.scale);
+    const store = async (id) => { await add(/^Plugins/); await p.locator(`[data-plugin="${id}"]`).getByRole("button", { name: w.plugin, exact: true }).click(); await p.locator(".pagehead").waitFor(); };
+    await add(/^Plugins/);
+    await p.locator("[data-plugin='newland/em27']").getByRole("button", { name: w.detail, exact: true }).click();
+    await p.locator(".plugininfo .primary:not(:disabled)").waitFor();
+    await scan("plugin details");
+    await p.keyboard.press("Escape");
+    await scan("plugins");
+    await a.shot(`${lang}-plugins`);
+    await store("framelab/scale");
     await add(w.blank);
     await add(w.bridge);
     await scan("bridge");
@@ -43,7 +51,7 @@ try {
     await p.locator(".page .ok, .page .errors").first().waitFor({ timeout: 10000 });
     await scan("ports");
     await a.shot(`${lang}-ports`);
-    await add(/Newland/);
+    await store("newland/em27");
     await p.getByLabel(w.listen).fill(`127.0.0.1:${++port}`);
     await scan("connection");
     // Mọi cách chia khung và mọi kiểu kết nối.
@@ -71,7 +79,7 @@ try {
     await scan("transition");
     await p.keyboard.press("Control+z"); // bỏ trường vừa thử
     for (let i = 0; i < 20; i++) await p.keyboard.press("Control+z");
-    await p.locator(".side button", { hasText: "Newland" }).last().click();
+    await p.locator(".side button", { hasText: w.scanner }).last().click();
     await p.getByRole("tab", { name: w.tabs[0] }).click();
     await p.getByLabel(w.listen).fill(`127.0.0.1:${port}`);
     await p.getByRole("tab", { name: w.tabs[3] }).click();

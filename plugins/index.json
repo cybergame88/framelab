@@ -1,0 +1,105 @@
+{
+  "format": 1,
+  "plugins": [
+    {
+      "id": "framelab/scale",
+      "name": {
+        "vi": "Cân điện tử (test)",
+        "en": "Scale (test)",
+        "zh": "电子秤（测试）"
+      },
+      "manufacturer": "FrameLab",
+      "version": "1.0.0",
+      "author": "Manh Nguyen",
+      "kind": {
+        "vi": "Cân",
+        "en": "Scale",
+        "zh": "秤"
+      },
+      "description": {
+        "vi": "Thiết bị mẫu của FrameLab, không theo cân của hãng nào. Khung có STX, ETX và checksum XOR. Phần mềm hỏi cân nặng từng lần, hoặc bật chế độ gửi liên tục mỗi 100 ms.",
+        "en": "Sample device by FrameLab, not based on any manufacturer's scale. Frames have STX, ETX and an XOR checksum. Software asks for the weight each time, or turns on streaming every 100 ms.",
+        "zh": "FrameLab 的示例设备，不对应任何厂商的秤。帧包含 STX、ETX 和 XOR 校验和。软件可逐次查询重量，或开启每 100 ms 的连续发送。"
+      },
+      "texts": {
+        "Cân điện tử (test)": {
+          "en": "Scale (test)",
+          "zh": "电子秤（测试）"
+        },
+        "Gửi liên tục": {
+          "en": "Streaming",
+          "zh": "连续发送"
+        },
+        "Chờ": {
+          "en": "Idle",
+          "zh": "等待"
+        },
+        "Lần đọc thứ $count: $weight kg": {
+          "en": "Reading $count: $weight kg",
+          "zh": "第 $count 次读取：$weight kg"
+        }
+      },
+      "size": 2024,
+      "sha256": "d446b87e9509cc73fee41f3282791a1edf481b01b9d9a5ea24d2a761b291c6a2"
+    },
+    {
+      "id": "newland/em27",
+      "name": {
+        "vi": "Máy quét mã (test)",
+        "en": "Barcode scanner (test)",
+        "zh": "扫码器（测试）"
+      },
+      "manufacturer": "Newland",
+      "model": "NLS-EM27",
+      "version": "1.0.0",
+      "author": "Manh Nguyen",
+      "kind": {
+        "vi": "Máy quét mã vạch",
+        "en": "Barcode scanner",
+        "zh": "条码扫描器"
+      },
+      "description": {
+        "vi": "Thiết bị mẫu làm theo máy quét Newland EM27. Nhận lệnh cấu hình dạng chữ như @SCNENA1 để bật đọc mã, rồi gửi mã vạch đặt ở biến barcode. Câu trả lời đã được đối chiếu với máy thật.",
+        "en": "Sample device modelled on the Newland EM27 scanner. It takes text configuration commands such as @SCNENA1 to turn reading on, then sends the barcode set in the variable barcode. Its answers were compared with a real scanner.",
+        "zh": "以 Newland EM27 扫码器为原型的示例设备。接收 @SCNENA1 等文本配置命令以开启读码，然后发送变量 barcode 中设置的条码。其回复已与真实设备核对。"
+      },
+      "connection": "USB CDC, 9600 8N1",
+      "texts": {
+        "Máy quét mã (test)": {
+          "en": "Barcode scanner (test)",
+          "zh": "扫码器（测试）"
+        },
+        "Đang đọc": {
+          "en": "Reading",
+          "zh": "读取中"
+        },
+        "Bật": {
+          "en": "On",
+          "zh": "开启"
+        },
+        "Tắt": {
+          "en": "Off",
+          "zh": "关闭"
+        },
+        "Quét": {
+          "en": "Scan",
+          "zh": "扫描"
+        },
+        "Độ dài tối đa là giả định": {
+          "en": "Maximum length is an assumption",
+          "zh": "最大长度为假设值"
+        },
+        "Không có trong tài liệu": {
+          "en": "Not in the manual",
+          "zh": "手册中没有"
+        },
+        "Chỉ liệt kê, chưa khôi phục mặc định cho riêng Code 11": {
+          "en": "Listed only; restoring Code 11 defaults is not simulated",
+          "zh": "仅列出，尚未模拟单独恢复 Code 11 默认值"
+        }
+      },
+      "size": 4506,
+      "sha256": "ccb7bf3b2d3fb99e390ea9d8592f0cc847042f139d69101a16b6f505212a61b6"
+    }
+  ]
+}

@@ -1,0 +1,64 @@
+# Kho Plugins
+
+**Tiếng Việt** | [English](README.en.md) | [简体中文](README.zh-CN.md)
+
+Thiết bị giả lập làm sẵn, mỗi hãng một thư mục. Trang **Plugins** của FrameLab đọc kho này trực tiếp từ nhánh `main`, nên thiết bị mới tới người dùng sau vài phút, không cần bản phát hành mới.
+
+```
+plugins/
+  index.json
+  newland/em27/plugin.json
+  newland/em27/device.json
+```
+
+## Thêm một thiết bị
+
+1. Làm và chạy thử thiết bị trong FrameLab, rồi lưu thành project chỉ có thiết bị đó.
+2. Tạo thư mục `<hãng>/<thiết bị>`, chỉ dùng chữ thường không dấu, số và gạch ngang. Hãng đã có thì dùng lại thư mục cũ.
+3. Chép project vào đó, đặt tên `device.json`.
+4. Viết `plugin.json` theo mẫu ở dưới.
+5. Chạy `node plugins/index.mjs`. Lệnh này kiểm tra mọi plugin và ghi lại `index.json`.
+6. Gửi pull request. GitHub Actions kiểm tra danh mục và cho engine thật đọc thử thiết bị.
+
+## plugin.json
+
+```json
+{
+  "name": { "vi": "Cân bàn", "en": "Bench scale", "zh": "台秤" },
+  "manufacturer": "ACME",
+  "model": "X-100",
+  "version": "1.0.0",
+  "author": "Your name",
+  "kind": { "vi": "Cân", "en": "Scale", "zh": "秤" },
+  "description": { "vi": "…", "en": "…", "zh": "…" },
+  "connection": "RS-232, 9600 8N1",
+  "needs": "0.4.3",
+  "texts": { "Chờ": { "en": "Idle", "zh": "等待" } }
+}
+```
+
+| Khoá | Ý nghĩa |
+|---|---|
+| `name`, `kind`, `description` | Theo ngôn ngữ. Bắt buộc có `en`, nên có đủ `vi` và `zh` |
+| `manufacturer` | Tên hãng, giống nhau trong cả thư mục hãng |
+| `model`, `connection` | Không bắt buộc: mẫu máy và cách nối của máy thật |
+| `version` | Tăng mỗi khi sửa thiết bị |
+| `needs` | Không bắt buộc: phiên bản FrameLab cũ nhất đọc được `device.json` |
+| `texts` | Không bắt buộc: bản dịch những chữ có trong `device.json`, như tên thiết bị, trạng thái, nút |
+
+## Thử trước khi gửi
+
+```powershell
+$env:FRAMELAB_PLUGINS = "C:\path\to\framelab\plugins"
+.\framelab-app.exe
+```
+
+Biến này cũng nhận địa chỉ `https://`, để công ty dùng kho riêng.
+
+## Quy tắc
+
+- Nói rõ trong mô tả thiết bị đã được so với máy thật hay chỉ làm theo tài liệu.
+- Bỏ số seri, địa chỉ, tên khách hàng và mọi dữ liệu riêng.
+- Không chép nguyên văn tài liệu hay biểu trưng của hãng. Tên hãng chỉ để cho biết thiết bị làm theo máy nào, không có nghĩa là hãng bảo trợ.
+- Khi thêm, FrameLab luôn đổi kết nối thành TCP ở `127.0.0.1` và bỏ phần ghi file.
+- Đóng góp được phát hành theo giấy phép Apache-2.0 của dự án.

@@ -19,7 +19,7 @@ remote | Thiết bị nằm ở máy khác | Dùng nó qua mạng như cắm t�
 
 ## Chạy thử thiết bị mẫu
 
-1. Bấm {{Thêm thiết bị}} ở bên trái, chọn `Newland EM27`.
+1. Bấm {{Thêm thiết bị}} ở bên trái, chọn `Plugins…`. Ở thiết bị `Máy quét mã (test)`, bấm {{Thêm}}.
 2. Bấm {{Chạy}} ở góc phải.
 3. Cho phần mềm của bạn kết nối tới địa chỉ TCP ghi ở {{Địa chỉ lắng nghe}}. Muốn dùng cổng COM, xem [[ports|Cổng COM ảo và driver]].
 4. Gửi một lệnh. Lệnh, câu trả lời và trạng thái hiện ngay trong {{Nhật ký}} ở cuối cửa sổ.
@@ -27,7 +27,7 @@ remote | Thiết bị nằm ở máy khác | Dùng nó qua mạng như cắm t�
 Với thiết bị mẫu, một lần bật máy quét diễn ra như sau:
 
 ```talk
-Phần mềm của bạn | Newland EM27
+Phần mềm của bạn | Máy quét mã (test)
 > | `@SCNENA1` | bật đọc mã
 < | `@SCNENA1` + ACK | đã nhận lệnh
 . | sau 200 ms
@@ -77,7 +77,7 @@ frame | 0D 0A | CR LF
 Trang {{Sơ đồ}} khi một thiết bị đang chạy
 ```
 
-1. {{Thêm thiết bị}}: thiết bị trống, thiết bị mẫu hoặc cầu nối.
+1. {{Thêm thiết bị}}: thiết bị trống, cầu nối, hoặc thiết bị làm sẵn trong `Plugins`.
 2. Vùng làm việc của trang đang mở. Ở {{Sơ đồ}}, mỗi dây là một kết nối; dây xanh là đang có dữ liệu đi qua được.
 3. {{Chạy tất cả}} và {{Dừng tất cả}}.
 4. {{Nhật ký}}: luôn hiện ở mọi trang.
@@ -90,6 +90,7 @@ Trang {{Sơ đồ}} khi một thiết bị đang chạy
 | {{Phát lại}} | Gửi lại lưu lượng đã ghi, hoặc tạo thiết bị giả lập từ bản ghi |
 | {{Từ xa}} | Dùng thiết bị cắm ở máy khác, hoặc cho máy khác dùng thiết bị ở máy này |
 | {{Cổng ảo}} | Cài driver, chọn số COM |
+| {{Thêm thiết bị}} | Thiết bị trống, cầu nối, hoặc thiết bị làm sẵn theo hãng trong [[plugins|Plugins]] |
 | Danh sách thiết bị và cầu nối | Đèn xanh là đang chạy, đèn cam là đang tạo lỗi có chủ đích |
 | {{Nhật ký}} | Mọi byte nhận và gửi, kèm bản tin đã hiểu và lý do khi không hiểu |
 
@@ -763,6 +764,41 @@ Windows nhớ số theo tên của thiết bị hoặc cầu nối. Đổi tên 
 ## Gỡ driver
 
 Mở Settings của Windows, vào Apps, tìm tên bắt đầu bằng `USBip` rồi gỡ.
+
+# plugins | Plugins
+
+Kho thiết bị giả lập làm sẵn, xếp theo hãng sản xuất. Thêm một thiết bị vào project rồi sửa tuỳ ý; kho không đổi theo.
+
+```shot plugins
+Trang `Plugins` với hai thiết bị mẫu
+```
+
+1. {{Hãng}}: chỉ hiện thiết bị của một hãng.
+2. {{Tìm thiết bị}}: tìm theo tên, hãng, mẫu máy hoặc mô tả.
+3. {{Thêm}}: đưa thiết bị vào project đang mở.
+4. {{Chi tiết}}: xem bản tin, trạng thái, nút và biến trước khi thêm.
+
+## Thêm một thiết bị
+
+1. Bấm {{Thêm thiết bị}} rồi `Plugins…`.
+2. Chọn thiết bị, bấm {{Thêm}}.
+3. Ở tab {{Kết nối}}, chọn cách phần mềm kết nối tới. Mặc định là TCP, chỉ nhận từ máy này.
+4. Bấm {{Chạy}}.
+
+## Khi không có mạng
+
+FrameLab lấy danh mục từ GitHub, nên thiết bị mới có ngay mà không cần cập nhật ứng dụng. Không vào được mạng thì trang này dùng bản kèm trong gói và báo lý do.
+
+## Plugin có an toàn không?
+
+Plugin chỉ là cấu hình: khung, bản tin, luồng. Nó không chứa mã chạy, không chọn được địa chỉ mạng và không ghi được file. FrameLab kiểm tra nội dung tải về khớp với danh mục trước khi thêm.
+
+## Đóng góp thiết bị
+
+1. Làm thiết bị trong FrameLab và lưu thành project chỉ có thiết bị đó.
+2. Bấm {{Đóng góp thiết bị}} để mở trang GitHub, và làm theo hướng dẫn ở đó.
+
+> Bỏ dữ liệu riêng khỏi thiết bị trước khi gửi: số seri, địa chỉ, tên khách hàng. Không chép nguyên văn tài liệu của hãng.
 
 # project | Project, khay và phím tắt
 

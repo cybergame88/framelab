@@ -346,3 +346,33 @@ dialog::backdrop { background: #0007; }
 .article .picks span { color: var(--dim); font-size: 13.5px; }
 .shot img { display: block; max-width: 100%; max-height: 600px; width: auto; height: auto; border: 1px solid var(--strong); border-radius: 5px; }
 .shot figcaption { color: var(--dim); font-size: 13px; margin-top: 6px; }
+
+/* Kho plugin */
+.menu hr { margin: 4px 0; }
+.store { display: flex; flex-direction: column; gap: 16px; }
+.store h1 { font-size: 23px; line-height: 1.25; font-weight: 600; margin: 0 0 4px; }
+.store > header { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.store > header input { width: 270px; }
+.shelves { display: grid; grid-template-columns: 176px minmax(0, 1fr); gap: 24px; align-items: start; }
+.shelves > div { display: flex; flex-direction: column; gap: 24px; }
+.shelves > nav { display: flex; flex-direction: column; gap: 2px; position: sticky; top: 0; }
+.shelves > nav h2 { margin-bottom: 6px; }
+.shelves > nav button { justify-content: space-between; border-color: transparent; background: none; }
+.shelves > nav button:hover { background: var(--panel); }
+.shelves > nav button.current { background: var(--ink); color: var(--bg); }
+.shelves .count { color: var(--dim); font-variant-numeric: tabular-nums; }
+.shelves .current .count { color: inherit; }
+.shelves section > h2 { margin-bottom: 10px; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 14px; }
+.cards article { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; }
+.cards h3 { font-size: 15px; margin: 0; }
+.cards .kind { color: var(--accent-ink); }
+.cards p { flex: 1; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 5; overflow: hidden; margin-bottom: 6px; }
+.cards .line, .plugininfo .line { width: 100%; }
+.store .share { border-top: 1px solid var(--line); padding-top: 16px; }
+.store .share button { margin-top: 8px; }
+.plugininfo { width: 560px; max-width: 92vw; }
+.plugininfo .facts { margin-bottom: 16px; }
+.plugininfo .facts > div { max-width: none; }
+.side button.add.current { background: var(--ink); color: var(--bg); }
+.addmenu .menu { min-width: 0; left: 0; right: 0; }

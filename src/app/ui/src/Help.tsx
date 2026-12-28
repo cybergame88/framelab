@@ -39,7 +39,7 @@ const topics = () => (parsed[language()] ??= parse({ vi, en, zh }[language()]));
 /** Chủ đề nói về trang đang mở. */
 export function topicOf(v: View): string {
   if (v.page === "device") return v.tab;
-  return { topology: "start", replay: "log", remote: "remote", ports: "ports", bridge: "bridge", help: "start", about: "privacy" }[v.page];
+  return { topology: "start", replay: "log", remote: "remote", ports: "ports", plugins: "plugins", bridge: "bridge", help: "start", about: "privacy" }[v.page];
 }
 
 const marks = /`([^`]+)`|\{\{(.+?)\}\}|\[\[(\w+)\|(.+?)\]\]/g;

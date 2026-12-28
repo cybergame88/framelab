@@ -1,4 +1,4 @@
-import { languages, localizeSample, tr, type Lang, type Theme } from "./i18n";
+import { languages, tr, type Lang, type Theme } from "./i18n";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { useEffect, useRef, useState } from "react";
 import { Connection, RecordForm, TransportForm } from "./Connection";
@@ -8,7 +8,8 @@ import { Flow } from "./Flow";
 import { Help, helpHere } from "./Help";
 import { LogPanel } from "./LogPanel";
 import { Messages } from "./Messages";
-import { newDevice, type Device, type Extra } from "./model";
+import { newDevice, type Extra } from "./model";
+import { Plugins } from "./Plugins";
 import { Ports } from "./Ports";
 import { Remote } from "./Remote";
 import { Replay } from "./Replay";
@@ -20,12 +21,9 @@ import { Topology } from "./Topology";
 import { Check, Errors, Icon, IconButton, Name, Row, Select, tone } from "./ui";
 
 const names = () => [...(get().project.devices ?? []), ...(get().project.bridges ?? [])].map((i) => i.name);
-async function addTemplate(i: number) {
-  const list = await call<string[]>("templates");
-  if (list) addDevice((port) => { const d: Device = JSON.parse(localizeSample(list[i])).devices[0]; return { ...d, transport: { type: "tcpServer", listen: `127.0.0.1:${port}` } }; });
-}
 function AddMenu() {
   const [open, setOpen] = useState(false);
+  const here = useStore((s) => s.view.page === "plugins");
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!open) return;
@@ -37,13 +35,13 @@ function AddMenu() {
   const pick = (f: () => void) => () => { setOpen(false); f(); };
   return (
     <div className="addmenu" ref={box}>
-      <button type="button" className="add" aria-expanded={open} onClick={() => setOpen(!open)}><Icon name="plus" /> {tr("Thêm thiết bị")}</button>
+      <button type="button" className={here ? "add current" : "add"} aria-expanded={open} onClick={() => setOpen(!open)}><Icon name="plus" /> {tr("Thêm thiết bị")}</button>
       {open && (
         <div className="menu">
           <button type="button" onClick={pick(() => addDevice((port) => newDevice(tr("Thiết bị"), port)))}><b>{tr("Thiết bị trống")}</b><span>{tr("Tự khai báo từ đầu")}</span></button>
-          <button type="button" onClick={pick(() => addTemplate(0))}><b>Newland EM27</b><span>{tr("Máy quét mã, lệnh dạng chữ")}</span></button>
-          <button type="button" onClick={pick(() => addTemplate(1))}><b>{tr("Cân điện tử")}</b><span>{tr("STX, ETX và checksum")}</span></button>
           <button type="button" onClick={pick(() => addBridge(tr("Cầu nối"), { type: "tcpClient", connect: "192.168.1.50:4001" }))}><b>{tr("Cầu nối")}</b><span>{tr("Nghe lén hoặc nối hai cổng")}</span></button>
+          <hr />
+          <button type="button" onClick={pick(() => set({ view: { page: "plugins" } }))}><b>Plugins…</b><span>{tr("Thiết bị làm sẵn, theo hãng")}</span></button>
         </div>
       )}
     </div>
@@ -308,6 +306,7 @@ export function App() {
         {view.page === "replay" && <Replay />}
         {view.page === "remote" && <Remote />}
         {view.page === "ports" && <Ports />}
+        {view.page === "plugins" && <Plugins />}
         {view.page === "help" && <Help topic={view.topic} at={view.at} />}
         {view.page === "about" && <About />}
         {view.page === "bridge" && <BridgePage index={view.index} />}

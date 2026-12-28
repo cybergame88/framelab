@@ -9,6 +9,7 @@ FrameLab giả lập thiết bị qua TCP và cổng COM trên Windows, để vi
 ## Làm được gì
 
 - **Giả lập thiết bị** từ tài liệu giao thức: khai báo khung, bản tin và luồng bằng giao diện, không cần viết mã.
+- **Kho Plugins** có thiết bị làm sẵn, xếp theo hãng. [Thêm thiết bị của bạn](plugins/README.md).
 - **Cổng COM ảo** mà phần mềm mở như cổng thật, hoặc TCP server và client.
 - **Cầu nối** đặt giữa phần mềm và thiết bị thật để xem, ghi lại và cho nhiều phần mềm dùng chung.
 - **Tạo thiết bị giả lập từ bản ghi** của thiết bị thật, hoặc phát lại đúng từng byte.
@@ -33,7 +34,7 @@ Cổng COM ảo cần driver usbip-win2, có sẵn trong gói và cài từ tran
 
 ## Thử trong một phút
 
-1. Bấm **Thêm thiết bị**, chọn `Newland EM27`, rồi **Chạy**.
+1. Bấm **Thêm thiết bị**, chọn **Plugins…**, thêm `Máy quét mã (test)`, rồi **Chạy**.
 2. Cho phần mềm của bạn kết nối tới địa chỉ TCP của thiết bị và gửi lệnh.
 3. Xem từng byte trong **Nhật ký**. Bấm **F1** để mở hướng dẫn của trang đang xem.
 

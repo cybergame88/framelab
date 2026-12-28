@@ -42,7 +42,7 @@ export type LogRow = {
 };
 export type Port = { name: string; description: string; reference: string | null };
 export type Tab = "connection" | "messages" | "flow" | "control";
-export type View = { page: "topology" } | { page: "replay" } | { page: "remote" } | { page: "ports" } | { page: "help"; topic: string; at?: number } | { page: "about" } | { page: "bridge"; index: number } | { page: "device"; index: number; tab: Tab };
+export type View = { page: "topology" } | { page: "replay" } | { page: "remote" } | { page: "ports" } | { page: "plugins" } | { page: "help"; topic: string; at?: number } | { page: "about" } | { page: "bridge"; index: number } | { page: "device"; index: number; tab: Tab };
 
 /** ok: việc đã xong; info: gợi ý; error: có gì đó không làm được. */
 export type Toast = { kind: "ok" | "info" | "error"; text: string };

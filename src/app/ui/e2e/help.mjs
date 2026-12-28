@@ -157,7 +157,7 @@ try {
       if (i === 0 || i === 3) await a.shot(`help-${lang}-${i + 1}`);
     }
     shape[lang] = ids;
-    assert.equal(ids.length, 16);
+    assert.equal(ids.length, 17);
   }
   assert.deepEqual(shape.en, shape.vi, "bản tiếng Anh đủ như bản tiếng Việt");
   assert.deepEqual(shape.zh, shape.vi, "bản tiếng Trung đủ như bản tiếng Việt");

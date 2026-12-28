@@ -6,6 +6,7 @@ mod learn;
 mod link;
 #[cfg(windows)]
 pub mod manage;
+pub mod plugins;
 pub mod ports;
 pub mod remote;
 mod rfc2217;

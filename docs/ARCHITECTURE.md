@@ -25,7 +25,8 @@ flowchart TB
 | `crates/framelab-agent` | Chia sẻ thiết bị không cần giao diện |
 | `app/src-tauri` | Lệnh nối giao diện với engine, khay hệ thống, tiến trình có quyền quản trị |
 | `app/ui` | Giao diện React và TypeScript, hướng dẫn, kiểm tra trên ứng dụng thật (`e2e`) |
-| `examples` | Project mẫu, cũng là thiết bị mẫu trong ứng dụng |
+| `examples` | Project mẫu, dùng cho kiểm tra và kèm trong gói |
+| `../plugins` | Kho thiết bị theo hãng, ứng dụng đọc trực tiếp từ nhánh `main` |
 | `release` | Đóng gói, ký, ghi chú phát hành |
 
 ## Đường đi của một lệnh

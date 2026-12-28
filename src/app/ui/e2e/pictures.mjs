@@ -139,6 +139,12 @@ async function run(lang, tcp) {
     await nav("Cổng ảo").click();
     await sleep(300);
     await shot("ports", ["Driver", "Cổng ảo của project này", "Cổng ảo khác của FrameLab"].map(section), []);
+    step = "plugins";
+    await button("Thêm thiết bị").click();
+    await p.locator(".addmenu .menu").getByRole("button", { name: /^Plugins/ }).click();
+    const card = p.locator("[data-plugin='framelab/scale']");
+    await card.waitFor();
+    await shot("plugins", [p.locator(".shelves > nav"), p.locator(".store > header input"), card.getByRole("button", { name: t("Thêm"), exact: true }), card.getByRole("button", { name: t("Chi tiết"), exact: true })], [p.locator(".store > header"), p.locator("[data-plugin='newland/em27']")]);
     step = "share";
     await size(1500);
     await nav("Từ xa").click();

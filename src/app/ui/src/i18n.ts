@@ -25,17 +25,30 @@ export function tr(key: keyof typeof words, ...values: unknown[]): string {
   return text.replace(/\{(\d)\}/g, (_, i) => String(values[Number(i)]));
 }
 
-/** Tên và ghi chú trong project mẫu, thay khi thêm thiết bị. Ngoài những chỗ này mẫu không có chữ nào cần dịch. */
-const samples: [vi: string, en: string, zh: string][] = [
-  ["Cân điện tử", "Scale", "电子秤"], ["Đang đọc", "Reading", "读取中"], ["Bật", "On", "开启"], ["Tắt", "Off", "关闭"], ["Quét", "Scan", "扫描"],
-  ["Gửi liên tục", "Streaming", "连续发送"], ["Chờ", "Idle", "等待"], ["Lần đọc thứ $count: $weight kg", "Reading $count: $weight kg", "第 $count 次读取：$weight kg"],
-  ["Độ dài tối đa là giả định", "Maximum length is an assumption", "最大长度为假设值"], ["Không có trong tài liệu", "Not in the manual", "手册中没有"],
-  ["Chỉ liệt kê, chưa khôi phục mặc định cho riêng Code 11", "Listed only; restoring Code 11 defaults is not simulated", "仅列出，尚未模拟单独恢复 Code 11 默认值"],
-];
-export const localizeSample = (json: string) =>
-  lang === "vi" ? json : samples.reduce((text, [vi, en, zh]) => text.replaceAll(`"${vi}"`, `"${lang === "en" ? en : zh}"`), json);
-
 const words = {
+  "Thiết bị làm sẵn, theo hãng": ["Ready-made devices, by manufacturer", "现成设备，按厂商分类"],
+  "Thiết bị giả lập làm sẵn, xếp theo hãng sản xuất. Thêm vào project rồi sửa tuỳ ý.": ["Ready-made simulated devices, sorted by manufacturer. Add one to the project and change it as you like.", "现成的模拟设备，按制造商分类。添加到项目后可随意修改。"],
+  "Tìm thiết bị": ["Search devices", "搜索设备"],
+  "Tìm thiết bị, hãng, mẫu máy": ["Device, manufacturer or model", "设备、厂商或型号"],
+  "Đang tải…": ["Loading…", "正在加载…"],
+  "Tải lại": ["Reload", "重新加载"],
+  "Không lấy được danh mục mới từ GitHub, đang dùng bản kèm trong gói. Lý do: {0}": ["Could not get the current list from GitHub, so the copy included in the package is shown. Reason: {0}", "无法从 GitHub 获取最新目录，正在使用安装包附带的版本。原因：{0}"],
+  "Chưa tải được danh mục. Kiểm tra mạng rồi bấm Tải lại.": ["The list could not be loaded. Check the network, then click Reload.", "无法加载目录。请检查网络，然后点击重新加载。"],
+  "Hãng": ["Manufacturer", "厂商"],
+  "Mẫu máy": ["Model", "型号"],
+  "Kết nối của máy thật": ["Connection of the real device", "真实设备的连接"],
+  "Người làm": ["Made by", "制作者"],
+  "Không có thiết bị nào khớp.": ["No matching devices.", "没有匹配的设备。"],
+  "Thêm": ["Add", "添加"],
+  "Chi tiết": ["Details", "详情"],
+  "Thêm vào project": ["Add to project", "添加到项目"],
+  "Cần FrameLab {0} trở lên": ["Needs FrameLab {0} or later", "需要 FrameLab {0} 或更高版本"],
+  "Đã thêm {0}. Chọn kiểu kết nối rồi bấm Chạy.": ["Added {0}. Choose a connection type, then click Run.", "已添加{0}。选择连接类型，然后点击运行。"],
+  "Bạn đã làm một thiết bị?": ["Made a device yourself?", "您制作了设备吗？"],
+  "Gửi nó vào kho để người khác dùng. Trang GitHub có hướng dẫn từng bước.": ["Submit it so that others can use it. The GitHub page explains each step.", "提交到插件库供他人使用。GitHub 页面有分步说明。"],
+  "Đóng góp thiết bị": ["Contribute a device", "贡献设备"],
+  "Đóng": ["Close", "关闭"],
+  "không có": ["none", "无"],
   "Trong phần này": ["In this topic", "本节内容"],
   "FrameLab đã được cập nhật lên {0}.": ["FrameLab has been updated to {0}.", "FrameLab 已更新到 {0}。"],
   "Cập nhật": ["Updates", "更新"],
@@ -158,9 +171,6 @@ const words = {
   "Thiết bị": ["Device", "设备"],
   "Thiết bị trống": ["Blank device", "空白设备"],
   "Tự khai báo từ đầu": ["Define everything yourself", "从零开始定义"],
-  "Máy quét mã, lệnh dạng chữ": ["Barcode scanner, text commands", "扫码器，文本命令"],
-  "Cân điện tử": ["Scale", "电子秤"],
-  "STX, ETX và checksum": ["STX, ETX and checksum", "STX、ETX 和校验和"],
   "Nghe lén hoặc nối hai cổng": ["Monitor or join two ports", "监听或连接两个端口"],
   "Đã sửa, bản đang chạy chưa đổi": ["Edited, the running copy is unchanged", "已修改，运行中的版本未更新"],
   "Chạy lại": ["Restart", "重新运行"],

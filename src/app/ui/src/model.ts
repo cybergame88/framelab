@@ -1,4 +1,4 @@
-import { localizeSample, tr } from "./i18n";
+import { language, tr } from "./i18n";
 // Dạng của file project, khớp với crates/framelab-core/src/config.rs.
 export type Value = string | number | boolean;
 export type Transport =
@@ -183,8 +183,7 @@ export const valueFields = (m?: Message): { name: string; value?: Value }[] =>
     f.type === "bits" ? (f.parts ?? []) : f.const !== undefined || f.type === "length" || f.type === "checksum" ? [] : [{ name: f.name ?? "", value: f.value }],
   );
 
-const initialName = () => JSON.parse(localizeSample('"Chờ"')) as string;
-export const newDevice = (name: string, port: number, start = initialName()): Device => ({
+export const newDevice = (name: string, port: number, start = { vi: "Chờ", en: "Idle", zh: "等待" }[language()]): Device => ({
   name,
   transport: { type: "tcpServer", listen: `127.0.0.1:${port}` },
   framing: { type: "delimiter", end: "0D 0A" },

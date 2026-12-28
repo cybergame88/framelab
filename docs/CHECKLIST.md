@@ -89,6 +89,7 @@
 - [x] Tự cập nhật: hỏi bản mới, tải, kiểm tra chữ ký, thay file, mở lại đúng project (thử với máy chủ trên máy này)
 - [x] Tự cập nhật từ bản phát hành thật trên GitHub (0.3.9 thử → 0.4.0)
 - [x] Chọn baud từ danh sách, có mục cho tốc độ riêng
+- [x] Kho Plugins: thiết bị làm sẵn theo hãng, thư mục `plugins` trên git, tìm, xem chi tiết, thêm; có bản kèm khi không có mạng
 - [ ] **Nghiệm thu:** làm được trọn vẹn trên máy sạch
 
 ## Giai đoạn 6: mở rộng

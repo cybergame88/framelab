@@ -9,6 +9,7 @@ FrameLab simulates devices over TCP and COM ports on Windows, so you can write a
 ## What it does
 
 - **Simulates a device** from its protocol manual: define frames, messages and the flow in the interface, without writing code.
+- **Plugins store** with ready-made devices, sorted by manufacturer. [Add your own](plugins/README.en.md).
 - **Virtual COM ports** that software opens like real ones, or TCP server and client.
 - **Bridges** between your software and a real device, to watch, record and share it among several programs.
 - **Creates a simulated device from a recording** of the real one, or replays it byte for byte.
@@ -33,7 +34,7 @@ Virtual COM ports need the usbip-win2 driver, which is included and installed fr
 
 ## Try it in a minute
 
-1. Click **Add device**, choose `Newland EM27`, then **Run**.
+1. Click **Add device**, choose **Plugins…**, add `Barcode scanner (test)`, then **Run**.
 2. Connect your software to the TCP address of the device and send a command.
 3. Watch every byte in the **Log**. Press **F1** for help on the page you are viewing.
 

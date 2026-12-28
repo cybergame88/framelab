@@ -25,7 +25,8 @@ flowchart TB
 | `crates/framelab-agent` | Shares devices without the interface |
 | `app/src-tauri` | Commands between the interface and the engine, system tray, the process with administrator rights |
 | `app/ui` | The React and TypeScript interface, the help, tests on the real application (`e2e`) |
-| `examples` | Sample projects, also used as the sample devices in the application |
+| `examples` | Sample projects, used by the tests and included in the package |
+| `../plugins` | The device store by manufacturer, read by the application straight from the `main` branch |
 | `release` | Packaging, signing, release notes |
 
 ## The path of a command

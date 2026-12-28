@@ -188,10 +188,15 @@ async fn pick_capture(window: WebviewWindow) -> Option<String> {
     pick(&window, None, (ts!("Bản ghi lưu lượng", "Recording", "录制文件"), "jsonl")).await.map(|p| p.display().to_string())
 }
 
-/// Các project mẫu để thêm thiết bị; giao diện lấy thiết bị đầu tiên của mỗi mẫu.
+/// Kho thiết bị. Bản kèm trong gói dùng khi không có mạng.
 #[tauri::command]
-fn templates() -> [&'static str; 2] {
-    [include_str!("../../../examples/em27.json"), include_str!("../../../examples/scale.json")]
+async fn plugins() -> Result<framelab_io::plugins::Catalog> {
+    framelab_io::plugins::catalog(&about::program_dir().join("plugins")).await
+}
+
+#[tauri::command]
+async fn plugin(id: String) -> Result<String> {
+    framelab_io::plugins::load(&about::program_dir().join("plugins"), &id).await
 }
 
 /// Danh sách lỗi; rỗng nghĩa là chạy được.
@@ -557,7 +562,8 @@ fn main() {
             export_text,
             pick_capture,
             check,
-            templates,
+            plugins,
+            plugin,
             list_ports,
             start_item,
             stop_item,

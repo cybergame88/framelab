@@ -1,0 +1,56 @@
+{
+  "name": {
+    "vi": "Máy quét mã (test)",
+    "en": "Barcode scanner (test)",
+    "zh": "扫码器（测试）"
+  },
+  "manufacturer": "Newland",
+  "model": "NLS-EM27",
+  "version": "1.0.0",
+  "author": "Manh Nguyen",
+  "kind": {
+    "vi": "Máy quét mã vạch",
+    "en": "Barcode scanner",
+    "zh": "条码扫描器"
+  },
+  "description": {
+    "vi": "Thiết bị mẫu làm theo máy quét Newland EM27. Nhận lệnh cấu hình dạng chữ như @SCNENA1 để bật đọc mã, rồi gửi mã vạch đặt ở biến barcode. Câu trả lời đã được đối chiếu với máy thật.",
+    "en": "Sample device modelled on the Newland EM27 scanner. It takes text configuration commands such as @SCNENA1 to turn reading on, then sends the barcode set in the variable barcode. Its answers were compared with a real scanner.",
+    "zh": "以 Newland EM27 扫码器为原型的示例设备。接收 @SCNENA1 等文本配置命令以开启读码，然后发送变量 barcode 中设置的条码。其回复已与真实设备核对。"
+  },
+  "connection": "USB CDC, 9600 8N1",
+  "texts": {
+    "Máy quét mã (test)": {
+      "en": "Barcode scanner (test)",
+      "zh": "扫码器（测试）"
+    },
+    "Đang đọc": {
+      "en": "Reading",
+      "zh": "读取中"
+    },
+    "Bật": {
+      "en": "On",
+      "zh": "开启"
+    },
+    "Tắt": {
+      "en": "Off",
+      "zh": "关闭"
+    },
+    "Quét": {
+      "en": "Scan",
+      "zh": "扫描"
+    },
+    "Độ dài tối đa là giả định": {
+      "en": "Maximum length is an assumption",
+      "zh": "最大长度为假设值"
+    },
+    "Không có trong tài liệu": {
+      "en": "Not in the manual",
+      "zh": "手册中没有"
+    },
+    "Chỉ liệt kê, chưa khôi phục mặc định cho riêng Code 11": {
+      "en": "Listed only; restoring Code 11 defaults is not simulated",
+      "zh": "仅列出，尚未模拟单独恢复 Code 11 默认值"
+    }
+  }
+}

@@ -25,7 +25,8 @@ flowchart TB
 | `crates/framelab-agent` | 无界面共享设备 |
 | `app/src-tauri` | 界面与引擎之间的命令、系统托盘、具有管理员权限的进程 |
 | `app/ui` | React 和 TypeScript 界面、帮助、真实应用测试（`e2e`） |
-| `examples` | 示例项目，也是应用中的示例设备 |
+| `examples` | 示例项目，用于测试并随安装包提供 |
+| `../plugins` | 按厂商分类的设备库，应用直接从 `main` 分支读取 |
 | `release` | 打包、签名、发布说明 |
 
 ## 一条命令的路径

@@ -14,7 +14,8 @@ const n = (s) => (dark ? `dark-${s}` : s);
 try {
   await p.locator(".side").getByText("Newland EM27").waitFor();
   await p.getByRole("button", { name: "Thêm thiết bị" }).click();
-  await p.getByRole("button", { name: /Cân điện tử/ }).click();
+  await p.getByRole("button", { name: /^Plugins…/ }).click();
+  await p.locator("[data-plugin='framelab/scale']").getByRole("button", { name: "Thêm", exact: true }).click();
   await p.getByRole("button", { name: "Thêm thiết bị" }).click();
   await p.getByRole("button", { name: /^Cầu nối/ }).click();
   await a.shot(n("bridge"));

@@ -19,7 +19,7 @@ remote | The device is on another machine | Use it over the network as if it wer
 
 ## Try a sample device
 
-1. Click {{Thêm thiết bị}} on the left and choose `Newland EM27`.
+1. Click {{Thêm thiết bị}} on the left and choose `Plugins…`. At `Barcode scanner (test)`, click {{Thêm}}.
 2. Click {{Chạy}} in the top right corner.
 3. Connect your software to the TCP address shown in {{Địa chỉ lắng nghe}}. To use a COM port, see [[ports|Virtual COM ports and the driver]].
 4. Send a command. The command, the answer and the state appear at once in the {{Nhật ký}} at the bottom of the window.
@@ -27,7 +27,7 @@ remote | The device is on another machine | Use it over the network as if it wer
 With the sample device, turning the scanner on goes like this:
 
 ```talk
-Your software | Newland EM27
+Your software | Barcode scanner (test)
 > | `@SCNENA1` | turn scanning on
 < | `@SCNENA1` + ACK | command accepted
 . | 200 ms later
@@ -77,7 +77,7 @@ frame | 0D 0A | CR LF
 The {{Sơ đồ}} page while one device is running
 ```
 
-1. {{Thêm thiết bị}}: an empty device, a sample device or a bridge.
+1. {{Thêm thiết bị}}: an empty device, a bridge, or a ready-made device from `Plugins`.
 2. The working area of the open page. On the {{Sơ đồ}} page each wire is a connection; a green wire is live.
 3. {{Chạy tất cả}} and {{Dừng tất cả}}.
 4. {{Nhật ký}}: always visible, on every page.
@@ -90,6 +90,7 @@ The {{Sơ đồ}} page while one device is running
 | {{Phát lại}} | Send recorded traffic again, or create a simulated device from a recording |
 | {{Từ xa}} | Use a device plugged into another machine, or let another machine use yours |
 | {{Cổng ảo}} | Install the driver and choose COM numbers |
+| {{Thêm thiết bị}} | An empty device, a bridge, or a ready-made device by manufacturer from [[plugins|Plugins]] |
 | List of devices and bridges | A green lamp means running, an orange lamp means a fault is being injected on purpose |
 | {{Nhật ký}} | Every byte received and sent, with the decoded message, or the reason when it was not understood |
 
@@ -763,6 +764,41 @@ Windows remembers the number by the name of the device or bridge. After a rename
 ## Remove the driver
 
 Open Windows Settings, go to Apps, find the entry that starts with `USBip` and uninstall it.
+
+# plugins | Plugins
+
+A store of ready-made simulated devices, sorted by manufacturer. Add a device to the project and change it as you like; the store stays as it is.
+
+```shot plugins
+The `Plugins` page with the two sample devices
+```
+
+1. {{Hãng}}: show the devices of one manufacturer only.
+2. {{Tìm thiết bị}}: search by name, manufacturer, model or description.
+3. {{Thêm}}: put the device into the open project.
+4. {{Chi tiết}}: see its messages, states, buttons and variables before adding it.
+
+## Add a device
+
+1. Click {{Thêm thiết bị}} and then `Plugins…`.
+2. Choose a device and click {{Thêm}}.
+3. In the {{Kết nối}} tab, choose how your software connects. The default is TCP, from this computer only.
+4. Click {{Chạy}}.
+
+## Without a network
+
+FrameLab reads the list from GitHub, so new devices appear without updating the application. Without a network the page uses the copy included in the package and shows the reason.
+
+## Are plugins safe?
+
+A plugin is only configuration: frames, messages, a flow. It contains no code to run, cannot choose a network address and cannot write files. FrameLab checks that the download matches the list before adding it.
+
+## Contribute a device
+
+1. Build the device in FrameLab and save it as a project with only that device.
+2. Click {{Đóng góp thiết bị}} to open the GitHub page, and follow the steps there.
+
+> Remove private data from the device first: serial numbers, addresses, customer names. Do not copy the text of a manufacturer's manual.
 
 # project | Projects, tray and shortcuts
 

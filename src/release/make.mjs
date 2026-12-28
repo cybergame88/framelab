@@ -120,6 +120,10 @@ for (const f of ["framelab-app.exe", "framelab-agent.exe", "framelab.exe"]) {
   writeFileSync(join(dir, f), exe);
 }
 for (const f of readdirSync(join(src, "examples")).filter((f) => f.endsWith(".json"))) cpSync(join(src, "examples", f), join(dir, "examples", f));
+// Kho plugin tại thời điểm phát hành, để dùng được cả khi máy không có mạng.
+const store = join(src, "..", "plugins");
+execFileSync("node", [join(store, "index.mjs"), "--check"], { stdio: "inherit" });
+for (const f of ["index.json", ...JSON.parse(readFileSync(join(store, "index.json"), "utf8")).plugins.map((p) => `${p.id}/device.json`)]) cpSync(join(store, f), join(dir, "plugins", f));
 cpSync(cache, join(dir, "driver", driver.name));
 cpSync(webview, join(dir, "webview2", "MicrosoftEdgeWebview2Setup.exe"));
 cpSync(join(src, "..", "LICENSE"), join(dir, "LICENSE.txt"));

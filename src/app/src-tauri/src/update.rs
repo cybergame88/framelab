@@ -55,6 +55,7 @@ pub enum Page {
     Releases,
     Repository,
     Issues,
+    Plugins,
 }
 
 /// Chỉ mở các trang cố định của dự án, không nhận địa chỉ từ giao diện.
@@ -65,6 +66,7 @@ pub async fn open_page(page: Page) -> Result<()> {
         Page::Releases => format!("{repository}/releases/latest"),
         Page::Repository => repository.into(),
         Page::Issues => format!("{repository}/issues"),
+        Page::Plugins => format!("{repository}/tree/main/plugins"),
     };
     Command::new("explorer.exe").arg(url).spawn().map(drop).map_err(|e| e.to_string())
 }

@@ -14,7 +14,7 @@ export async function launch(project, { dark = false, lang = "vi", args = "", da
   if (!existsSync(exe)) throw new Error(`chưa có ${exe}, chạy cargo build --release -p framelab-app trước`);
   const port = nextPort++;
   const child = spawn(exe, [...flags, ...(project ? [project] : [])], {
-    env: { ...process.env, ...env, FRAMELAB_DATA: data, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${port} ${args}`, WEBVIEW2_USER_DATA_FOLDER: mkdtempSync(join(tmpdir(), "framelab-e2e-")) },
+    env: { ...process.env, ...(process.env.FRAMELAB_SOURCE && { FRAMELAB_PLUGINS: join(process.env.FRAMELAB_SOURCE, "../plugins") }), ...env, FRAMELAB_DATA: data, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${port} ${args}`, WEBVIEW2_USER_DATA_FOLDER: mkdtempSync(join(tmpdir(), "framelab-e2e-")) },
   });
   let browser;
   for (let i = 0; !browser; i++) {

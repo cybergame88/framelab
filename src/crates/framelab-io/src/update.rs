@@ -71,20 +71,21 @@ fn offline(e: impl std::fmt::Display) -> String {
     tr!("Không hỏi được bản mới: {e}", "Could not check for updates: {e}", "无法检查更新：{e}")
 }
 
-fn client() -> Result<reqwest::Client, String> {
+pub(crate) fn client() -> reqwest::Result<reqwest::Client> {
     // Cùng bộ mã hoá với iroh, để không phải kèm thêm bộ thứ hai. Đã có người đặt rồi thì dùng luôn.
     #[allow(deprecated)]
     let _ = rustls::crypto::ring::default_provider().install_default();
-    reqwest::Client::builder().user_agent("FrameLab").connect_timeout(Duration::from_secs(15)).read_timeout(Duration::from_secs(30)).build().map_err(offline)
+    reqwest::Client::builder().user_agent("FrameLab").connect_timeout(Duration::from_secs(15)).read_timeout(Duration::from_secs(30)).build()
 }
 
-async fn small(client: &reqwest::Client, url: String) -> Result<Vec<u8>, String> {
-    let mut answer = client.get(url).send().await.and_then(|r| r.error_for_status()).map_err(offline)?;
+/// Tải một file nhỏ, bỏ ngang khi dài hơn `max`.
+pub(crate) async fn small(client: &reqwest::Client, url: String, max: usize) -> Result<Vec<u8>, String> {
+    let mut answer = client.get(url).send().await.and_then(|r| r.error_for_status()).map_err(|e| e.to_string())?;
     let mut out = Vec::new();
-    while let Some(part) = answer.chunk().await.map_err(offline)? {
+    while let Some(part) = answer.chunk().await.map_err(|e| e.to_string())? {
         out.extend_from_slice(&part);
-        if out.len() > MAX_MANIFEST {
-            return Err(offline("> 64 KiB"));
+        if out.len() > max {
+            return Err(format!("> {} KiB", max / 1024));
         }
     }
     Ok(out)
@@ -92,10 +93,10 @@ async fn small(client: &reqwest::Client, url: String) -> Result<Vec<u8>, String>
 
 /// Bản phát hành mới nhất, nếu mới hơn `current`.
 pub async fn check(source: Source, current: &str) -> Result<Option<Release>, String> {
-    let client = client()?;
+    let client = client().map_err(offline)?;
     let latest = format!("{}/latest/download", source.base);
-    let manifest = small(&client, format!("{latest}/update.json")).await?;
-    let signature = small(&client, format!("{latest}/update.json.sig")).await?;
+    let manifest = small(&client, format!("{latest}/update.json"), MAX_MANIFEST).await.map_err(offline)?;
+    let signature = small(&client, format!("{latest}/update.json.sig"), MAX_MANIFEST).await.map_err(offline)?;
     open(&manifest, &String::from_utf8_lossy(&signature), source.key, current)
 }
 
@@ -130,7 +131,7 @@ pub async fn install(source: Source, release: &Release, program: &Path, progress
 async fn download(source: Source, release: &Release, to: &Path, progress: impl Fn(u64)) -> Result<(), String> {
     let fail = |e: &dyn std::fmt::Display| tr!("Không tải được bản mới: {e}", "Could not download the new version: {e}", "无法下载新版本：{e}");
     let url = format!("{}/download/v{}/{}", source.base, release.version, release.file);
-    let mut answer = client()?.get(url).send().await.and_then(|r| r.error_for_status()).map_err(|e| fail(&e))?;
+    let mut answer = client().map_err(|e| fail(&e))?.get(url).send().await.and_then(|r| r.error_for_status()).map_err(|e| fail(&e))?;
     let mut file = io::BufWriter::new(std::fs::File::create(to).map_err(|e| fail(&e))?);
     let (mut hash, mut got) = (Sha256::new(), 0u64);
     while let Some(part) = answer.chunk().await.map_err(|e| fail(&e))? {

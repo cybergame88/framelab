@@ -1,0 +1,38 @@
+{
+  "name": {
+    "vi": "Cân điện tử (test)",
+    "en": "Scale (test)",
+    "zh": "电子秤（测试）"
+  },
+  "manufacturer": "FrameLab",
+  "version": "1.0.0",
+  "author": "Manh Nguyen",
+  "kind": {
+    "vi": "Cân",
+    "en": "Scale",
+    "zh": "秤"
+  },
+  "description": {
+    "vi": "Thiết bị mẫu của FrameLab, không theo cân của hãng nào. Khung có STX, ETX và checksum XOR. Phần mềm hỏi cân nặng từng lần, hoặc bật chế độ gửi liên tục mỗi 100 ms.",
+    "en": "Sample device by FrameLab, not based on any manufacturer's scale. Frames have STX, ETX and an XOR checksum. Software asks for the weight each time, or turns on streaming every 100 ms.",
+    "zh": "FrameLab 的示例设备，不对应任何厂商的秤。帧包含 STX、ETX 和 XOR 校验和。软件可逐次查询重量，或开启每 100 ms 的连续发送。"
+  },
+  "texts": {
+    "Cân điện tử (test)": {
+      "en": "Scale (test)",
+      "zh": "电子秤（测试）"
+    },
+    "Gửi liên tục": {
+      "en": "Streaming",
+      "zh": "连续发送"
+    },
+    "Chờ": {
+      "en": "Idle",
+      "zh": "等待"
+    },
+    "Lần đọc thứ $count: $weight kg": {
+      "en": "Reading $count: $weight kg",
+      "zh": "第 $count 次读取：$weight kg"
+    }
+  }
+}

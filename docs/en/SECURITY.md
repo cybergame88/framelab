@@ -16,6 +16,7 @@ Only the latest version receives security fixes.
 | Devices on other machines | End-to-end encryption over QUIC. A machine is identified by its private key, needs a single-use invite code, and must be allowed by the person at the machine with the device |
 | Relay | Only passes on encrypted data. Sees the IP addresses and public keys of both machines |
 | Self-update | The update information has an ed25519 signature and the package is checked against its SHA-256. If either is wrong, nothing is installed |
+| Plugins | Configuration only, no code to run. Downloaded over HTTPS from this repository and checked against the SHA-256 in the list. Cannot choose a network address or write files |
 | Virtual COM ports | USB/IP runs over `127.0.0.1`. Software on the same computer may connect to it |
 | Installing the driver, changing or deleting COM numbers | Windows asks for administrator rights each time. FrameLab only touches ports it created |
 
@@ -24,4 +25,4 @@ Only the latest version receives security fixes.
 - `%APPDATA%\FrameLab` holds the private key of the computer and the list of trusted machines. Do not copy it to anyone.
 - Traffic recordings and logs contain every byte that passed. Review them before you send them.
 - Project files may contain network addresses and sample data.
-- FrameLab sends no usage data. It only asks GitHub about new versions, which can be turned off on the About page.
+- FrameLab sends no usage data. It only asks GitHub about new versions, which can be turned off on the About page, and for the list when you open the Plugins page.
