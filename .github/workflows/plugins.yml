@@ -3,9 +3,9 @@ name: Plugins
 on:
   push:
     branches: [main]
-    paths: ["plugins/**"]
+    paths: ["plugins/**", ".github/workflows/plugins.yml"]
   pull_request:
-    paths: ["plugins/**"]
+    paths: ["plugins/**", ".github/workflows/plugins.yml"]
 permissions:
   contents: read
 jobs:
@@ -21,3 +21,5 @@ jobs:
       - run: rustup toolchain install 1.99.1 --profile minimal && rustup default 1.99.1
       - run: cargo test --locked -p framelab-core --test plugins
         working-directory: src
+        env:
+          CARGO_TARGET_DIR: /tmp/target # src/.cargo/config.toml trỏ tới ổ C: của Windows
