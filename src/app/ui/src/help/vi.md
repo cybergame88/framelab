@@ -724,6 +724,8 @@ Phần mềm | COM ảo | FrameLab | RFC 2217, `192.168.1.50:4000` | ser2net ho�
 
 Cổng COM ảo cần driver usbip-win2, một dự án mã nguồn mở có chữ ký của Microsoft. TCP và cổng COM có sẵn không cần driver này.
 
+Driver chạy trên Windows 10 phiên bản 1903 (bản dựng 18362) trở lên và Windows 11. Windows cũ hơn, kể cả LTSB 2016 và LTSC 2019, không cài được; xem [[trouble|cách thay thế]].
+
 ```chain
 Phần mềm | mở COM11 | Windows và driver | | Thiết bị giả lập
 ```
@@ -862,6 +864,7 @@ Xem {{Nhật ký}} theo thứ tự này:
 ## Cổng COM ảo không xuất hiện
 
 - Mở trang {{Cổng ảo}} để xem tình trạng driver và cách sửa.
+- Windows cũ hơn Windows 10 1903 không dùng được driver. Hãy dùng TCP, hoặc hai bộ chuyển USB-COM nối chéo TX với RX: FrameLab mở một cổng, phần mềm mở cổng kia.
 - Cổng chỉ có mặt khi thiết bị đang chạy. Có phần mềm chỉ đọc danh sách cổng lúc mở, nên hãy chạy thiết bị trước.
 
 ## Kết nối từ xa không được

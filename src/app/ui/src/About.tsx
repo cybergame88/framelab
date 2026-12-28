@@ -4,7 +4,7 @@ import { call, checkUpdate, get, installUpdate, openHelp, setAutoUpdate, useStor
 import { Check, tone } from "./ui";
 
 type Info = { version: string; author: string; repository: string; windows: string; webview: string | null; bundled: boolean; packaged: boolean; data: string; program: string };
-type Driver = { state: "ready"; version: string } | { state: "missing" } | { state: "broken"; why: string };
+type Driver = { state: "ready"; version: string } | { state: "missing" } | { state: "broken" | "unsupported"; why: string };
 
 /** Phần đầu của THIRD-PARTY-NOTICES.txt: mỗi thành phần một dòng "tên bản | giấy phép | địa chỉ". */
 const components = (notices: string) =>
@@ -78,7 +78,7 @@ export function About() {
   }, []);
   if (!info) return <div className="page" />;
   const webview = !info.webview ? tr("không rõ") : info.bundled ? tr("{0} (kèm trong gói)", info.webview) : info.webview;
-  const drives = !driver ? "…" : driver.state === "ready" ? driver.version : driver.state === "missing" ? tr("chưa cài") : driver.why;
+  const drives = !driver ? "…" : driver.state === "ready" ? driver.version : driver.state === "missing" ? tr("chưa cài") : driver.state === "unsupported" ? tr("cần Windows 10 1903 trở lên") : driver.why;
   const copy = async () => {
     // Không có đường dẫn nào, vì chúng thường chứa tên người dùng Windows.
     const p = get().project;

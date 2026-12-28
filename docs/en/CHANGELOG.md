@@ -2,6 +2,10 @@
 
 [Tiếng Việt](../../CHANGELOG.md) | **English** | [简体中文](../zh-CN/CHANGELOG.md)
 
+## Unreleased
+
+- On Windows older than Windows 10 1903, the Virtual ports page says that the driver is not supported and suggests alternatives, instead of reporting that the installer stopped with code 1.
+
 ## 0.4.2 (2026-12-28)
 
 - The About page shows the author and the source code address, with buttons to open GitHub and to report a problem.

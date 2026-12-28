@@ -124,6 +124,9 @@ async fn ask(window: isize, args: Vec<String>) -> Result<i32, String> {
 
 /// Trả về true khi cần khởi động lại Windows.
 pub async fn install_driver(window: isize) -> Result<bool, String> {
+    if let Some(why) = manage::unsupported() {
+        return Err(why);
+    }
     match ask(window, vec!["install".into()]).await? {
         0 => Ok(false),
         RESTART => Ok(true),

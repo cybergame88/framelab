@@ -27,6 +27,8 @@ LẦN ĐẦU MỞ
 CÓ CẦN CÀI DRIVER KHÔNG?
 - Chỉ cần ở máy dùng cổng COM ẢO, tức là máy chạy phần mềm cần thử.
 - Máy chỉ cắm và chia sẻ thiết bị thật thì không cần. Kết nối TCP cũng không cần.
+- Driver cần Windows 10 phiên bản 1903 trở lên, nên không cài được trên LTSB 2016
+  và LTSC 2019.
 - Vào trang "Cổng ảo", bấm "Cài driver" và đồng ý khi Windows hỏi quyền quản
   trị. Khi cài, các thiết bị USB có thể ngắt rồi nối lại trong chốc lát, nên lưu
   công việc trước. Driver bị Windows chặn thì trang này nói lý do và cách sửa.

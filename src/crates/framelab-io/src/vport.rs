@@ -130,9 +130,34 @@ pub fn exe() -> PathBuf {
     PathBuf::from(programs).join(r"USBip\usbip.exe")
 }
 
+/// Bản dựng Windows cũ nhất mà bộ cài usbip-win2 nhận (Windows 10 1903). Cũ hơn thì nó thoát với mã 1.
+const OLDEST: u32 = 18362;
+
+fn too_old(build: u32) -> Option<String> {
+    (build < OLDEST).then(|| tr!(
+        "Windows của máy này (bản dựng {build}) quá cũ cho driver cổng COM ảo. Driver usbip-win2 cần Windows 10 phiên bản 1903 (bản dựng 18362) trở lên",
+        "Windows on this computer (build {build}) is too old for the virtual COM port driver. The usbip-win2 driver needs Windows 10 version 1903 (build 18362) or later",
+        "此电脑的 Windows（内部版本 {build}）过旧，无法使用虚拟串口驱动。usbip-win2 驱动需要 Windows 10 版本 1903（内部版本 18362）或更高版本"
+    ))
+}
+
+/// Lý do driver không chạy được trên Windows này. Không đọc được số bản dựng thì coi như dùng được.
+pub fn unsupported() -> Option<String> {
+    #[cfg(windows)]
+    {
+        let key = windows_registry::LOCAL_MACHINE.open(r"SOFTWARE\Microsoft\Windows NT\CurrentVersion").ok()?;
+        too_old(key.get_string("CurrentBuildNumber").ok()?.parse().ok()?)
+    }
+    #[cfg(not(windows))]
+    None
+}
+
 pub async fn usbip(args: &[&str]) -> io::Result<String> {
     let exe = exe();
     if !exe.is_file() {
+        if let Some(why) = unsupported() {
+            return Err(io::Error::new(io::ErrorKind::Unsupported, why));
+        }
         return Err(io::Error::new(io::ErrorKind::NotFound, ts!("máy này chưa cài driver cổng COM ảo (usbip-win2). Mở trang “Cổng ảo” của FrameLab để cài", "the virtual COM port driver (usbip-win2) is not installed on this computer. Open the “Virtual ports” page in FrameLab to install it", "此电脑尚未安装虚拟串口驱动（usbip-win2）。请在 FrameLab 的“虚拟串口”页面安装")));
     }
     let mut command = Command::new(&exe);
@@ -621,4 +646,19 @@ fn device_record(id: &Identity) -> Vec<u8> {
     r[304..306].copy_from_slice(&0x0001u16.to_be_bytes());
     r[306..312].copy_from_slice(&[2, 2, 1, 1, 1, 2]);
     r
+}
+
+#[cfg(test)]
+mod windows_version {
+    use super::too_old;
+
+    #[test]
+    fn driver_needs_windows_10_1903() {
+        for old in [14393, 17763] {
+            assert!(too_old(old).unwrap().contains(&old.to_string()));
+        }
+        for good in [18362, 19045, 26100] {
+            assert_eq!(too_old(good), None);
+        }
+    }
 }

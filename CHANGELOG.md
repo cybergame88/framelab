@@ -2,6 +2,10 @@
 
 **Tiếng Việt** | [English](docs/en/CHANGELOG.md) | [简体中文](docs/zh-CN/CHANGELOG.md)
 
+## Chưa phát hành
+
+- Trên Windows cũ hơn Windows 10 1903, trang Cổng ảo nói rõ driver không hỗ trợ và gợi ý cách thay thế, thay vì báo bộ cài dừng với mã 1.
+
 ## 0.4.2 (2026-12-28)
 
 - Trang Thông tin có tác giả, địa chỉ mã nguồn, nút mở trang GitHub và nút báo lỗi.

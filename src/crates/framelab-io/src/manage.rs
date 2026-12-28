@@ -3,6 +3,8 @@
 //! Đọc thì ai cũng làm được. `renumber` và `forget` cần quyền quản trị, và chỉ đụng tới cổng do
 //! FrameLab tạo ra.
 
+pub use crate::vport::unsupported;
+
 use crate::link::{Hub, Link};
 use crate::{LogSink, ports, vport};
 use framelab_core::config::{Serial, Transport};
@@ -25,6 +27,8 @@ pub const LAST: u16 = 256;
 pub enum Driver {
     Ready { version: String },
     Missing,
+    /// Windows quá cũ, cài cũng không được.
+    Unsupported { why: String },
     /// Đã cài nhưng không chạy; `why` nói cho người dùng phải làm gì.
     Broken { why: String },
 }
@@ -177,7 +181,7 @@ fn controller() -> Option<Option<String>> {
 
 pub async fn driver() -> Driver {
     if !vport::exe().is_file() {
-        return Driver::Missing;
+        return vport::unsupported().map_or(Driver::Missing, |why| Driver::Unsupported { why });
     }
     let restart = || problem(CM_PROB_NEED_RESTART).unwrap_or_default();
     match tokio::task::spawn_blocking(controller).await.unwrap_or_default() {

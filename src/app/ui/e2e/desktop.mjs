@@ -181,6 +181,18 @@ try {
   const packaged = existsSync(join(exe, "..", "driver"));
   await (packaged ? button("Cài driver") : p.getByText(/Gói này không kèm bộ cài driver/)).waitFor();
   await a.shot("ports-no-driver");
+
+  step = "Windows quá cũ cho driver";
+  // Giả câu trả lời của phía Rust; cách nhận ra Windows cũ có bài kiểm tra riêng trong vport.rs.
+  await p.evaluate(() => {
+    const real = window.fetch;
+    window.fetch = (url, ...rest) => (String(url).endsWith("/driver") ? Promise.resolve(new Response(JSON.stringify({ state: "unsupported", why: "bản dựng 14393 quá cũ", canInstall: true }), { headers: { "Content-Type": "application/json", "Tauri-Response": "ok" } })) : real(url, ...rest));
+  });
+  await button("Kiểm tra lại").click();
+  await p.getByText("bản dựng 14393 quá cũ").waitFor();
+  await p.getByText(/hai bộ chuyển USB-COM/).waitFor();
+  assert.equal(await button("Cài driver").count() + await button("Cài lại driver").count(), 0);
+  await a.shot("ports-unsupported");
   console.log("cổng ảo, dùng chung, khay: đạt");
 } catch (e) {
   await a.shot("e2e-fail-desktop").catch(() => {});

@@ -724,6 +724,8 @@ Software | virtual COM | FrameLab | RFC 2217, `192.168.1.50:4000` | ser2net or n
 
 Virtual COM ports need the usbip-win2 driver, an open source project signed by Microsoft. TCP and existing COM ports do not need it.
 
+The driver runs on Windows 10 version 1903 (build 18362) or later and on Windows 11. It cannot be installed on older Windows, including LTSB 2016 and LTSC 2019; see the [[trouble|alternatives]].
+
 ```chain
 Software | opens COM11 | Windows and the driver | | Simulated device
 ```
@@ -862,6 +864,7 @@ Check the {{Nhật ký}} in this order:
 ## The virtual COM port does not appear
 
 - Open the {{Cổng ảo}} page to see the state of the driver and how to fix it.
+- Windows older than Windows 10 1903 cannot use the driver. Use TCP, or two USB-to-COM adapters with TX and RX crossed: FrameLab opens one port, the software opens the other.
 - The port exists only while the device is running. Some software reads the list of ports only when it starts, so run the device first.
 
 ## Remote access does not work

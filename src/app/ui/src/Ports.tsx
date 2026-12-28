@@ -4,7 +4,7 @@ import type { Project, Transport } from "./model";
 import { call, set, toast, useStore, type View } from "./store";
 import { IconButton, tone } from "./ui";
 
-type Driver = { state: "ready"; version: string; canInstall: boolean } | { state: "missing"; canInstall: boolean } | { state: "broken"; why: string; canInstall: boolean };
+type Driver = { state: "ready"; version: string; canInstall: boolean } | { state: "missing"; canInstall: boolean } | { state: "broken" | "unsupported"; why: string; canInstall: boolean };
 type Known = { instance: string; com: string; owner: string; present: boolean };
 type Virtual = { ports: Known[]; instances: string[]; taken: Record<string, string> };
 type Owner = { owner: string; usbId?: string; view: View };
@@ -40,9 +40,19 @@ function DriverSection() {
     <>
       {driver.state === "ready" && <p className="ok">{tr("Driver usbip-win2 {0} đang chạy tốt.", driver.version)}</p>}
       {driver.state === "missing" && <p className="errors">{tr("Máy này chưa có driver usbip-win2, nên chưa tạo được cổng COM ảo. TCP và cổng COM có sẵn vẫn dùng được.")}</p>}
-      {driver.state === "broken" && <p className="errors">{driver.why}</p>}
+      {(driver.state === "broken" || driver.state === "unsupported") && <p className="errors">{driver.why}</p>}
       {restart && driver.state !== "ready" && <p className="errors">{tr("Đã cài driver. Khởi động lại Windows để dùng.")}</p>}
-      {driver.state !== "ready" && (driver.canInstall ? (
+      {driver.state === "unsupported" && (
+        <>
+          <p>{tr("Trên máy này vẫn dùng được:")}</p>
+          <ul>
+            <li>{tr("TCP server, TCP client và cầu nối, nếu phần mềm nói chuyện được qua TCP.")}</li>
+            <li>{tr("Cổng COM có sẵn: cắm hai bộ chuyển USB-COM nối chéo TX với RX. FrameLab mở một cổng, phần mềm mở cổng kia.")}</li>
+            <li>{tr("Chia sẻ thiết bị thật đang cắm ở máy này cho máy khác.")}</li>
+          </ul>
+        </>
+      )}
+      {driver.state !== "ready" && driver.state !== "unsupported" && (driver.canInstall ? (
         <>
           <button type="button" className={tone("go", busy)} disabled={busy} onClick={install}>{busy ? tr("Đang cài…") : driver.state === "missing" ? tr("Cài driver") : tr("Cài lại driver")}</button>
           <p className="note">{tr("Windows sẽ hỏi quyền quản trị. Trong lúc cài, các thiết bị USB mất kết nối vài giây, nên hãy dừng việc đang chạy qua USB trước.")}</p>
