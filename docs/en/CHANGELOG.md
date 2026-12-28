@@ -2,9 +2,9 @@
 
 [Tiếng Việt](../../CHANGELOG.md) | **English** | [简体中文](../zh-CN/CHANGELOG.md)
 
-## Unreleased
+## 0.6.0 (2026-12-28)
 
-- New in the Plugins store: two RTscan scanners (RT830C, RT236) and two EXSYS managed USB hubs (EX-1594HMS-PL, EX-1596HMVS-PL). Device names no longer end in "(test)"; the Plugins page has one general note instead. FrameLab 0.4.3 and later show them right away, without an update.
+- New in the Plugins store: two RTscan scanners (RT830C, RT236), two EXSYS managed USB hubs (EX-1594HMS-PL, EX-1596HMVS-PL) and the Comestero RM5 HD coin acceptor (ccTalk). Device names no longer end in "(test)"; the Plugins page has one general note instead. FrameLab 0.4.3 and later show them right away, without an update.
 - Windows older than Windows 10 1903 (such as LTSB 2016): if com0com is installed, FrameLab uses it to create, renumber and delete virtual COM ports. usbip-win2 is still used wherever it runs. The Virtual ports page explains how to install com0com, shows the state of Secure Boot and lists what to consider first.
 
 ## 0.5.0 (2026-12-28)
