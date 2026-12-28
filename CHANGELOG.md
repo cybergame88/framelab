@@ -2,7 +2,7 @@
 
 **Tiếng Việt** | [English](docs/en/CHANGELOG.md) | [简体中文](docs/zh-CN/CHANGELOG.md)
 
-## Chưa phát hành
+## 0.5.0 (2026-12-28)
 
 - Bảng thanh ghi Modbus RTU, TCP và ASCII: khai báo hoặc dán bảng từ tài liệu, FrameLab tự trả lời lệnh đọc, ghi và báo lỗi. Có hướng dẫn trong ứng dụng và project mẫu `modbus.json`.
 - Bỏ ô "Số lẻ" ở trường số nguyên và BCD; ô này làm project báo lỗi khi chạy.

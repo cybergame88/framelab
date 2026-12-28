@@ -2,7 +2,7 @@
 
 [Tiếng Việt](../../CHANGELOG.md) | [English](../en/CHANGELOG.md) | **简体中文**
 
-## 未发布
+## 0.5.0（2026-12-28）
 
 - Modbus RTU、TCP 和 ASCII 寄存器表：输入或粘贴手册中的表，FrameLab 自动应答读写命令并报告错误。附帮助页和示例项目 `modbus.json`。
 - 移除整数和 BCD 字段的“小数位”输入框；使用它会导致项目无法运行。

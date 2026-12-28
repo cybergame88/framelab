@@ -2,7 +2,7 @@
 
 [Tiếng Việt](../../CHANGELOG.md) | **English** | [简体中文](../zh-CN/CHANGELOG.md)
 
-## Unreleased
+## 0.5.0 (2026-12-28)
 
 - Modbus RTU, TCP and ASCII register table: enter or paste the table from a manual, and FrameLab answers reads and writes and reports errors by itself. Includes a help page and the sample project `modbus.json`.
 - Removed the "Decimals" box from integer and BCD fields; using it made the project fail to run.

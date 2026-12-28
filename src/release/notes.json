@@ -1,12 +1,18 @@
 {
-  "version": "0.4.4",
+  "version": "0.5.0",
   "vi": [
-    "Sửa: tự cập nhật báo lỗi giải nén (os error 2) trên Windows cũ hơn Windows 10 1803. Máy bị lỗi này cần tải bản mới bằng tay một lần."
+    "Bảng thanh ghi Modbus RTU, TCP và ASCII: khai báo hoặc dán bảng từ tài liệu, FrameLab tự trả lời lệnh đọc, ghi và báo lỗi. Có hướng dẫn trong ứng dụng và project mẫu `modbus.json`.",
+    "Bỏ ô \"Số lẻ\" ở trường số nguyên và BCD; ô này làm project báo lỗi khi chạy.",
+    "Kho Plugins có thêm 4 thiết bị mẫu: cân Mettler Toledo MT-SICS, máy chiếu PJLink, GPS u-blox M8 (NMEA) và đồng hồ điện PZEM-004T (Modbus RTU). FrameLab 0.4.3 trở lên thấy ngay, không cần cập nhật."
   ],
   "en": [
-    "Fixed: self-update failed to unpack (os error 2) on Windows older than Windows 10 1803. Computers with this error need to download the new version by hand once."
+    "Modbus RTU, TCP and ASCII register table: enter or paste the table from a manual, and FrameLab answers reads and writes and reports errors by itself. Includes a help page and the sample project `modbus.json`.",
+    "Removed the \"Decimals\" box from integer and BCD fields; using it made the project fail to run.",
+    "Four more sample devices in the Plugins store: Mettler Toledo MT-SICS balance, PJLink projector, u-blox M8 GPS (NMEA) and PZEM-004T energy meter (Modbus RTU). FrameLab 0.4.3 and later show them right away, without an update."
   ],
   "zh": [
-    "修复：在早于 Windows 10 1803 的系统上，自动更新解压失败（os error 2）。遇到此错误的电脑需手动下载一次新版本。"
+    "Modbus RTU、TCP 和 ASCII 寄存器表：输入或粘贴手册中的表，FrameLab 自动应答读写命令并报告错误。附帮助页和示例项目 `modbus.json`。",
+    "移除整数和 BCD 字段的“小数位”输入框；使用它会导致项目无法运行。",
+    "Plugins 库新增 4 个示例设备：Mettler Toledo MT-SICS 天平、PJLink 投影机、u-blox M8 GPS（NMEA）和 PZEM-004T 电能表（Modbus RTU）。FrameLab 0.4.3 及以上版本可立即看到，无需更新。"
   ]
 }
