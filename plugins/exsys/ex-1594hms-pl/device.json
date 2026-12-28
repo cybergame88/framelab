@@ -76,6 +76,48 @@
             }
           ]
         },
+        "SetPortsZero": {
+          "fields": [
+            {
+              "const": "53 50"
+            },
+            {
+              "type": "string",
+              "name": "password",
+              "length": 8,
+              "pad": " "
+            },
+            {
+              "type": "enum",
+              "name": "ports",
+              "size": 1,
+              "asciiHex": true,
+              "values": {
+                "-": 0,
+                "P1": 1,
+                "P2": 2,
+                "P1+P2": 3,
+                "P3": 4,
+                "P1+P3": 5,
+                "P2+P3": 6,
+                "P1+P2+P3": 7,
+                "P4": 8,
+                "P1+P4": 9,
+                "P2+P4": 10,
+                "P1+P2+P4": 11,
+                "P3+P4": 12,
+                "P1+P3+P4": 13,
+                "P2+P3+P4": 14,
+                "P1+P2+P3+P4": 15
+              }
+            },
+            {
+              "type": "string",
+              "name": "rest",
+              "length": 6
+            }
+          ]
+        },
         "SetAndSave": {
           "fields": [
             {
@@ -109,6 +151,48 @@
                 "P1+P3+P4": 253,
                 "P2+P3+P4": 254,
                 "P1+P2+P3+P4": 255
+              }
+            },
+            {
+              "type": "string",
+              "name": "rest",
+              "length": 6
+            }
+          ]
+        },
+        "SetAndSaveZero": {
+          "fields": [
+            {
+              "const": "46 50"
+            },
+            {
+              "type": "string",
+              "name": "password",
+              "length": 8,
+              "pad": " "
+            },
+            {
+              "type": "enum",
+              "name": "ports",
+              "size": 1,
+              "asciiHex": true,
+              "values": {
+                "-": 0,
+                "P1": 1,
+                "P2": 2,
+                "P1+P2": 3,
+                "P3": 4,
+                "P1+P3": 5,
+                "P2+P3": 6,
+                "P1+P2+P3": 7,
+                "P4": 8,
+                "P1+P4": 9,
+                "P2+P4": 10,
+                "P1+P2+P4": 11,
+                "P3+P4": 12,
+                "P1+P3+P4": 13,
+                "P2+P3+P4": 14,
+                "P1+P2+P3+P4": 15
               }
             },
             {
@@ -267,6 +351,48 @@
             }
           ]
         },
+        "PortsSetZero": {
+          "framed": false,
+          "fields": [
+            {
+              "const": "47"
+            },
+            {
+              "type": "enum",
+              "name": "ports",
+              "size": 1,
+              "asciiHex": true,
+              "values": {
+                "-": 0,
+                "P1": 1,
+                "P2": 2,
+                "P1+P2": 3,
+                "P3": 4,
+                "P1+P3": 5,
+                "P2+P3": 6,
+                "P1+P2+P3": 7,
+                "P4": 8,
+                "P1+P4": 9,
+                "P2+P4": 10,
+                "P1+P2+P4": 11,
+                "P3+P4": 12,
+                "P1+P3+P4": 13,
+                "P2+P3+P4": 14,
+                "P1+P2+P3+P4": 15
+              },
+              "value": "$msg.ports"
+            },
+            {
+              "type": "string",
+              "name": "rest",
+              "length": 6,
+              "value": "$msg.rest"
+            },
+            {
+              "const": "0D 0A"
+            }
+          ]
+        },
         "Ok": {
           "framed": false,
           "fields": [
@@ -390,6 +516,41 @@
           },
           {
             "event": {
+              "received": "SetPortsZero"
+            },
+            "if": [
+              {
+                "left": "$msg.password",
+                "op": "==",
+                "right": "$password"
+              }
+            ],
+            "do": [
+              {
+                "assign": {
+                  "portsOn": "$msg.ports"
+                }
+              },
+              {
+                "send": "PortsSetZero"
+              },
+              {
+                "log": "Cổng đang bật: $portsOn"
+              }
+            ]
+          },
+          {
+            "event": {
+              "received": "SetPortsZero"
+            },
+            "do": [
+              {
+                "send": "WrongPassword"
+              }
+            ]
+          },
+          {
+            "event": {
               "received": "SetAndSave"
             },
             "if": [
@@ -417,6 +578,42 @@
           {
             "event": {
               "received": "SetAndSave"
+            },
+            "do": [
+              {
+                "send": "WrongPassword"
+              }
+            ]
+          },
+          {
+            "event": {
+              "received": "SetAndSaveZero"
+            },
+            "if": [
+              {
+                "left": "$msg.password",
+                "op": "==",
+                "right": "$password"
+              }
+            ],
+            "do": [
+              {
+                "assign": {
+                  "portsOn": "$msg.ports",
+                  "portsSaved": "$msg.ports"
+                }
+              },
+              {
+                "send": "PortsSetZero"
+              },
+              {
+                "log": "Cổng đang bật: $portsOn"
+              }
+            ]
+          },
+          {
+            "event": {
+              "received": "SetAndSaveZero"
             },
             "do": [
               {

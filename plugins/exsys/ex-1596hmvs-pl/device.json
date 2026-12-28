@@ -124,6 +124,96 @@
             }
           ]
         },
+        "SetPortsZero": {
+          "fields": [
+            {
+              "const": "53 50"
+            },
+            {
+              "type": "string",
+              "name": "password",
+              "length": 8,
+              "pad": " "
+            },
+            {
+              "type": "enum",
+              "name": "ports",
+              "size": 1,
+              "asciiHex": true,
+              "values": {
+                "-": 0,
+                "P1": 1,
+                "P2": 2,
+                "P1+P2": 3,
+                "P3": 4,
+                "P1+P3": 5,
+                "P2+P3": 6,
+                "P1+P2+P3": 7,
+                "P4": 8,
+                "P1+P4": 9,
+                "P2+P4": 10,
+                "P1+P2+P4": 11,
+                "P3+P4": 12,
+                "P1+P3+P4": 13,
+                "P2+P3+P4": 14,
+                "P1+P2+P3+P4": 15,
+                "P5": 16,
+                "P1+P5": 17,
+                "P2+P5": 18,
+                "P1+P2+P5": 19,
+                "P3+P5": 20,
+                "P1+P3+P5": 21,
+                "P2+P3+P5": 22,
+                "P1+P2+P3+P5": 23,
+                "P4+P5": 24,
+                "P1+P4+P5": 25,
+                "P2+P4+P5": 26,
+                "P1+P2+P4+P5": 27,
+                "P3+P4+P5": 28,
+                "P1+P3+P4+P5": 29,
+                "P2+P3+P4+P5": 30,
+                "P1+P2+P3+P4+P5": 31,
+                "P6": 32,
+                "P1+P6": 33,
+                "P2+P6": 34,
+                "P1+P2+P6": 35,
+                "P3+P6": 36,
+                "P1+P3+P6": 37,
+                "P2+P3+P6": 38,
+                "P1+P2+P3+P6": 39,
+                "P4+P6": 40,
+                "P1+P4+P6": 41,
+                "P2+P4+P6": 42,
+                "P1+P2+P4+P6": 43,
+                "P3+P4+P6": 44,
+                "P1+P3+P4+P6": 45,
+                "P2+P3+P4+P6": 46,
+                "P1+P2+P3+P4+P6": 47,
+                "P5+P6": 48,
+                "P1+P5+P6": 49,
+                "P2+P5+P6": 50,
+                "P1+P2+P5+P6": 51,
+                "P3+P5+P6": 52,
+                "P1+P3+P5+P6": 53,
+                "P2+P3+P5+P6": 54,
+                "P1+P2+P3+P5+P6": 55,
+                "P4+P5+P6": 56,
+                "P1+P4+P5+P6": 57,
+                "P2+P4+P5+P6": 58,
+                "P1+P2+P4+P5+P6": 59,
+                "P3+P4+P5+P6": 60,
+                "P1+P3+P4+P5+P6": 61,
+                "P2+P3+P4+P5+P6": 62,
+                "P1+P2+P3+P4+P5+P6": 63
+              }
+            },
+            {
+              "type": "string",
+              "name": "rest",
+              "length": 6
+            }
+          ]
+        },
         "SetAndSave": {
           "fields": [
             {
@@ -205,6 +295,96 @@
                 "P1+P3+P4+P5+P6": 253,
                 "P2+P3+P4+P5+P6": 254,
                 "P1+P2+P3+P4+P5+P6": 255
+              }
+            },
+            {
+              "type": "string",
+              "name": "rest",
+              "length": 6
+            }
+          ]
+        },
+        "SetAndSaveZero": {
+          "fields": [
+            {
+              "const": "46 50"
+            },
+            {
+              "type": "string",
+              "name": "password",
+              "length": 8,
+              "pad": " "
+            },
+            {
+              "type": "enum",
+              "name": "ports",
+              "size": 1,
+              "asciiHex": true,
+              "values": {
+                "-": 0,
+                "P1": 1,
+                "P2": 2,
+                "P1+P2": 3,
+                "P3": 4,
+                "P1+P3": 5,
+                "P2+P3": 6,
+                "P1+P2+P3": 7,
+                "P4": 8,
+                "P1+P4": 9,
+                "P2+P4": 10,
+                "P1+P2+P4": 11,
+                "P3+P4": 12,
+                "P1+P3+P4": 13,
+                "P2+P3+P4": 14,
+                "P1+P2+P3+P4": 15,
+                "P5": 16,
+                "P1+P5": 17,
+                "P2+P5": 18,
+                "P1+P2+P5": 19,
+                "P3+P5": 20,
+                "P1+P3+P5": 21,
+                "P2+P3+P5": 22,
+                "P1+P2+P3+P5": 23,
+                "P4+P5": 24,
+                "P1+P4+P5": 25,
+                "P2+P4+P5": 26,
+                "P1+P2+P4+P5": 27,
+                "P3+P4+P5": 28,
+                "P1+P3+P4+P5": 29,
+                "P2+P3+P4+P5": 30,
+                "P1+P2+P3+P4+P5": 31,
+                "P6": 32,
+                "P1+P6": 33,
+                "P2+P6": 34,
+                "P1+P2+P6": 35,
+                "P3+P6": 36,
+                "P1+P3+P6": 37,
+                "P2+P3+P6": 38,
+                "P1+P2+P3+P6": 39,
+                "P4+P6": 40,
+                "P1+P4+P6": 41,
+                "P2+P4+P6": 42,
+                "P1+P2+P4+P6": 43,
+                "P3+P4+P6": 44,
+                "P1+P3+P4+P6": 45,
+                "P2+P3+P4+P6": 46,
+                "P1+P2+P3+P4+P6": 47,
+                "P5+P6": 48,
+                "P1+P5+P6": 49,
+                "P2+P5+P6": 50,
+                "P1+P2+P5+P6": 51,
+                "P3+P5+P6": 52,
+                "P1+P3+P5+P6": 53,
+                "P2+P3+P5+P6": 54,
+                "P1+P2+P3+P5+P6": 55,
+                "P4+P5+P6": 56,
+                "P1+P4+P5+P6": 57,
+                "P2+P4+P5+P6": 58,
+                "P1+P2+P4+P5+P6": 59,
+                "P3+P4+P5+P6": 60,
+                "P1+P3+P4+P5+P6": 61,
+                "P2+P3+P4+P5+P6": 62,
+                "P1+P2+P3+P4+P5+P6": 63
               }
             },
             {
@@ -459,6 +639,96 @@
             }
           ]
         },
+        "PortsSetZero": {
+          "framed": false,
+          "fields": [
+            {
+              "const": "47"
+            },
+            {
+              "type": "enum",
+              "name": "ports",
+              "size": 1,
+              "asciiHex": true,
+              "values": {
+                "-": 0,
+                "P1": 1,
+                "P2": 2,
+                "P1+P2": 3,
+                "P3": 4,
+                "P1+P3": 5,
+                "P2+P3": 6,
+                "P1+P2+P3": 7,
+                "P4": 8,
+                "P1+P4": 9,
+                "P2+P4": 10,
+                "P1+P2+P4": 11,
+                "P3+P4": 12,
+                "P1+P3+P4": 13,
+                "P2+P3+P4": 14,
+                "P1+P2+P3+P4": 15,
+                "P5": 16,
+                "P1+P5": 17,
+                "P2+P5": 18,
+                "P1+P2+P5": 19,
+                "P3+P5": 20,
+                "P1+P3+P5": 21,
+                "P2+P3+P5": 22,
+                "P1+P2+P3+P5": 23,
+                "P4+P5": 24,
+                "P1+P4+P5": 25,
+                "P2+P4+P5": 26,
+                "P1+P2+P4+P5": 27,
+                "P3+P4+P5": 28,
+                "P1+P3+P4+P5": 29,
+                "P2+P3+P4+P5": 30,
+                "P1+P2+P3+P4+P5": 31,
+                "P6": 32,
+                "P1+P6": 33,
+                "P2+P6": 34,
+                "P1+P2+P6": 35,
+                "P3+P6": 36,
+                "P1+P3+P6": 37,
+                "P2+P3+P6": 38,
+                "P1+P2+P3+P6": 39,
+                "P4+P6": 40,
+                "P1+P4+P6": 41,
+                "P2+P4+P6": 42,
+                "P1+P2+P4+P6": 43,
+                "P3+P4+P6": 44,
+                "P1+P3+P4+P6": 45,
+                "P2+P3+P4+P6": 46,
+                "P1+P2+P3+P4+P6": 47,
+                "P5+P6": 48,
+                "P1+P5+P6": 49,
+                "P2+P5+P6": 50,
+                "P1+P2+P5+P6": 51,
+                "P3+P5+P6": 52,
+                "P1+P3+P5+P6": 53,
+                "P2+P3+P5+P6": 54,
+                "P1+P2+P3+P5+P6": 55,
+                "P4+P5+P6": 56,
+                "P1+P4+P5+P6": 57,
+                "P2+P4+P5+P6": 58,
+                "P1+P2+P4+P5+P6": 59,
+                "P3+P4+P5+P6": 60,
+                "P1+P3+P4+P5+P6": 61,
+                "P2+P3+P4+P5+P6": 62,
+                "P1+P2+P3+P4+P5+P6": 63
+              },
+              "value": "$msg.ports"
+            },
+            {
+              "type": "string",
+              "name": "rest",
+              "length": 6,
+              "value": "$msg.rest"
+            },
+            {
+              "const": "0D 0A"
+            }
+          ]
+        },
         "Ok": {
           "framed": false,
           "fields": [
@@ -582,6 +852,41 @@
           },
           {
             "event": {
+              "received": "SetPortsZero"
+            },
+            "if": [
+              {
+                "left": "$msg.password",
+                "op": "==",
+                "right": "$password"
+              }
+            ],
+            "do": [
+              {
+                "assign": {
+                  "portsOn": "$msg.ports"
+                }
+              },
+              {
+                "send": "PortsSetZero"
+              },
+              {
+                "log": "Cổng đang bật: $portsOn"
+              }
+            ]
+          },
+          {
+            "event": {
+              "received": "SetPortsZero"
+            },
+            "do": [
+              {
+                "send": "WrongPassword"
+              }
+            ]
+          },
+          {
+            "event": {
               "received": "SetAndSave"
             },
             "if": [
@@ -609,6 +914,42 @@
           {
             "event": {
               "received": "SetAndSave"
+            },
+            "do": [
+              {
+                "send": "WrongPassword"
+              }
+            ]
+          },
+          {
+            "event": {
+              "received": "SetAndSaveZero"
+            },
+            "if": [
+              {
+                "left": "$msg.password",
+                "op": "==",
+                "right": "$password"
+              }
+            ],
+            "do": [
+              {
+                "assign": {
+                  "portsOn": "$msg.ports",
+                  "portsSaved": "$msg.ports"
+                }
+              },
+              {
+                "send": "PortsSetZero"
+              },
+              {
+                "log": "Cổng đang bật: $portsOn"
+              }
+            ]
+          },
+          {
+            "event": {
+              "received": "SetAndSaveZero"
             },
             "do": [
               {

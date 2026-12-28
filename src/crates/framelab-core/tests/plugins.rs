@@ -411,6 +411,17 @@ fn exsys_hubs_follow_captured_traffic() {
     assert_eq!(s.ask("GP\r"), "F5FFFFFF\r\n");
     assert_eq!(s.ask("RD1234    \r"), "G\r\n");
     assert_eq!(s.ask("SPpass    FEFFFFFF\r"), "GFEFFFFFF\r\n", "mật khẩu về mặc định");
+    // Bit của cổng không có gửi là 0: phần mềm gửi 00000000 để tắt hết.
+    for v in 0..=0x0F {
+        assert_eq!(s.ask(&format!("SPpass    {v:02X}000000\r")), format!("G{v:02X}000000\r\n"));
+        assert_eq!(s.ask("GP\r"), format!("F{v:X}FFFFFF\r\n"));
+    }
+    assert_eq!(s.ask("FPpass    00000000\r"), "G00000000\r\n");
+    assert_eq!(s.ask("SPpass    0FFFFFFF\r"), "G0FFFFFFF\r\n");
+    s.input(Input::Button("Nút Reset"));
+    assert_eq!(s.ask("GP\r"), "F0FFFFFF\r\n", "FP lưu trạng thái tắt hết");
+    assert_eq!(s.ask("SPbaby    00000000\r"), "E01\r\n");
+    assert_eq!(s.ask("FPbaby    00000000\r"), "E01\r\n");
 
     let mut s = Sim::new("exsys/ex-1596hmvs-pl");
     s.connect(1);
@@ -420,6 +431,13 @@ fn exsys_hubs_follow_captured_traffic() {
         assert_eq!(s.ask(&format!("SPpass    {v:02X}FFFFFF\r")), format!("G{v:02X}FFFFFF\r\n"));
         assert_eq!(s.ask("GP\r"), format!("{v:02X}FFFFFF\r\n"));
     }
+    for v in 0..=0x3F {
+        assert_eq!(s.ask(&format!("SPpass    {v:02X}000000\r")), format!("G{v:02X}000000\r\n"));
+        assert_eq!(s.ask("GP\r"), format!("{:02X}FFFFFF\r\n", v | 0xC0));
+    }
+    assert_eq!(s.ask("FPpass    00000000\r"), "G00000000\r\n");
+    s.input(Input::Button("Nút Reset"));
+    assert_eq!(s.ask("GP\r"), "C0FFFFFF\r\n");
 }
 
 /// Các gói mẫu ở "ccTalk Generic Specification 4.7, Part 3", Appendix 11, và bảng lệnh trong sổ tay RM5 HD.
