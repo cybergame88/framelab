@@ -1,0 +1,3779 @@
+{
+  "schemaVersion": 1,
+  "devices": [
+    {
+      "name": "Máy nhận xu RM5 HD",
+      "transport": {
+        "type": "tcpServer",
+        "listen": "127.0.0.1:9032"
+      },
+      "framing": {
+        "type": "lengthField",
+        "offset": 1,
+        "size": 1,
+        "adjust": 5,
+        "timeoutMs": 50
+      },
+      "variables": {
+        "address": 2,
+        "manufacturer": "CMG",
+        "productCode": "RM5 HDC",
+        "buildCode": "RM5 HD 10",
+        "software": "FRAMELAB",
+        "serial": 123456,
+        "baseYear": "2000",
+        "created": 9953,
+        "modified": 9953,
+        "romChecksum": "12 34 56 78",
+        "specMinor": 6,
+        "pollTime": 20,
+        "coin1": "EU200A",
+        "coin2": "EU100A",
+        "coin3": "EU050A",
+        "coin4": "EU020A",
+        "coin5": "EU010A",
+        "coin6": "EU005A",
+        "path1": 1,
+        "path2": 1,
+        "path3": 1,
+        "path4": 1,
+        "path5": 1,
+        "path6": 1,
+        "defaultPath": 1,
+        "status": 0,
+        "fault": 0,
+        "inserted": 0,
+        "accepted": 0,
+        "rejected": 0,
+        "frauds": 0,
+        "on1": 0,
+        "on2": 0,
+        "on3": 0,
+        "on4": 0,
+        "on5": 0,
+        "on6": 0,
+        "on7": 0,
+        "on8": 0,
+        "on9": 0,
+        "on10": 0,
+        "on11": 0,
+        "on12": 0,
+        "on13": 0,
+        "on14": 0,
+        "on15": 0,
+        "on16": 0,
+        "accepting": 1,
+        "sorterOverride": 255,
+        "events": 0,
+        "r1a": 0,
+        "r1b": 0,
+        "r2a": 0,
+        "r2b": 0,
+        "r3a": 0,
+        "r3b": 0,
+        "r4a": 0,
+        "r4b": 0,
+        "r5a": 0,
+        "r5b": 0
+      },
+      "messages": {
+        "Ask": {
+          "fields": [
+            {
+              "name": "to",
+              "type": "uint",
+              "size": 1
+            },
+            {
+              "const": "00"
+            },
+            {
+              "name": "from",
+              "type": "uint",
+              "size": 1
+            },
+            {
+              "name": "header",
+              "type": "enum",
+              "size": 1,
+              "values": {
+                "SimplePoll": 254,
+                "AddressPoll": 253,
+                "AddressClash": 252,
+                "PollingPriority": 249,
+                "Status": 248,
+                "ManufacturerId": 246,
+                "EquipmentCategory": 245,
+                "ProductCode": 244,
+                "DatabaseVersion": 243,
+                "SerialNumber": 242,
+                "SoftwareRevision": 241,
+                "InputLines": 237,
+                "OptoStates": 236,
+                "SelfCheck": 232,
+                "InhibitStatus": 230,
+                "BufferedCredit": 229,
+                "MasterInhibitStatus": 227,
+                "InsertionCounter": 226,
+                "AcceptCounter": 225,
+                "SorterOverrideStatus": 221,
+                "OptionFlags": 213,
+                "CountersToEeprom": 198,
+                "RomChecksum": 197,
+                "CreationDate": 196,
+                "LastModificationDate": 195,
+                "RejectCounter": 194,
+                "FraudCounter": 193,
+                "BuildCode": 192,
+                "DefaultSorterPath": 188,
+                "BaseYear": 170,
+                "AddressMode": 169,
+                "CommsRevision": 4,
+                "ClearCommsStatus": 3,
+                "CommsStatus": 2,
+                "Reset": 1
+              }
+            },
+            {
+              "type": "checksum",
+              "algorithm": "lrc8"
+            }
+          ]
+        },
+        "ModifyInhibit": {
+          "fields": [
+            {
+              "name": "to",
+              "type": "uint",
+              "size": 1
+            },
+            {
+              "const": "02"
+            },
+            {
+              "name": "from",
+              "type": "uint",
+              "size": 1
+            },
+            {
+              "const": "E7"
+            },
+            {
+              "type": "bits",
+              "size": 1,
+              "parts": [
+                {
+                  "name": "on8",
+                  "bits": 1
+                },
+                {
+                  "name": "on7",
+                  "bits": 1
+                },
+                {
+                  "name": "on6",
+                  "bits": 1
+                },
+                {
+                  "name": "on5",
+                  "bits": 1
+                },
+                {
+                  "name": "on4",
+                  "bits": 1
+                },
+                {
+                  "name": "on3",
+                  "bits": 1
+                },
+                {
+                  "name": "on2",
+                  "bits": 1
+                },
+                {
+                  "name": "on1",
+                  "bits": 1
+                }
+              ]
+            },
+            {
+              "type": "bits",
+              "size": 1,
+              "parts": [
+                {
+                  "name": "on16",
+                  "bits": 1
+                },
+                {
+                  "name": "on15",
+                  "bits": 1
+                },
+                {
+                  "name": "on14",
+                  "bits": 1
+                },
+                {
+                  "name": "on13",
+                  "bits": 1
+                },
+                {
+                  "name": "on12",
+                  "bits": 1
+                },
+                {
+                  "name": "on11",
+                  "bits": 1
+                },
+                {
+                  "name": "on10",
+                  "bits": 1
+                },
+                {
+                  "name": "on9",
+                  "bits": 1
+                }
+              ]
+            },
+            {
+              "type": "checksum",
+              "algorithm": "lrc8"
+            }
+          ]
+        },
+        "ModifyMasterInhibit": {
+          "fields": [
+            {
+              "name": "to",
+              "type": "uint",
+              "size": 1
+            },
+            {
+              "const": "01"
+            },
+            {
+              "name": "from",
+              "type": "uint",
+              "size": 1
+            },
+            {
+              "const": "E4"
+            },
+            {
+              "type": "bits",
+              "size": 1,
+              "parts": [
+                {
+                  "name": "unused",
+                  "bits": 7
+                },
+                {
+                  "name": "on",
+                  "bits": 1
+                }
+              ]
+            },
+            {
+              "type": "checksum",
+              "algorithm": "lrc8"
+            }
+          ]
+        },
+        "TestLines": {
+          "fields": [
+            {
+              "name": "to",
+              "type": "uint",
+              "size": 1
+            },
+            {
+              "const": "01"
+            },
+            {
+              "name": "from",
+              "type": "uint",
+              "size": 1
+            },
+            {
+              "name": "header",
+              "type": "enum",
+              "size": 1,
+              "values": {
+                "TestSolenoids": 240,
+                "TestOutputs": 238,
+                "LatchOutputs": 233
+              }
+            },
+            {
+              "name": "mask",
+              "type": "uint",
+              "size": 1
+            },
+            {
+              "type": "checksum",
+              "algorithm": "lrc8"
+            }
+          ]
+        },
+        "ModifySorterOverride": {
+          "fields": [
+            {
+              "name": "to",
+              "type": "uint",
+              "size": 1
+            },
+            {
+              "const": "01"
+            },
+            {
+              "name": "from",
+              "type": "uint",
+              "size": 1
+            },
+            {
+              "const": "DE"
+            },
+            {
+              "name": "mask",
+              "type": "uint",
+              "size": 1
+            },
+            {
+              "type": "checksum",
+              "algorithm": "lrc8"
+            }
+          ]
+        },
+        "AskCoinPosition": {
+          "fields": [
+            {
+              "name": "to",
+              "type": "uint",
+              "size": 1
+            },
+            {
+              "const": "01"
+            },
+            {
+              "name": "from",
+              "type": "uint",
+              "size": 1
+            },
+            {
+              "const": "D4"
+            },
+            {
+              "name": "position",
+              "type": "enum",
+              "size": 1,
+              "values": {
+                "1": 1,
+                "2": 2,
+                "3": 3,
+                "4": 4,
+                "5": 5,
+                "6": 6,
+                "7": 7,
+                "8": 8,
+                "9": 9,
+                "10": 10,
+                "11": 11,
+                "12": 12,
+                "13": 13,
+                "14": 14,
+                "15": 15,
+                "16": 16
+              }
+            },
+            {
+              "type": "checksum",
+              "algorithm": "lrc8"
+            }
+          ]
+        },
+        "AskCoinId": {
+          "fields": [
+            {
+              "name": "to",
+              "type": "uint",
+              "size": 1
+            },
+            {
+              "const": "01"
+            },
+            {
+              "name": "from",
+              "type": "uint",
+              "size": 1
+            },
+            {
+              "const": "B8"
+            },
+            {
+              "name": "position",
+              "type": "uint",
+              "size": 1
+            },
+            {
+              "type": "checksum",
+              "algorithm": "lrc8"
+            }
+          ]
+        },
+        "AskSorterPaths": {
+          "fields": [
+            {
+              "name": "to",
+              "type": "uint",
+              "size": 1
+            },
+            {
+              "const": "01"
+            },
+            {
+              "name": "from",
+              "type": "uint",
+              "size": 1
+            },
+            {
+              "const": "D1"
+            },
+            {
+              "name": "position",
+              "type": "uint",
+              "size": 1
+            },
+            {
+              "type": "checksum",
+              "algorithm": "lrc8"
+            }
+          ]
+        },
+        "ModifySorterPaths": {
+          "fields": [
+            {
+              "name": "to",
+              "type": "uint",
+              "size": 1
+            },
+            {
+              "const": "05"
+            },
+            {
+              "name": "from",
+              "type": "uint",
+              "size": 1
+            },
+            {
+              "const": "D2"
+            },
+            {
+              "name": "position",
+              "type": "uint",
+              "size": 1
+            },
+            {
+              "name": "path1",
+              "type": "uint",
+              "size": 1
+            },
+            {
+              "name": "path2",
+              "type": "uint",
+              "size": 1
+            },
+            {
+              "name": "path3",
+              "type": "uint",
+              "size": 1
+            },
+            {
+              "name": "path4",
+              "type": "uint",
+              "size": 1
+            },
+            {
+              "type": "checksum",
+              "algorithm": "lrc8"
+            }
+          ]
+        },
+        "ModifySorterPath": {
+          "fields": [
+            {
+              "name": "to",
+              "type": "uint",
+              "size": 1
+            },
+            {
+              "const": "02"
+            },
+            {
+              "name": "from",
+              "type": "uint",
+              "size": 1
+            },
+            {
+              "const": "D2"
+            },
+            {
+              "name": "position",
+              "type": "uint",
+              "size": 1
+            },
+            {
+              "name": "path1",
+              "type": "uint",
+              "size": 1
+            },
+            {
+              "type": "checksum",
+              "algorithm": "lrc8"
+            }
+          ]
+        },
+        "ModifyDefaultPath": {
+          "fields": [
+            {
+              "name": "to",
+              "type": "uint",
+              "size": 1
+            },
+            {
+              "const": "01"
+            },
+            {
+              "name": "from",
+              "type": "uint",
+              "size": 1
+            },
+            {
+              "const": "BD"
+            },
+            {
+              "name": "path",
+              "type": "uint",
+              "size": 1
+            },
+            {
+              "type": "checksum",
+              "algorithm": "lrc8"
+            }
+          ]
+        },
+        "AddressChange": {
+          "fields": [
+            {
+              "name": "to",
+              "type": "uint",
+              "size": 1
+            },
+            {
+              "const": "01"
+            },
+            {
+              "name": "from",
+              "type": "uint",
+              "size": 1
+            },
+            {
+              "const": "FB"
+            },
+            {
+              "name": "address",
+              "type": "uint",
+              "size": 1
+            },
+            {
+              "type": "checksum",
+              "algorithm": "lrc8"
+            }
+          ]
+        },
+        "Ack": {
+          "fields": [
+            {
+              "name": "to",
+              "type": "uint",
+              "size": 1,
+              "value": "$msg.from"
+            },
+            {
+              "const": "00"
+            },
+            {
+              "name": "from",
+              "type": "uint",
+              "size": 1,
+              "value": "$address"
+            },
+            {
+              "const": "00"
+            },
+            {
+              "type": "checksum",
+              "algorithm": "lrc8"
+            }
+          ]
+        },
+        "AckAll": {
+          "fields": [
+            {
+              "name": "to",
+              "type": "uint",
+              "size": 1,
+              "value": "$msg.from"
+            },
+            {
+              "const": "00 00 00"
+            },
+            {
+              "type": "checksum",
+              "algorithm": "lrc8"
+            }
+          ]
+        },
+        "AddressByte": {
+          "fields": [
+            {
+              "name": "address",
+              "type": "uint",
+              "size": 1,
+              "value": "$address"
+            }
+          ]
+        },
+        "Text": {
+          "fields": [
+            {
+              "name": "to",
+              "type": "uint",
+              "size": 1,
+              "value": "$msg.from"
+            },
+            {
+              "type": "length",
+              "size": 1,
+              "from": "text",
+              "to": "text"
+            },
+            {
+              "name": "from",
+              "type": "uint",
+              "size": 1,
+              "value": "$address"
+            },
+            {
+              "const": "00"
+            },
+            {
+              "name": "text",
+              "type": "string",
+              "value": "$productCode"
+            },
+            {
+              "type": "checksum",
+              "algorithm": "lrc8"
+            }
+          ]
+        },
+        "Byte": {
+          "fields": [
+            {
+              "name": "to",
+              "type": "uint",
+              "size": 1,
+              "value": "$msg.from"
+            },
+            {
+              "type": "length",
+              "size": 1,
+              "from": "value",
+              "to": "value"
+            },
+            {
+              "name": "from",
+              "type": "uint",
+              "size": 1,
+              "value": "$address"
+            },
+            {
+              "const": "00"
+            },
+            {
+              "name": "value",
+              "type": "uint",
+              "size": 1,
+              "value": 0
+            },
+            {
+              "type": "checksum",
+              "algorithm": "lrc8"
+            }
+          ]
+        },
+        "Counter": {
+          "fields": [
+            {
+              "name": "to",
+              "type": "uint",
+              "size": 1,
+              "value": "$msg.from"
+            },
+            {
+              "type": "length",
+              "size": 1,
+              "from": "count",
+              "to": "count"
+            },
+            {
+              "name": "from",
+              "type": "uint",
+              "size": 1,
+              "value": "$address"
+            },
+            {
+              "const": "00"
+            },
+            {
+              "name": "count",
+              "type": "uint",
+              "size": 3,
+              "value": 0,
+              "endian": "little"
+            },
+            {
+              "type": "checksum",
+              "algorithm": "lrc8"
+            }
+          ]
+        },
+        "Date": {
+          "fields": [
+            {
+              "name": "to",
+              "type": "uint",
+              "size": 1,
+              "value": "$msg.from"
+            },
+            {
+              "type": "length",
+              "size": 1,
+              "from": "date",
+              "to": "date"
+            },
+            {
+              "name": "from",
+              "type": "uint",
+              "size": 1,
+              "value": "$address"
+            },
+            {
+              "const": "00"
+            },
+            {
+              "name": "date",
+              "type": "uint",
+              "size": 2,
+              "endian": "little",
+              "value": "$created"
+            },
+            {
+              "type": "checksum",
+              "algorithm": "lrc8"
+            }
+          ]
+        },
+        "PollingPriority": {
+          "fields": [
+            {
+              "name": "to",
+              "type": "uint",
+              "size": 1,
+              "value": "$msg.from"
+            },
+            {
+              "type": "length",
+              "size": 1,
+              "from": "units",
+              "to": "value"
+            },
+            {
+              "name": "from",
+              "type": "uint",
+              "size": 1,
+              "value": "$address"
+            },
+            {
+              "const": "00"
+            },
+            {
+              "name": "units",
+              "type": "uint",
+              "size": 1,
+              "value": 2
+            },
+            {
+              "name": "value",
+              "type": "uint",
+              "size": 1,
+              "value": "$pollTime"
+            },
+            {
+              "type": "checksum",
+              "algorithm": "lrc8"
+            }
+          ]
+        },
+        "CommsRevision": {
+          "fields": [
+            {
+              "name": "to",
+              "type": "uint",
+              "size": 1,
+              "value": "$msg.from"
+            },
+            {
+              "type": "length",
+              "size": 1,
+              "from": "release",
+              "to": "minor"
+            },
+            {
+              "name": "from",
+              "type": "uint",
+              "size": 1,
+              "value": "$address"
+            },
+            {
+              "const": "00"
+            },
+            {
+              "name": "release",
+              "type": "uint",
+              "size": 1,
+              "value": 1
+            },
+            {
+              "name": "major",
+              "type": "uint",
+              "size": 1,
+              "value": 4
+            },
+            {
+              "name": "minor",
+              "type": "uint",
+              "size": 1,
+              "value": "$specMinor"
+            },
+            {
+              "type": "checksum",
+              "algorithm": "lrc8"
+            }
+          ]
+        },
+        "CommsStatus": {
+          "fields": [
+            {
+              "name": "to",
+              "type": "uint",
+              "size": 1,
+              "value": "$msg.from"
+            },
+            {
+              "type": "length",
+              "size": 1,
+              "from": "counters",
+              "to": "counters"
+            },
+            {
+              "name": "from",
+              "type": "uint",
+              "size": 1,
+              "value": "$address"
+            },
+            {
+              "const": "00"
+            },
+            {
+              "name": "counters",
+              "const": "00 00 00"
+            },
+            {
+              "type": "checksum",
+              "algorithm": "lrc8"
+            }
+          ]
+        },
+        "RomChecksum": {
+          "fields": [
+            {
+              "name": "to",
+              "type": "uint",
+              "size": 1,
+              "value": "$msg.from"
+            },
+            {
+              "type": "length",
+              "size": 1,
+              "from": "sum",
+              "to": "sum"
+            },
+            {
+              "name": "from",
+              "type": "uint",
+              "size": 1,
+              "value": "$address"
+            },
+            {
+              "const": "00"
+            },
+            {
+              "name": "sum",
+              "type": "bytes",
+              "length": 4,
+              "value": "$romChecksum"
+            },
+            {
+              "type": "checksum",
+              "algorithm": "lrc8"
+            }
+          ]
+        },
+        "InhibitStatus": {
+          "fields": [
+            {
+              "name": "to",
+              "type": "uint",
+              "size": 1,
+              "value": "$msg.from"
+            },
+            {
+              "const": "02"
+            },
+            {
+              "name": "from",
+              "type": "uint",
+              "size": 1,
+              "value": "$address"
+            },
+            {
+              "const": "00"
+            },
+            {
+              "type": "bits",
+              "size": 1,
+              "parts": [
+                {
+                  "name": "on8",
+                  "bits": 1,
+                  "value": "$on8"
+                },
+                {
+                  "name": "on7",
+                  "bits": 1,
+                  "value": "$on7"
+                },
+                {
+                  "name": "on6",
+                  "bits": 1,
+                  "value": "$on6"
+                },
+                {
+                  "name": "on5",
+                  "bits": 1,
+                  "value": "$on5"
+                },
+                {
+                  "name": "on4",
+                  "bits": 1,
+                  "value": "$on4"
+                },
+                {
+                  "name": "on3",
+                  "bits": 1,
+                  "value": "$on3"
+                },
+                {
+                  "name": "on2",
+                  "bits": 1,
+                  "value": "$on2"
+                },
+                {
+                  "name": "on1",
+                  "bits": 1,
+                  "value": "$on1"
+                }
+              ]
+            },
+            {
+              "type": "bits",
+              "size": 1,
+              "parts": [
+                {
+                  "name": "on16",
+                  "bits": 1,
+                  "value": "$on16"
+                },
+                {
+                  "name": "on15",
+                  "bits": 1,
+                  "value": "$on15"
+                },
+                {
+                  "name": "on14",
+                  "bits": 1,
+                  "value": "$on14"
+                },
+                {
+                  "name": "on13",
+                  "bits": 1,
+                  "value": "$on13"
+                },
+                {
+                  "name": "on12",
+                  "bits": 1,
+                  "value": "$on12"
+                },
+                {
+                  "name": "on11",
+                  "bits": 1,
+                  "value": "$on11"
+                },
+                {
+                  "name": "on10",
+                  "bits": 1,
+                  "value": "$on10"
+                },
+                {
+                  "name": "on9",
+                  "bits": 1,
+                  "value": "$on9"
+                }
+              ]
+            },
+            {
+              "type": "checksum",
+              "algorithm": "lrc8"
+            }
+          ]
+        },
+        "CoinPosition": {
+          "fields": [
+            {
+              "name": "to",
+              "type": "uint",
+              "size": 1,
+              "value": "$msg.from"
+            },
+            {
+              "type": "length",
+              "size": 1,
+              "from": "mask",
+              "to": "mask"
+            },
+            {
+              "name": "from",
+              "type": "uint",
+              "size": 1,
+              "value": "$address"
+            },
+            {
+              "const": "00"
+            },
+            {
+              "name": "mask",
+              "type": "enum",
+              "size": 2,
+              "values": {
+                "1": 256,
+                "2": 512,
+                "3": 1024,
+                "4": 2048,
+                "5": 4096,
+                "6": 8192,
+                "7": 16384,
+                "8": 32768,
+                "9": 1,
+                "10": 2,
+                "11": 4,
+                "12": 8,
+                "13": 16,
+                "14": 32,
+                "15": 64,
+                "16": 128
+              },
+              "value": "$msg.position"
+            },
+            {
+              "type": "checksum",
+              "algorithm": "lrc8"
+            }
+          ]
+        },
+        "CoinId": {
+          "fields": [
+            {
+              "name": "to",
+              "type": "uint",
+              "size": 1,
+              "value": "$msg.from"
+            },
+            {
+              "const": "06"
+            },
+            {
+              "name": "from",
+              "type": "uint",
+              "size": 1,
+              "value": "$address"
+            },
+            {
+              "const": "00"
+            },
+            {
+              "name": "coin1",
+              "type": "string",
+              "value": "$coin1",
+              "length": 6,
+              "pad": ".",
+              "if": {
+                "left": "$msg.position",
+                "op": "==",
+                "right": 1
+              }
+            },
+            {
+              "name": "coin2",
+              "type": "string",
+              "value": "$coin2",
+              "length": 6,
+              "pad": ".",
+              "if": {
+                "left": "$msg.position",
+                "op": "==",
+                "right": 2
+              }
+            },
+            {
+              "name": "coin3",
+              "type": "string",
+              "value": "$coin3",
+              "length": 6,
+              "pad": ".",
+              "if": {
+                "left": "$msg.position",
+                "op": "==",
+                "right": 3
+              }
+            },
+            {
+              "name": "coin4",
+              "type": "string",
+              "value": "$coin4",
+              "length": 6,
+              "pad": ".",
+              "if": {
+                "left": "$msg.position",
+                "op": "==",
+                "right": 4
+              }
+            },
+            {
+              "name": "coin5",
+              "type": "string",
+              "value": "$coin5",
+              "length": 6,
+              "pad": ".",
+              "if": {
+                "left": "$msg.position",
+                "op": "==",
+                "right": 5
+              }
+            },
+            {
+              "name": "coin6",
+              "type": "string",
+              "value": "$coin6",
+              "length": 6,
+              "pad": ".",
+              "if": {
+                "left": "$msg.position",
+                "op": "==",
+                "right": 6
+              }
+            },
+            {
+              "name": "blank",
+              "const": "2E 2E 2E 2E 2E 2E",
+              "if": {
+                "left": "$msg.position",
+                "op": ">",
+                "right": 6
+              }
+            },
+            {
+              "type": "checksum",
+              "algorithm": "lrc8"
+            }
+          ]
+        },
+        "SorterPaths": {
+          "fields": [
+            {
+              "name": "to",
+              "type": "uint",
+              "size": 1,
+              "value": "$msg.from"
+            },
+            {
+              "const": "04"
+            },
+            {
+              "name": "from",
+              "type": "uint",
+              "size": 1,
+              "value": "$address"
+            },
+            {
+              "const": "00"
+            },
+            {
+              "name": "path1",
+              "type": "uint",
+              "size": 1,
+              "value": "$path1",
+              "if": {
+                "left": "$msg.position",
+                "op": "==",
+                "right": 1
+              }
+            },
+            {
+              "name": "path2",
+              "type": "uint",
+              "size": 1,
+              "value": "$path2",
+              "if": {
+                "left": "$msg.position",
+                "op": "==",
+                "right": 2
+              }
+            },
+            {
+              "name": "path3",
+              "type": "uint",
+              "size": 1,
+              "value": "$path3",
+              "if": {
+                "left": "$msg.position",
+                "op": "==",
+                "right": 3
+              }
+            },
+            {
+              "name": "path4",
+              "type": "uint",
+              "size": 1,
+              "value": "$path4",
+              "if": {
+                "left": "$msg.position",
+                "op": "==",
+                "right": 4
+              }
+            },
+            {
+              "name": "path5",
+              "type": "uint",
+              "size": 1,
+              "value": "$path5",
+              "if": {
+                "left": "$msg.position",
+                "op": "==",
+                "right": 5
+              }
+            },
+            {
+              "name": "path6",
+              "type": "uint",
+              "size": 1,
+              "value": "$path6",
+              "if": {
+                "left": "$msg.position",
+                "op": "==",
+                "right": 6
+              }
+            },
+            {
+              "name": "other",
+              "const": "01",
+              "if": {
+                "left": "$msg.position",
+                "op": ">",
+                "right": 6
+              }
+            },
+            {
+              "const": "01 01 01"
+            },
+            {
+              "type": "checksum",
+              "algorithm": "lrc8"
+            }
+          ]
+        },
+        "Events": {
+          "fields": [
+            {
+              "name": "to",
+              "type": "uint",
+              "size": 1,
+              "value": "$msg.from"
+            },
+            {
+              "const": "0B"
+            },
+            {
+              "name": "from",
+              "type": "uint",
+              "size": 1,
+              "value": "$address"
+            },
+            {
+              "const": "00"
+            },
+            {
+              "name": "counter",
+              "type": "uint",
+              "size": 1,
+              "value": "$events"
+            },
+            {
+              "name": "r1a",
+              "type": "uint",
+              "size": 1,
+              "value": "$r1a"
+            },
+            {
+              "name": "r1b",
+              "type": "uint",
+              "size": 1,
+              "value": "$r1b"
+            },
+            {
+              "name": "r2a",
+              "type": "uint",
+              "size": 1,
+              "value": "$r2a"
+            },
+            {
+              "name": "r2b",
+              "type": "uint",
+              "size": 1,
+              "value": "$r2b"
+            },
+            {
+              "name": "r3a",
+              "type": "uint",
+              "size": 1,
+              "value": "$r3a"
+            },
+            {
+              "name": "r3b",
+              "type": "uint",
+              "size": 1,
+              "value": "$r3b"
+            },
+            {
+              "name": "r4a",
+              "type": "uint",
+              "size": 1,
+              "value": "$r4a"
+            },
+            {
+              "name": "r4b",
+              "type": "uint",
+              "size": 1,
+              "value": "$r4b"
+            },
+            {
+              "name": "r5a",
+              "type": "uint",
+              "size": 1,
+              "value": "$r5a"
+            },
+            {
+              "name": "r5b",
+              "type": "uint",
+              "size": 1,
+              "value": "$r5b"
+            },
+            {
+              "type": "checksum",
+              "algorithm": "lrc8"
+            }
+          ]
+        }
+      },
+      "flow": {
+        "scope": "device",
+        "initial": "Sẵn sàng",
+        "states": {
+          "Sẵn sàng": {
+            "on": [
+              {
+                "event": {
+                  "received": "Ask"
+                },
+                "if": [
+                  {
+                    "left": "$msg.header",
+                    "op": "==",
+                    "right": "BufferedCredit"
+                  },
+                  {
+                    "left": "$msg.to",
+                    "op": "==",
+                    "right": "$address"
+                  },
+                  {
+                    "left": "$events",
+                    "op": ">",
+                    "right": 255
+                  }
+                ],
+                "do": [
+                  {
+                    "increment": {
+                      "events": -255
+                    }
+                  },
+                  {
+                    "send": "Events"
+                  }
+                ]
+              },
+              {
+                "event": {
+                  "received": "Ask"
+                },
+                "if": [
+                  {
+                    "left": "$msg.header",
+                    "op": "==",
+                    "right": "BufferedCredit"
+                  },
+                  {
+                    "left": "$msg.to",
+                    "op": "==",
+                    "right": "$address"
+                  }
+                ],
+                "do": [
+                  {
+                    "send": "Events"
+                  }
+                ]
+              },
+              {
+                "event": {
+                  "received": "Ask"
+                },
+                "if": [
+                  {
+                    "left": "$msg.header",
+                    "op": "==",
+                    "right": "SimplePoll"
+                  },
+                  {
+                    "left": "$msg.to",
+                    "op": "==",
+                    "right": "$address"
+                  }
+                ],
+                "do": [
+                  {
+                    "send": "Ack"
+                  }
+                ]
+              },
+              {
+                "event": {
+                  "received": "Ask"
+                },
+                "if": [
+                  {
+                    "left": "$msg.header",
+                    "op": "==",
+                    "right": "SimplePoll"
+                  },
+                  {
+                    "left": "$msg.to",
+                    "op": "==",
+                    "right": 0
+                  }
+                ],
+                "do": [
+                  {
+                    "send": "AckAll"
+                  }
+                ]
+              },
+              {
+                "event": {
+                  "received": "Ask"
+                },
+                "if": [
+                  {
+                    "left": "$msg.header",
+                    "op": "==",
+                    "right": "AddressPoll"
+                  },
+                  {
+                    "left": "$msg.to",
+                    "op": "==",
+                    "right": "$address"
+                  }
+                ],
+                "do": [
+                  {
+                    "delayMs": 8
+                  },
+                  {
+                    "send": "AddressByte"
+                  }
+                ]
+              },
+              {
+                "event": {
+                  "received": "Ask"
+                },
+                "if": [
+                  {
+                    "left": "$msg.header",
+                    "op": "==",
+                    "right": "AddressPoll"
+                  },
+                  {
+                    "left": "$msg.to",
+                    "op": "==",
+                    "right": 0
+                  }
+                ],
+                "do": [
+                  {
+                    "delayMs": 8
+                  },
+                  {
+                    "send": "AddressByte"
+                  }
+                ]
+              },
+              {
+                "event": {
+                  "received": "Ask"
+                },
+                "if": [
+                  {
+                    "left": "$msg.header",
+                    "op": "==",
+                    "right": "AddressClash"
+                  },
+                  {
+                    "left": "$msg.to",
+                    "op": "==",
+                    "right": "$address"
+                  }
+                ],
+                "do": [
+                  {
+                    "delayMs": 100
+                  },
+                  {
+                    "send": "AddressByte"
+                  }
+                ]
+              },
+              {
+                "event": {
+                  "received": "Ask"
+                },
+                "if": [
+                  {
+                    "left": "$msg.header",
+                    "op": "==",
+                    "right": "ManufacturerId"
+                  },
+                  {
+                    "left": "$msg.to",
+                    "op": "==",
+                    "right": "$address"
+                  }
+                ],
+                "do": [
+                  {
+                    "send": "Text",
+                    "with": {
+                      "text": "$manufacturer"
+                    }
+                  }
+                ]
+              },
+              {
+                "event": {
+                  "received": "Ask"
+                },
+                "if": [
+                  {
+                    "left": "$msg.header",
+                    "op": "==",
+                    "right": "EquipmentCategory"
+                  },
+                  {
+                    "left": "$msg.to",
+                    "op": "==",
+                    "right": "$address"
+                  }
+                ],
+                "do": [
+                  {
+                    "send": "Text",
+                    "with": {
+                      "text": "Coin Acceptor"
+                    }
+                  }
+                ]
+              },
+              {
+                "event": {
+                  "received": "Ask"
+                },
+                "if": [
+                  {
+                    "left": "$msg.header",
+                    "op": "==",
+                    "right": "ProductCode"
+                  },
+                  {
+                    "left": "$msg.to",
+                    "op": "==",
+                    "right": "$address"
+                  }
+                ],
+                "do": [
+                  {
+                    "send": "Text",
+                    "with": {
+                      "text": "$productCode"
+                    }
+                  }
+                ]
+              },
+              {
+                "event": {
+                  "received": "Ask"
+                },
+                "if": [
+                  {
+                    "left": "$msg.header",
+                    "op": "==",
+                    "right": "BuildCode"
+                  },
+                  {
+                    "left": "$msg.to",
+                    "op": "==",
+                    "right": "$address"
+                  }
+                ],
+                "do": [
+                  {
+                    "send": "Text",
+                    "with": {
+                      "text": "$buildCode"
+                    }
+                  }
+                ]
+              },
+              {
+                "event": {
+                  "received": "Ask"
+                },
+                "if": [
+                  {
+                    "left": "$msg.header",
+                    "op": "==",
+                    "right": "SoftwareRevision"
+                  },
+                  {
+                    "left": "$msg.to",
+                    "op": "==",
+                    "right": "$address"
+                  }
+                ],
+                "do": [
+                  {
+                    "send": "Text",
+                    "with": {
+                      "text": "$software"
+                    }
+                  }
+                ]
+              },
+              {
+                "event": {
+                  "received": "Ask"
+                },
+                "if": [
+                  {
+                    "left": "$msg.header",
+                    "op": "==",
+                    "right": "BaseYear"
+                  },
+                  {
+                    "left": "$msg.to",
+                    "op": "==",
+                    "right": "$address"
+                  }
+                ],
+                "do": [
+                  {
+                    "send": "Text",
+                    "with": {
+                      "text": "$baseYear"
+                    }
+                  }
+                ]
+              },
+              {
+                "event": {
+                  "received": "Ask"
+                },
+                "if": [
+                  {
+                    "left": "$msg.header",
+                    "op": "==",
+                    "right": "PollingPriority"
+                  },
+                  {
+                    "left": "$msg.to",
+                    "op": "==",
+                    "right": "$address"
+                  }
+                ],
+                "do": [
+                  {
+                    "send": "PollingPriority"
+                  }
+                ]
+              },
+              {
+                "event": {
+                  "received": "Ask"
+                },
+                "if": [
+                  {
+                    "left": "$msg.header",
+                    "op": "==",
+                    "right": "Status"
+                  },
+                  {
+                    "left": "$msg.to",
+                    "op": "==",
+                    "right": "$address"
+                  }
+                ],
+                "do": [
+                  {
+                    "send": "Byte",
+                    "with": {
+                      "value": "$status"
+                    }
+                  }
+                ]
+              },
+              {
+                "event": {
+                  "received": "Ask"
+                },
+                "if": [
+                  {
+                    "left": "$msg.header",
+                    "op": "==",
+                    "right": "SelfCheck"
+                  },
+                  {
+                    "left": "$msg.to",
+                    "op": "==",
+                    "right": "$address"
+                  }
+                ],
+                "do": [
+                  {
+                    "send": "Byte",
+                    "with": {
+                      "value": "$fault"
+                    }
+                  }
+                ]
+              },
+              {
+                "event": {
+                  "received": "Ask"
+                },
+                "if": [
+                  {
+                    "left": "$msg.header",
+                    "op": "==",
+                    "right": "DatabaseVersion"
+                  },
+                  {
+                    "left": "$msg.to",
+                    "op": "==",
+                    "right": "$address"
+                  }
+                ],
+                "do": [
+                  {
+                    "send": "Byte",
+                    "with": {
+                      "value": 0
+                    }
+                  }
+                ]
+              },
+              {
+                "event": {
+                  "received": "Ask"
+                },
+                "if": [
+                  {
+                    "left": "$msg.header",
+                    "op": "==",
+                    "right": "InputLines"
+                  },
+                  {
+                    "left": "$msg.to",
+                    "op": "==",
+                    "right": "$address"
+                  }
+                ],
+                "do": [
+                  {
+                    "send": "Byte",
+                    "with": {
+                      "value": 0
+                    }
+                  }
+                ]
+              },
+              {
+                "event": {
+                  "received": "Ask"
+                },
+                "if": [
+                  {
+                    "left": "$msg.header",
+                    "op": "==",
+                    "right": "OptoStates"
+                  },
+                  {
+                    "left": "$msg.to",
+                    "op": "==",
+                    "right": "$address"
+                  }
+                ],
+                "do": [
+                  {
+                    "send": "Byte",
+                    "with": {
+                      "value": 0
+                    }
+                  }
+                ]
+              },
+              {
+                "event": {
+                  "received": "Ask"
+                },
+                "if": [
+                  {
+                    "left": "$msg.header",
+                    "op": "==",
+                    "right": "MasterInhibitStatus"
+                  },
+                  {
+                    "left": "$msg.to",
+                    "op": "==",
+                    "right": "$address"
+                  }
+                ],
+                "do": [
+                  {
+                    "send": "Byte",
+                    "with": {
+                      "value": "$accepting"
+                    }
+                  }
+                ]
+              },
+              {
+                "event": {
+                  "received": "Ask"
+                },
+                "if": [
+                  {
+                    "left": "$msg.header",
+                    "op": "==",
+                    "right": "SorterOverrideStatus"
+                  },
+                  {
+                    "left": "$msg.to",
+                    "op": "==",
+                    "right": "$address"
+                  }
+                ],
+                "do": [
+                  {
+                    "send": "Byte",
+                    "with": {
+                      "value": "$sorterOverride"
+                    }
+                  }
+                ]
+              },
+              {
+                "event": {
+                  "received": "Ask"
+                },
+                "if": [
+                  {
+                    "left": "$msg.header",
+                    "op": "==",
+                    "right": "OptionFlags"
+                  },
+                  {
+                    "left": "$msg.to",
+                    "op": "==",
+                    "right": "$address"
+                  }
+                ],
+                "do": [
+                  {
+                    "send": "Byte",
+                    "with": {
+                      "value": 0
+                    }
+                  }
+                ]
+              },
+              {
+                "event": {
+                  "received": "Ask"
+                },
+                "if": [
+                  {
+                    "left": "$msg.header",
+                    "op": "==",
+                    "right": "DefaultSorterPath"
+                  },
+                  {
+                    "left": "$msg.to",
+                    "op": "==",
+                    "right": "$address"
+                  }
+                ],
+                "do": [
+                  {
+                    "send": "Byte",
+                    "with": {
+                      "value": "$defaultPath"
+                    }
+                  }
+                ]
+              },
+              {
+                "event": {
+                  "received": "Ask"
+                },
+                "if": [
+                  {
+                    "left": "$msg.header",
+                    "op": "==",
+                    "right": "AddressMode"
+                  },
+                  {
+                    "left": "$msg.to",
+                    "op": "==",
+                    "right": "$address"
+                  }
+                ],
+                "do": [
+                  {
+                    "send": "Byte",
+                    "with": {
+                      "value": 64
+                    }
+                  }
+                ]
+              },
+              {
+                "event": {
+                  "received": "Ask"
+                },
+                "if": [
+                  {
+                    "left": "$msg.header",
+                    "op": "==",
+                    "right": "SerialNumber"
+                  },
+                  {
+                    "left": "$msg.to",
+                    "op": "==",
+                    "right": "$address"
+                  }
+                ],
+                "do": [
+                  {
+                    "send": "Counter",
+                    "with": {
+                      "count": "$serial"
+                    }
+                  }
+                ]
+              },
+              {
+                "event": {
+                  "received": "Ask"
+                },
+                "if": [
+                  {
+                    "left": "$msg.header",
+                    "op": "==",
+                    "right": "InsertionCounter"
+                  },
+                  {
+                    "left": "$msg.to",
+                    "op": "==",
+                    "right": "$address"
+                  }
+                ],
+                "do": [
+                  {
+                    "send": "Counter",
+                    "with": {
+                      "count": "$inserted"
+                    }
+                  }
+                ]
+              },
+              {
+                "event": {
+                  "received": "Ask"
+                },
+                "if": [
+                  {
+                    "left": "$msg.header",
+                    "op": "==",
+                    "right": "AcceptCounter"
+                  },
+                  {
+                    "left": "$msg.to",
+                    "op": "==",
+                    "right": "$address"
+                  }
+                ],
+                "do": [
+                  {
+                    "send": "Counter",
+                    "with": {
+                      "count": "$accepted"
+                    }
+                  }
+                ]
+              },
+              {
+                "event": {
+                  "received": "Ask"
+                },
+                "if": [
+                  {
+                    "left": "$msg.header",
+                    "op": "==",
+                    "right": "RejectCounter"
+                  },
+                  {
+                    "left": "$msg.to",
+                    "op": "==",
+                    "right": "$address"
+                  }
+                ],
+                "do": [
+                  {
+                    "send": "Counter",
+                    "with": {
+                      "count": "$rejected"
+                    }
+                  }
+                ]
+              },
+              {
+                "event": {
+                  "received": "Ask"
+                },
+                "if": [
+                  {
+                    "left": "$msg.header",
+                    "op": "==",
+                    "right": "FraudCounter"
+                  },
+                  {
+                    "left": "$msg.to",
+                    "op": "==",
+                    "right": "$address"
+                  }
+                ],
+                "do": [
+                  {
+                    "send": "Counter",
+                    "with": {
+                      "count": "$frauds"
+                    }
+                  }
+                ]
+              },
+              {
+                "event": {
+                  "received": "Ask"
+                },
+                "if": [
+                  {
+                    "left": "$msg.header",
+                    "op": "==",
+                    "right": "CreationDate"
+                  },
+                  {
+                    "left": "$msg.to",
+                    "op": "==",
+                    "right": "$address"
+                  }
+                ],
+                "do": [
+                  {
+                    "send": "Date",
+                    "with": {
+                      "date": "$created"
+                    }
+                  }
+                ]
+              },
+              {
+                "event": {
+                  "received": "Ask"
+                },
+                "if": [
+                  {
+                    "left": "$msg.header",
+                    "op": "==",
+                    "right": "LastModificationDate"
+                  },
+                  {
+                    "left": "$msg.to",
+                    "op": "==",
+                    "right": "$address"
+                  }
+                ],
+                "do": [
+                  {
+                    "send": "Date",
+                    "with": {
+                      "date": "$modified"
+                    }
+                  }
+                ]
+              },
+              {
+                "event": {
+                  "received": "Ask"
+                },
+                "if": [
+                  {
+                    "left": "$msg.header",
+                    "op": "==",
+                    "right": "InhibitStatus"
+                  },
+                  {
+                    "left": "$msg.to",
+                    "op": "==",
+                    "right": "$address"
+                  }
+                ],
+                "do": [
+                  {
+                    "send": "InhibitStatus"
+                  }
+                ]
+              },
+              {
+                "event": {
+                  "received": "Ask"
+                },
+                "if": [
+                  {
+                    "left": "$msg.header",
+                    "op": "==",
+                    "right": "RomChecksum"
+                  },
+                  {
+                    "left": "$msg.to",
+                    "op": "==",
+                    "right": "$address"
+                  }
+                ],
+                "do": [
+                  {
+                    "send": "RomChecksum"
+                  }
+                ]
+              },
+              {
+                "event": {
+                  "received": "Ask"
+                },
+                "if": [
+                  {
+                    "left": "$msg.header",
+                    "op": "==",
+                    "right": "CommsRevision"
+                  },
+                  {
+                    "left": "$msg.to",
+                    "op": "==",
+                    "right": "$address"
+                  }
+                ],
+                "do": [
+                  {
+                    "send": "CommsRevision"
+                  }
+                ]
+              },
+              {
+                "event": {
+                  "received": "Ask"
+                },
+                "if": [
+                  {
+                    "left": "$msg.header",
+                    "op": "==",
+                    "right": "CommsStatus"
+                  },
+                  {
+                    "left": "$msg.to",
+                    "op": "==",
+                    "right": "$address"
+                  }
+                ],
+                "do": [
+                  {
+                    "send": "CommsStatus"
+                  }
+                ]
+              },
+              {
+                "event": {
+                  "received": "Ask"
+                },
+                "if": [
+                  {
+                    "left": "$msg.header",
+                    "op": "==",
+                    "right": "ClearCommsStatus"
+                  },
+                  {
+                    "left": "$msg.to",
+                    "op": "==",
+                    "right": "$address"
+                  }
+                ],
+                "do": [
+                  {
+                    "send": "Ack"
+                  }
+                ]
+              },
+              {
+                "event": {
+                  "received": "Ask"
+                },
+                "if": [
+                  {
+                    "left": "$msg.header",
+                    "op": "==",
+                    "right": "CountersToEeprom"
+                  },
+                  {
+                    "left": "$msg.to",
+                    "op": "==",
+                    "right": "$address"
+                  }
+                ],
+                "do": [
+                  {
+                    "send": "Ack"
+                  }
+                ]
+              },
+              {
+                "event": {
+                  "received": "Ask"
+                },
+                "if": [
+                  {
+                    "left": "$msg.header",
+                    "op": "==",
+                    "right": "Reset"
+                  },
+                  {
+                    "left": "$msg.to",
+                    "op": "==",
+                    "right": "$address"
+                  }
+                ],
+                "do": [
+                  {
+                    "send": "Ack"
+                  },
+                  {
+                    "assign": {
+                      "on1": 0,
+                      "on2": 0,
+                      "on3": 0,
+                      "on4": 0,
+                      "on5": 0,
+                      "on6": 0,
+                      "on7": 0,
+                      "on8": 0,
+                      "on9": 0,
+                      "on10": 0,
+                      "on11": 0,
+                      "on12": 0,
+                      "on13": 0,
+                      "on14": 0,
+                      "on15": 0,
+                      "on16": 0,
+                      "accepting": 1,
+                      "sorterOverride": 255,
+                      "events": 0,
+                      "r1a": 0,
+                      "r1b": 0,
+                      "r2a": 0,
+                      "r2b": 0,
+                      "r3a": 0,
+                      "r3b": 0,
+                      "r4a": 0,
+                      "r4b": 0,
+                      "r5a": 0,
+                      "r5b": 0
+                    }
+                  }
+                ]
+              },
+              {
+                "event": {
+                  "received": "ModifyInhibit"
+                },
+                "if": [
+                  {
+                    "left": "$msg.to",
+                    "op": "==",
+                    "right": "$address"
+                  }
+                ],
+                "do": [
+                  {
+                    "assign": {
+                      "on1": "$msg.on1",
+                      "on2": "$msg.on2",
+                      "on3": "$msg.on3",
+                      "on4": "$msg.on4",
+                      "on5": "$msg.on5",
+                      "on6": "$msg.on6",
+                      "on7": "$msg.on7",
+                      "on8": "$msg.on8",
+                      "on9": "$msg.on9",
+                      "on10": "$msg.on10",
+                      "on11": "$msg.on11",
+                      "on12": "$msg.on12",
+                      "on13": "$msg.on13",
+                      "on14": "$msg.on14",
+                      "on15": "$msg.on15",
+                      "on16": "$msg.on16"
+                    }
+                  },
+                  {
+                    "send": "Ack"
+                  }
+                ]
+              },
+              {
+                "event": {
+                  "received": "ModifyMasterInhibit"
+                },
+                "if": [
+                  {
+                    "left": "$msg.to",
+                    "op": "==",
+                    "right": "$address"
+                  }
+                ],
+                "do": [
+                  {
+                    "assign": {
+                      "accepting": "$msg.on"
+                    }
+                  },
+                  {
+                    "send": "Ack"
+                  }
+                ]
+              },
+              {
+                "event": {
+                  "received": "TestLines"
+                },
+                "if": [
+                  {
+                    "left": "$msg.to",
+                    "op": "==",
+                    "right": "$address"
+                  }
+                ],
+                "do": [
+                  {
+                    "send": "Ack"
+                  }
+                ]
+              },
+              {
+                "event": {
+                  "received": "ModifySorterOverride"
+                },
+                "if": [
+                  {
+                    "left": "$msg.to",
+                    "op": "==",
+                    "right": "$address"
+                  }
+                ],
+                "do": [
+                  {
+                    "assign": {
+                      "sorterOverride": "$msg.mask"
+                    }
+                  },
+                  {
+                    "send": "Ack"
+                  }
+                ]
+              },
+              {
+                "event": {
+                  "received": "AskCoinPosition"
+                },
+                "if": [
+                  {
+                    "left": "$msg.to",
+                    "op": "==",
+                    "right": "$address"
+                  }
+                ],
+                "do": [
+                  {
+                    "send": "CoinPosition"
+                  }
+                ]
+              },
+              {
+                "event": {
+                  "received": "AskCoinId"
+                },
+                "if": [
+                  {
+                    "left": "$msg.to",
+                    "op": "==",
+                    "right": "$address"
+                  },
+                  {
+                    "left": "$msg.position",
+                    "op": ">",
+                    "right": 0
+                  },
+                  {
+                    "left": "$msg.position",
+                    "op": "<=",
+                    "right": 16
+                  }
+                ],
+                "do": [
+                  {
+                    "send": "CoinId"
+                  }
+                ]
+              },
+              {
+                "event": {
+                  "received": "AskSorterPaths"
+                },
+                "if": [
+                  {
+                    "left": "$msg.to",
+                    "op": "==",
+                    "right": "$address"
+                  },
+                  {
+                    "left": "$msg.position",
+                    "op": ">",
+                    "right": 0
+                  },
+                  {
+                    "left": "$msg.position",
+                    "op": "<=",
+                    "right": 16
+                  }
+                ],
+                "do": [
+                  {
+                    "send": "SorterPaths"
+                  }
+                ]
+              },
+              {
+                "event": {
+                  "received": "ModifySorterPaths"
+                },
+                "if": [
+                  {
+                    "left": "$msg.to",
+                    "op": "==",
+                    "right": "$address"
+                  },
+                  {
+                    "left": "$msg.position",
+                    "op": "==",
+                    "right": 1
+                  }
+                ],
+                "do": [
+                  {
+                    "assign": {
+                      "path1": "$msg.path1"
+                    }
+                  },
+                  {
+                    "send": "Ack"
+                  }
+                ]
+              },
+              {
+                "event": {
+                  "received": "ModifySorterPaths"
+                },
+                "if": [
+                  {
+                    "left": "$msg.to",
+                    "op": "==",
+                    "right": "$address"
+                  },
+                  {
+                    "left": "$msg.position",
+                    "op": "==",
+                    "right": 2
+                  }
+                ],
+                "do": [
+                  {
+                    "assign": {
+                      "path2": "$msg.path1"
+                    }
+                  },
+                  {
+                    "send": "Ack"
+                  }
+                ]
+              },
+              {
+                "event": {
+                  "received": "ModifySorterPaths"
+                },
+                "if": [
+                  {
+                    "left": "$msg.to",
+                    "op": "==",
+                    "right": "$address"
+                  },
+                  {
+                    "left": "$msg.position",
+                    "op": "==",
+                    "right": 3
+                  }
+                ],
+                "do": [
+                  {
+                    "assign": {
+                      "path3": "$msg.path1"
+                    }
+                  },
+                  {
+                    "send": "Ack"
+                  }
+                ]
+              },
+              {
+                "event": {
+                  "received": "ModifySorterPaths"
+                },
+                "if": [
+                  {
+                    "left": "$msg.to",
+                    "op": "==",
+                    "right": "$address"
+                  },
+                  {
+                    "left": "$msg.position",
+                    "op": "==",
+                    "right": 4
+                  }
+                ],
+                "do": [
+                  {
+                    "assign": {
+                      "path4": "$msg.path1"
+                    }
+                  },
+                  {
+                    "send": "Ack"
+                  }
+                ]
+              },
+              {
+                "event": {
+                  "received": "ModifySorterPaths"
+                },
+                "if": [
+                  {
+                    "left": "$msg.to",
+                    "op": "==",
+                    "right": "$address"
+                  },
+                  {
+                    "left": "$msg.position",
+                    "op": "==",
+                    "right": 5
+                  }
+                ],
+                "do": [
+                  {
+                    "assign": {
+                      "path5": "$msg.path1"
+                    }
+                  },
+                  {
+                    "send": "Ack"
+                  }
+                ]
+              },
+              {
+                "event": {
+                  "received": "ModifySorterPaths"
+                },
+                "if": [
+                  {
+                    "left": "$msg.to",
+                    "op": "==",
+                    "right": "$address"
+                  },
+                  {
+                    "left": "$msg.position",
+                    "op": "==",
+                    "right": 6
+                  }
+                ],
+                "do": [
+                  {
+                    "assign": {
+                      "path6": "$msg.path1"
+                    }
+                  },
+                  {
+                    "send": "Ack"
+                  }
+                ]
+              },
+              {
+                "event": {
+                  "received": "ModifySorterPaths"
+                },
+                "if": [
+                  {
+                    "left": "$msg.to",
+                    "op": "==",
+                    "right": "$address"
+                  },
+                  {
+                    "left": "$msg.position",
+                    "op": ">",
+                    "right": 6
+                  }
+                ],
+                "do": [
+                  {
+                    "send": "Ack"
+                  }
+                ]
+              },
+              {
+                "event": {
+                  "received": "ModifySorterPath"
+                },
+                "if": [
+                  {
+                    "left": "$msg.to",
+                    "op": "==",
+                    "right": "$address"
+                  },
+                  {
+                    "left": "$msg.position",
+                    "op": "==",
+                    "right": 1
+                  }
+                ],
+                "do": [
+                  {
+                    "assign": {
+                      "path1": "$msg.path1"
+                    }
+                  },
+                  {
+                    "send": "Ack"
+                  }
+                ]
+              },
+              {
+                "event": {
+                  "received": "ModifySorterPath"
+                },
+                "if": [
+                  {
+                    "left": "$msg.to",
+                    "op": "==",
+                    "right": "$address"
+                  },
+                  {
+                    "left": "$msg.position",
+                    "op": "==",
+                    "right": 2
+                  }
+                ],
+                "do": [
+                  {
+                    "assign": {
+                      "path2": "$msg.path1"
+                    }
+                  },
+                  {
+                    "send": "Ack"
+                  }
+                ]
+              },
+              {
+                "event": {
+                  "received": "ModifySorterPath"
+                },
+                "if": [
+                  {
+                    "left": "$msg.to",
+                    "op": "==",
+                    "right": "$address"
+                  },
+                  {
+                    "left": "$msg.position",
+                    "op": "==",
+                    "right": 3
+                  }
+                ],
+                "do": [
+                  {
+                    "assign": {
+                      "path3": "$msg.path1"
+                    }
+                  },
+                  {
+                    "send": "Ack"
+                  }
+                ]
+              },
+              {
+                "event": {
+                  "received": "ModifySorterPath"
+                },
+                "if": [
+                  {
+                    "left": "$msg.to",
+                    "op": "==",
+                    "right": "$address"
+                  },
+                  {
+                    "left": "$msg.position",
+                    "op": "==",
+                    "right": 4
+                  }
+                ],
+                "do": [
+                  {
+                    "assign": {
+                      "path4": "$msg.path1"
+                    }
+                  },
+                  {
+                    "send": "Ack"
+                  }
+                ]
+              },
+              {
+                "event": {
+                  "received": "ModifySorterPath"
+                },
+                "if": [
+                  {
+                    "left": "$msg.to",
+                    "op": "==",
+                    "right": "$address"
+                  },
+                  {
+                    "left": "$msg.position",
+                    "op": "==",
+                    "right": 5
+                  }
+                ],
+                "do": [
+                  {
+                    "assign": {
+                      "path5": "$msg.path1"
+                    }
+                  },
+                  {
+                    "send": "Ack"
+                  }
+                ]
+              },
+              {
+                "event": {
+                  "received": "ModifySorterPath"
+                },
+                "if": [
+                  {
+                    "left": "$msg.to",
+                    "op": "==",
+                    "right": "$address"
+                  },
+                  {
+                    "left": "$msg.position",
+                    "op": "==",
+                    "right": 6
+                  }
+                ],
+                "do": [
+                  {
+                    "assign": {
+                      "path6": "$msg.path1"
+                    }
+                  },
+                  {
+                    "send": "Ack"
+                  }
+                ]
+              },
+              {
+                "event": {
+                  "received": "ModifySorterPath"
+                },
+                "if": [
+                  {
+                    "left": "$msg.to",
+                    "op": "==",
+                    "right": "$address"
+                  },
+                  {
+                    "left": "$msg.position",
+                    "op": ">",
+                    "right": 6
+                  }
+                ],
+                "do": [
+                  {
+                    "send": "Ack"
+                  }
+                ]
+              },
+              {
+                "event": {
+                  "received": "ModifyDefaultPath"
+                },
+                "if": [
+                  {
+                    "left": "$msg.to",
+                    "op": "==",
+                    "right": "$address"
+                  }
+                ],
+                "do": [
+                  {
+                    "assign": {
+                      "defaultPath": "$msg.path"
+                    }
+                  },
+                  {
+                    "send": "Ack"
+                  }
+                ]
+              },
+              {
+                "event": {
+                  "received": "AddressChange"
+                },
+                "if": [
+                  {
+                    "left": "$msg.to",
+                    "op": "==",
+                    "right": "$address"
+                  },
+                  {
+                    "left": "$msg.address",
+                    "op": ">",
+                    "right": 1
+                  }
+                ],
+                "do": [
+                  {
+                    "send": "Ack"
+                  },
+                  {
+                    "assign": {
+                      "address": "$msg.address"
+                    }
+                  }
+                ]
+              },
+              {
+                "event": {
+                  "button": "Thả xu 1"
+                },
+                "if": [
+                  {
+                    "left": "$accepting",
+                    "op": "==",
+                    "right": 0
+                  }
+                ],
+                "do": [
+                  {
+                    "assign": {
+                      "r5a": "$r4a",
+                      "r5b": "$r4b",
+                      "r4a": "$r3a",
+                      "r4b": "$r3b",
+                      "r3a": "$r2a",
+                      "r3b": "$r2b",
+                      "r2a": "$r1a",
+                      "r2b": "$r1b",
+                      "r1a": 0,
+                      "r1b": 2
+                    }
+                  },
+                  {
+                    "increment": {
+                      "events": 1,
+                      "inserted": 1,
+                      "rejected": 1
+                    }
+                  },
+                  {
+                    "log": "Máy đang khoá chung (lệnh 228), xu bị trả lại"
+                  }
+                ]
+              },
+              {
+                "event": {
+                  "button": "Thả xu 1"
+                },
+                "if": [
+                  {
+                    "left": "$on1",
+                    "op": "==",
+                    "right": 0
+                  }
+                ],
+                "do": [
+                  {
+                    "assign": {
+                      "r5a": "$r4a",
+                      "r5b": "$r4b",
+                      "r4a": "$r3a",
+                      "r4b": "$r3b",
+                      "r3a": "$r2a",
+                      "r3b": "$r2b",
+                      "r2a": "$r1a",
+                      "r2b": "$r1b",
+                      "r1a": 0,
+                      "r1b": 128
+                    }
+                  },
+                  {
+                    "increment": {
+                      "events": 1,
+                      "inserted": 1,
+                      "rejected": 1
+                    }
+                  },
+                  {
+                    "log": "Loại xu này chưa được cho nhận (lệnh 231), xu bị trả lại"
+                  }
+                ]
+              },
+              {
+                "event": {
+                  "button": "Thả xu 1"
+                },
+                "do": [
+                  {
+                    "assign": {
+                      "r5a": "$r4a",
+                      "r5b": "$r4b",
+                      "r4a": "$r3a",
+                      "r4b": "$r3b",
+                      "r3a": "$r2a",
+                      "r3b": "$r2b",
+                      "r2a": "$r1a",
+                      "r2b": "$r1b",
+                      "r1a": 1,
+                      "r1b": "$path1"
+                    }
+                  },
+                  {
+                    "increment": {
+                      "events": 1,
+                      "inserted": 1,
+                      "accepted": 1
+                    }
+                  }
+                ]
+              },
+              {
+                "event": {
+                  "button": "Thả xu 2"
+                },
+                "if": [
+                  {
+                    "left": "$accepting",
+                    "op": "==",
+                    "right": 0
+                  }
+                ],
+                "do": [
+                  {
+                    "assign": {
+                      "r5a": "$r4a",
+                      "r5b": "$r4b",
+                      "r4a": "$r3a",
+                      "r4b": "$r3b",
+                      "r3a": "$r2a",
+                      "r3b": "$r2b",
+                      "r2a": "$r1a",
+                      "r2b": "$r1b",
+                      "r1a": 0,
+                      "r1b": 2
+                    }
+                  },
+                  {
+                    "increment": {
+                      "events": 1,
+                      "inserted": 1,
+                      "rejected": 1
+                    }
+                  },
+                  {
+                    "log": "Máy đang khoá chung (lệnh 228), xu bị trả lại"
+                  }
+                ]
+              },
+              {
+                "event": {
+                  "button": "Thả xu 2"
+                },
+                "if": [
+                  {
+                    "left": "$on2",
+                    "op": "==",
+                    "right": 0
+                  }
+                ],
+                "do": [
+                  {
+                    "assign": {
+                      "r5a": "$r4a",
+                      "r5b": "$r4b",
+                      "r4a": "$r3a",
+                      "r4b": "$r3b",
+                      "r3a": "$r2a",
+                      "r3b": "$r2b",
+                      "r2a": "$r1a",
+                      "r2b": "$r1b",
+                      "r1a": 0,
+                      "r1b": 129
+                    }
+                  },
+                  {
+                    "increment": {
+                      "events": 1,
+                      "inserted": 1,
+                      "rejected": 1
+                    }
+                  },
+                  {
+                    "log": "Loại xu này chưa được cho nhận (lệnh 231), xu bị trả lại"
+                  }
+                ]
+              },
+              {
+                "event": {
+                  "button": "Thả xu 2"
+                },
+                "do": [
+                  {
+                    "assign": {
+                      "r5a": "$r4a",
+                      "r5b": "$r4b",
+                      "r4a": "$r3a",
+                      "r4b": "$r3b",
+                      "r3a": "$r2a",
+                      "r3b": "$r2b",
+                      "r2a": "$r1a",
+                      "r2b": "$r1b",
+                      "r1a": 2,
+                      "r1b": "$path2"
+                    }
+                  },
+                  {
+                    "increment": {
+                      "events": 1,
+                      "inserted": 1,
+                      "accepted": 1
+                    }
+                  }
+                ]
+              },
+              {
+                "event": {
+                  "button": "Thả xu 3"
+                },
+                "if": [
+                  {
+                    "left": "$accepting",
+                    "op": "==",
+                    "right": 0
+                  }
+                ],
+                "do": [
+                  {
+                    "assign": {
+                      "r5a": "$r4a",
+                      "r5b": "$r4b",
+                      "r4a": "$r3a",
+                      "r4b": "$r3b",
+                      "r3a": "$r2a",
+                      "r3b": "$r2b",
+                      "r2a": "$r1a",
+                      "r2b": "$r1b",
+                      "r1a": 0,
+                      "r1b": 2
+                    }
+                  },
+                  {
+                    "increment": {
+                      "events": 1,
+                      "inserted": 1,
+                      "rejected": 1
+                    }
+                  },
+                  {
+                    "log": "Máy đang khoá chung (lệnh 228), xu bị trả lại"
+                  }
+                ]
+              },
+              {
+                "event": {
+                  "button": "Thả xu 3"
+                },
+                "if": [
+                  {
+                    "left": "$on3",
+                    "op": "==",
+                    "right": 0
+                  }
+                ],
+                "do": [
+                  {
+                    "assign": {
+                      "r5a": "$r4a",
+                      "r5b": "$r4b",
+                      "r4a": "$r3a",
+                      "r4b": "$r3b",
+                      "r3a": "$r2a",
+                      "r3b": "$r2b",
+                      "r2a": "$r1a",
+                      "r2b": "$r1b",
+                      "r1a": 0,
+                      "r1b": 130
+                    }
+                  },
+                  {
+                    "increment": {
+                      "events": 1,
+                      "inserted": 1,
+                      "rejected": 1
+                    }
+                  },
+                  {
+                    "log": "Loại xu này chưa được cho nhận (lệnh 231), xu bị trả lại"
+                  }
+                ]
+              },
+              {
+                "event": {
+                  "button": "Thả xu 3"
+                },
+                "do": [
+                  {
+                    "assign": {
+                      "r5a": "$r4a",
+                      "r5b": "$r4b",
+                      "r4a": "$r3a",
+                      "r4b": "$r3b",
+                      "r3a": "$r2a",
+                      "r3b": "$r2b",
+                      "r2a": "$r1a",
+                      "r2b": "$r1b",
+                      "r1a": 3,
+                      "r1b": "$path3"
+                    }
+                  },
+                  {
+                    "increment": {
+                      "events": 1,
+                      "inserted": 1,
+                      "accepted": 1
+                    }
+                  }
+                ]
+              },
+              {
+                "event": {
+                  "button": "Thả xu 4"
+                },
+                "if": [
+                  {
+                    "left": "$accepting",
+                    "op": "==",
+                    "right": 0
+                  }
+                ],
+                "do": [
+                  {
+                    "assign": {
+                      "r5a": "$r4a",
+                      "r5b": "$r4b",
+                      "r4a": "$r3a",
+                      "r4b": "$r3b",
+                      "r3a": "$r2a",
+                      "r3b": "$r2b",
+                      "r2a": "$r1a",
+                      "r2b": "$r1b",
+                      "r1a": 0,
+                      "r1b": 2
+                    }
+                  },
+                  {
+                    "increment": {
+                      "events": 1,
+                      "inserted": 1,
+                      "rejected": 1
+                    }
+                  },
+                  {
+                    "log": "Máy đang khoá chung (lệnh 228), xu bị trả lại"
+                  }
+                ]
+              },
+              {
+                "event": {
+                  "button": "Thả xu 4"
+                },
+                "if": [
+                  {
+                    "left": "$on4",
+                    "op": "==",
+                    "right": 0
+                  }
+                ],
+                "do": [
+                  {
+                    "assign": {
+                      "r5a": "$r4a",
+                      "r5b": "$r4b",
+                      "r4a": "$r3a",
+                      "r4b": "$r3b",
+                      "r3a": "$r2a",
+                      "r3b": "$r2b",
+                      "r2a": "$r1a",
+                      "r2b": "$r1b",
+                      "r1a": 0,
+                      "r1b": 131
+                    }
+                  },
+                  {
+                    "increment": {
+                      "events": 1,
+                      "inserted": 1,
+                      "rejected": 1
+                    }
+                  },
+                  {
+                    "log": "Loại xu này chưa được cho nhận (lệnh 231), xu bị trả lại"
+                  }
+                ]
+              },
+              {
+                "event": {
+                  "button": "Thả xu 4"
+                },
+                "do": [
+                  {
+                    "assign": {
+                      "r5a": "$r4a",
+                      "r5b": "$r4b",
+                      "r4a": "$r3a",
+                      "r4b": "$r3b",
+                      "r3a": "$r2a",
+                      "r3b": "$r2b",
+                      "r2a": "$r1a",
+                      "r2b": "$r1b",
+                      "r1a": 4,
+                      "r1b": "$path4"
+                    }
+                  },
+                  {
+                    "increment": {
+                      "events": 1,
+                      "inserted": 1,
+                      "accepted": 1
+                    }
+                  }
+                ]
+              },
+              {
+                "event": {
+                  "button": "Thả xu 5"
+                },
+                "if": [
+                  {
+                    "left": "$accepting",
+                    "op": "==",
+                    "right": 0
+                  }
+                ],
+                "do": [
+                  {
+                    "assign": {
+                      "r5a": "$r4a",
+                      "r5b": "$r4b",
+                      "r4a": "$r3a",
+                      "r4b": "$r3b",
+                      "r3a": "$r2a",
+                      "r3b": "$r2b",
+                      "r2a": "$r1a",
+                      "r2b": "$r1b",
+                      "r1a": 0,
+                      "r1b": 2
+                    }
+                  },
+                  {
+                    "increment": {
+                      "events": 1,
+                      "inserted": 1,
+                      "rejected": 1
+                    }
+                  },
+                  {
+                    "log": "Máy đang khoá chung (lệnh 228), xu bị trả lại"
+                  }
+                ]
+              },
+              {
+                "event": {
+                  "button": "Thả xu 5"
+                },
+                "if": [
+                  {
+                    "left": "$on5",
+                    "op": "==",
+                    "right": 0
+                  }
+                ],
+                "do": [
+                  {
+                    "assign": {
+                      "r5a": "$r4a",
+                      "r5b": "$r4b",
+                      "r4a": "$r3a",
+                      "r4b": "$r3b",
+                      "r3a": "$r2a",
+                      "r3b": "$r2b",
+                      "r2a": "$r1a",
+                      "r2b": "$r1b",
+                      "r1a": 0,
+                      "r1b": 132
+                    }
+                  },
+                  {
+                    "increment": {
+                      "events": 1,
+                      "inserted": 1,
+                      "rejected": 1
+                    }
+                  },
+                  {
+                    "log": "Loại xu này chưa được cho nhận (lệnh 231), xu bị trả lại"
+                  }
+                ]
+              },
+              {
+                "event": {
+                  "button": "Thả xu 5"
+                },
+                "do": [
+                  {
+                    "assign": {
+                      "r5a": "$r4a",
+                      "r5b": "$r4b",
+                      "r4a": "$r3a",
+                      "r4b": "$r3b",
+                      "r3a": "$r2a",
+                      "r3b": "$r2b",
+                      "r2a": "$r1a",
+                      "r2b": "$r1b",
+                      "r1a": 5,
+                      "r1b": "$path5"
+                    }
+                  },
+                  {
+                    "increment": {
+                      "events": 1,
+                      "inserted": 1,
+                      "accepted": 1
+                    }
+                  }
+                ]
+              },
+              {
+                "event": {
+                  "button": "Thả xu 6"
+                },
+                "if": [
+                  {
+                    "left": "$accepting",
+                    "op": "==",
+                    "right": 0
+                  }
+                ],
+                "do": [
+                  {
+                    "assign": {
+                      "r5a": "$r4a",
+                      "r5b": "$r4b",
+                      "r4a": "$r3a",
+                      "r4b": "$r3b",
+                      "r3a": "$r2a",
+                      "r3b": "$r2b",
+                      "r2a": "$r1a",
+                      "r2b": "$r1b",
+                      "r1a": 0,
+                      "r1b": 2
+                    }
+                  },
+                  {
+                    "increment": {
+                      "events": 1,
+                      "inserted": 1,
+                      "rejected": 1
+                    }
+                  },
+                  {
+                    "log": "Máy đang khoá chung (lệnh 228), xu bị trả lại"
+                  }
+                ]
+              },
+              {
+                "event": {
+                  "button": "Thả xu 6"
+                },
+                "if": [
+                  {
+                    "left": "$on6",
+                    "op": "==",
+                    "right": 0
+                  }
+                ],
+                "do": [
+                  {
+                    "assign": {
+                      "r5a": "$r4a",
+                      "r5b": "$r4b",
+                      "r4a": "$r3a",
+                      "r4b": "$r3b",
+                      "r3a": "$r2a",
+                      "r3b": "$r2b",
+                      "r2a": "$r1a",
+                      "r2b": "$r1b",
+                      "r1a": 0,
+                      "r1b": 133
+                    }
+                  },
+                  {
+                    "increment": {
+                      "events": 1,
+                      "inserted": 1,
+                      "rejected": 1
+                    }
+                  },
+                  {
+                    "log": "Loại xu này chưa được cho nhận (lệnh 231), xu bị trả lại"
+                  }
+                ]
+              },
+              {
+                "event": {
+                  "button": "Thả xu 6"
+                },
+                "do": [
+                  {
+                    "assign": {
+                      "r5a": "$r4a",
+                      "r5b": "$r4b",
+                      "r4a": "$r3a",
+                      "r4b": "$r3b",
+                      "r3a": "$r2a",
+                      "r3b": "$r2b",
+                      "r2a": "$r1a",
+                      "r2b": "$r1b",
+                      "r1a": 6,
+                      "r1b": "$path6"
+                    }
+                  },
+                  {
+                    "increment": {
+                      "events": 1,
+                      "inserted": 1,
+                      "accepted": 1
+                    }
+                  }
+                ]
+              },
+              {
+                "event": {
+                  "button": "Thả xu lạ"
+                },
+                "do": [
+                  {
+                    "assign": {
+                      "r5a": "$r4a",
+                      "r5b": "$r4b",
+                      "r4a": "$r3a",
+                      "r4b": "$r3b",
+                      "r3a": "$r2a",
+                      "r3b": "$r2b",
+                      "r2a": "$r1a",
+                      "r2b": "$r1b",
+                      "r1a": 0,
+                      "r1b": 1
+                    }
+                  },
+                  {
+                    "increment": {
+                      "events": 1,
+                      "inserted": 1,
+                      "rejected": 1
+                    }
+                  }
+                ]
+              },
+              {
+                "event": {
+                  "button": "Xu buộc dây"
+                },
+                "do": [
+                  {
+                    "assign": {
+                      "r5a": "$r4a",
+                      "r5b": "$r4b",
+                      "r4a": "$r3a",
+                      "r4b": "$r3b",
+                      "r3a": "$r2a",
+                      "r3b": "$r2b",
+                      "r2a": "$r1a",
+                      "r2b": "$r1b",
+                      "r1a": 0,
+                      "r1b": 20
+                    }
+                  },
+                  {
+                    "increment": {
+                      "events": 1,
+                      "inserted": 1,
+                      "rejected": 1,
+                      "frauds": 1
+                    }
+                  }
+                ]
+              },
+              {
+                "event": {
+                  "button": "Kẹt cảm biến"
+                },
+                "do": [
+                  {
+                    "assign": {
+                      "r5a": "$r4a",
+                      "r5b": "$r4b",
+                      "r4a": "$r3a",
+                      "r4b": "$r3b",
+                      "r3a": "$r2a",
+                      "r3b": "$r2b",
+                      "r2a": "$r1a",
+                      "r2b": "$r1b",
+                      "r1a": 0,
+                      "r1b": 14
+                    }
+                  },
+                  {
+                    "increment": {
+                      "events": 1
+                    }
+                  },
+                  {
+                    "assign": {
+                      "fault": 3
+                    }
+                  }
+                ]
+              },
+              {
+                "event": {
+                  "button": "Hết kẹt"
+                },
+                "do": [
+                  {
+                    "assign": {
+                      "fault": 0
+                    }
+                  }
+                ]
+              },
+              {
+                "event": {
+                  "button": "Mở nắp"
+                },
+                "do": [
+                  {
+                    "assign": {
+                      "r5a": "$r4a",
+                      "r5b": "$r4b",
+                      "r4a": "$r3a",
+                      "r4b": "$r3b",
+                      "r3a": "$r2a",
+                      "r3b": "$r2b",
+                      "r2a": "$r1a",
+                      "r2b": "$r1b",
+                      "r1a": 0,
+                      "r1b": 254
+                    }
+                  },
+                  {
+                    "increment": {
+                      "events": 1
+                    }
+                  },
+                  {
+                    "assign": {
+                      "status": 1
+                    }
+                  }
+                ]
+              },
+              {
+                "event": {
+                  "button": "Đóng nắp"
+                },
+                "do": [
+                  {
+                    "assign": {
+                      "status": 0
+                    }
+                  }
+                ]
+              },
+              {
+                "event": {
+                  "button": "Tắt rồi bật nguồn"
+                },
+                "do": [
+                  {
+                    "assign": {
+                      "on1": 0,
+                      "on2": 0,
+                      "on3": 0,
+                      "on4": 0,
+                      "on5": 0,
+                      "on6": 0,
+                      "on7": 0,
+                      "on8": 0,
+                      "on9": 0,
+                      "on10": 0,
+                      "on11": 0,
+                      "on12": 0,
+                      "on13": 0,
+                      "on14": 0,
+                      "on15": 0,
+                      "on16": 0,
+                      "accepting": 1,
+                      "sorterOverride": 255,
+                      "events": 0,
+                      "r1a": 0,
+                      "r1b": 0,
+                      "r2a": 0,
+                      "r2b": 0,
+                      "r3a": 0,
+                      "r3b": 0,
+                      "r4a": 0,
+                      "r4b": 0,
+                      "r5a": 0,
+                      "r5b": 0
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

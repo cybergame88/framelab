@@ -94,7 +94,8 @@
 - [x] Máy quét RTscan RT830C và RT236 trong kho Plugins, trả lời khớp ví dụ trong tài liệu
 - [x] Hub USB có quản lý EXSYS EX-1594HMS-PL và EX-1596HMVS-PL, trả lời khớp dữ liệu bắt từ EX-1504HMS
 - [ ] Dự phòng com0com trên Windows cũ hơn 1903, có cảnh báo (đã viết, đã thử giao diện và phần nhận ra cặp cổng; chưa chạy với com0com thật)
-- [ ] So 8 thiết bị mẫu làm theo tài liệu với máy thật, nhất là bộ lệnh của RT236
+- [x] Máy nhận xu Comestero RM5 HD (ccTalk), trả lời khớp các gói mẫu trong đặc tả ccTalk 4.7
+- [ ] So 9 thiết bị mẫu làm theo tài liệu với máy thật, nhất là bộ lệnh của RT236
 - [ ] **Nghiệm thu:** làm được trọn vẹn trên máy sạch
 
 ## Giai đoạn 6: mở rộng

@@ -1,0 +1,92 @@
+{
+  "name": {
+    "vi": "Máy nhận xu RM5 HD",
+    "en": "RM5 HD coin acceptor",
+    "zh": "RM5 HD 投币器"
+  },
+  "manufacturer": "Comestero",
+  "model": "RM5 HD",
+  "kind": {
+    "vi": "Máy nhận xu",
+    "en": "Coin acceptor",
+    "zh": "投币器"
+  },
+  "description": {
+    "vi": "Thiết bị mẫu theo máy nhận xu Comestero (nay là Suzohapp) RM5 HD, chế độ ccTalk, bản Full. Trả lời lệnh ccTalk checksum 8 bit ở địa chỉ 2: nhận dạng máy, mã xu (184), cho nhận xu (231, 228), đọc bộ đệm 5 sự kiện gần nhất (229), bộ đếm, đường chia xu, khởi động lại. Thả xu bằng nút. Khi mới bật, chưa loại xu nào được nhận: phần mềm phải gửi lệnh 231, nếu không xu bị trả lại với mã 128 đến 133. Mặc định 6 xu euro ở vị trí 1 đến 6; đổi mã ở biến coin1 đến coin6. Làm theo sổ tay RM5 HD và đặc tả ccTalk 4.7, chưa so với máy thật. Trạng thái khi mới bật, phiên bản phần mềm, ngày, chu kỳ hỏi 200 ms và đường chia xu mặc định là giả định. Sổ tay không ghi cổng USB hiện ra thế nào trong Windows; ở đây coi như cổng COM 9600 8N1 và không gửi lại chính lệnh vừa nhận (echo). Chưa có lệnh 183, 185, 201, 202, 214 đến 216, 250 và chế độ mã hoá.",
+    "en": "Sample device modelled on the Comestero (now Suzohapp) RM5 HD coin acceptor in ccTalk mode, Full version. It answers ccTalk commands with 8-bit checksums at address 2: identification, coin ids (184), enabling coins (231, 228), the buffer of the last 5 events (229), counters, sorter paths and reset. Insert coins with the buttons. After power-up no coin is enabled: the software has to send header 231, otherwise coins are returned with codes 128 to 133. By default 6 euro coins are in positions 1 to 6; change the ids in the variables coin1 to coin6. Based on the RM5 HD manual and the ccTalk 4.7 specification, not compared with a real unit. The state after power-up, software revision, dates, 200 ms polling interval and default sorter paths are assumptions. The manual does not say how the USB port appears in Windows; here it is treated as a COM port at 9600 8N1 that does not echo the command back. Headers 183, 185, 201, 202, 214 to 216, 250 and encryption are not included.",
+    "zh": "以 Comestero（现为 Suzohapp）RM5 HD 投币器 ccTalk 模式（Full 版）为原型的示例设备。在地址 2 应答使用 8 位校验和的 ccTalk 命令：设备识别、硬币标识（184）、启用硬币（231、228）、读取最近 5 个事件的缓冲区（229）、计数器、分币通道和复位。用按钮投币。上电后未启用任何硬币：软件必须发送命令 231，否则硬币会被退回，代码为 128 至 133。默认位置 1 至 6 为 6 种欧元硬币；可在变量 coin1 至 coin6 中更改标识。依据 RM5 HD 手册和 ccTalk 4.7 规范制作，未与真机核对。上电状态、软件版本、日期、200 毫秒轮询间隔和默认分币通道均为假设。手册未说明 USB 口在 Windows 中的形式；此处视为 9600 8N1 的串口，且不回显收到的命令。不含命令 183、185、201、202、214 至 216、250 和加密模式。"
+  },
+  "connection": "ccTalk, USB, 9600 8N1",
+  "version": "1.0.0",
+  "author": "Manh Nguyen",
+  "texts": {
+    "Sẵn sàng": {
+      "en": "Ready",
+      "zh": "就绪"
+    },
+    "Máy đang khoá chung (lệnh 228), xu bị trả lại": {
+      "en": "Master inhibit is active (header 228), coin returned",
+      "zh": "总禁止已启用（命令 228），硬币被退回"
+    },
+    "Loại xu này chưa được cho nhận (lệnh 231), xu bị trả lại": {
+      "en": "This coin is not enabled (header 231), coin returned",
+      "zh": "此硬币未启用（命令 231），硬币被退回"
+    },
+    "Thả xu 1": {
+      "en": "Insert coin 1",
+      "zh": "投入硬币 1"
+    },
+    "Thả xu 2": {
+      "en": "Insert coin 2",
+      "zh": "投入硬币 2"
+    },
+    "Thả xu 3": {
+      "en": "Insert coin 3",
+      "zh": "投入硬币 3"
+    },
+    "Thả xu 4": {
+      "en": "Insert coin 4",
+      "zh": "投入硬币 4"
+    },
+    "Thả xu 5": {
+      "en": "Insert coin 5",
+      "zh": "投入硬币 5"
+    },
+    "Thả xu 6": {
+      "en": "Insert coin 6",
+      "zh": "投入硬币 6"
+    },
+    "Thả xu lạ": {
+      "en": "Insert unknown coin",
+      "zh": "投入未知硬币"
+    },
+    "Xu buộc dây": {
+      "en": "Coin on string",
+      "zh": "带线硬币"
+    },
+    "Kẹt cảm biến": {
+      "en": "Block credit sensor",
+      "zh": "堵住计数传感器"
+    },
+    "Hết kẹt": {
+      "en": "Clear credit sensor",
+      "zh": "清除堵塞"
+    },
+    "Mở nắp": {
+      "en": "Open flight deck",
+      "zh": "打开前盖"
+    },
+    "Đóng nắp": {
+      "en": "Close flight deck",
+      "zh": "合上前盖"
+    },
+    "Tắt rồi bật nguồn": {
+      "en": "Power off and on",
+      "zh": "断电再上电"
+    },
+    "Máy nhận xu RM5 HD": {
+      "en": "RM5 HD coin acceptor",
+      "zh": "RM5 HD 投币器"
+    }
+  }
+}

@@ -421,3 +421,124 @@ fn exsys_hubs_follow_captured_traffic() {
         assert_eq!(s.ask("GP\r"), format!("{v:02X}FFFFFF\r\n"));
     }
 }
+
+/// Các gói mẫu ở "ccTalk Generic Specification 4.7, Part 3", Appendix 11, và bảng lệnh trong sổ tay RM5 HD.
+#[test]
+fn rm5_hd_follows_the_cctalk_specification() {
+    /// Gói ghi theo số thập phân như trong đặc tả.
+    fn packet(s: &str) -> Vec<u8> {
+        s.split(' ').map(|n| n.parse().unwrap()).collect()
+    }
+    /// Checksum tính riêng, không dùng của engine: tổng mọi byte bằng 0.
+    fn sealed(body: &[u8]) -> Vec<u8> {
+        let sum = body.iter().fold(0u8, |a, b| a.wrapping_add(*b));
+        [body, &[0u8.wrapping_sub(sum)]].concat()
+    }
+    fn send(s: &mut Sim, bytes: &[u8]) -> Vec<u8> {
+        s.input(Input::Data(1, bytes));
+        s.wait(200);
+        s.take()
+    }
+    /// Gửi lệnh `header` tới địa chỉ 2 và lấy phần dữ liệu trả lời.
+    fn ask(s: &mut Sim, header: u8, data: &[u8]) -> Vec<u8> {
+        let reply = send(s, &sealed(&[&[2, data.len() as u8, 1, header], data].concat()));
+        assert_eq!(reply[..4], [1, reply.len() as u8 - 5, 2, 0], "lệnh {header}");
+        assert_eq!(sealed(&reply[..reply.len() - 1]), reply, "lệnh {header}");
+        reply[4..reply.len() - 1].to_vec()
+    }
+    fn fresh() -> Sim {
+        let mut s = Sim::new("comestero/rm5-hd");
+        s.connect(1);
+        s
+    }
+
+    // Phiên mẫu của đặc tả, sau khi đặt biến giống máy trong ví dụ.
+    let mut s = fresh();
+    let same = [("manufacturer", "Money Controls"), ("productCode", "SR5i"), ("buildCode", "STD01   "), ("serial", "12345678"), ("software", "CRS-F1-V1.09"), ("coin1", "GB200A"), ("coin2", "GB100A"), ("coin3", "GB050B"), ("path1", "5"), ("path5", "5")];
+    for (name, value) in same {
+        s.input(Input::SetVariable(name, value));
+    }
+    let nothing = "1 11 2 0 0 0 0 0 0 0 0 0 0 0 0 242";
+    for (tx, rx) in [
+        ("2 0 1 254 255", "1 0 2 0 253"),
+        ("2 0 1 245 8", "1 13 2 0 67 111 105 110 32 65 99 99 101 112 116 111 114 22"),
+        ("2 0 1 244 9", "1 4 2 0 83 82 53 105 182"),
+        ("2 0 1 192 61", "1 8 2 0 83 84 68 48 49 32 32 32 73"),
+        ("2 0 1 246 7", "1 14 2 0 77 111 110 101 121 32 67 111 110 116 114 111 108 115 115"),
+        ("2 0 1 242 11", "1 3 2 0 78 97 188 143"),
+        ("2 0 1 241 12", "1 12 2 0 67 82 83 45 70 49 45 86 49 46 48 57 26"),
+        ("2 1 1 184 1 67", "1 6 2 0 71 66 50 48 48 65 155"),
+        ("2 1 1 184 2 66", "1 6 2 0 71 66 49 48 48 65 156"),
+        ("2 1 1 184 3 65", "1 6 2 0 71 66 48 53 48 66 151"),
+        ("2 1 1 184 7 61", "1 6 2 0 46 46 46 46 46 46 227"),
+        ("2 2 1 231 255 255 22", "1 0 2 0 253"),
+        ("2 0 1 229 24", nothing),
+    ] {
+        assert_eq!(send(&mut s, &packet(tx)), packet(rx), "{tx}");
+    }
+    for (button, rx) in [
+        ("Thả xu 1", "1 11 2 0 1 1 5 0 0 0 0 0 0 0 0 235"),
+        ("Thả xu 1", "1 11 2 0 2 1 5 1 5 0 0 0 0 0 0 228"),
+        ("Thả xu 5", "1 11 2 0 3 5 5 1 5 1 5 0 0 0 0 217"),
+        ("Thả xu lạ", "1 11 2 0 4 0 1 5 5 1 5 1 5 0 0 215"),
+    ] {
+        s.input(Input::Button(button));
+        assert_eq!(send(&mut s, &packet("2 0 1 229 24")), packet(rx), "{button}");
+    }
+
+    // Nhận dạng theo sổ tay RM5 HD.
+    let mut s = fresh();
+    assert_eq!(ask(&mut s, 246, &[]), b"CMG");
+    assert_eq!(ask(&mut s, 244, &[]), b"RM5 HDC");
+    assert_eq!(ask(&mut s, 184, &[6]), b"EU005A");
+    // Mọi lệnh không kèm dữ liệu đều có trả lời.
+    for h in [1, 2, 3, 4, 169, 170, 188, 192, 193, 194, 195, 196, 197, 198, 213, 221, 225, 226, 227, 229, 230, 232, 236, 237, 241, 242, 243, 244, 245, 246, 248, 249, 254] {
+        ask(&mut s, h, &[]);
+    }
+
+    // Khoá xu: từng loại, rồi khoá chung.
+    let last = |s: &mut Sim| ask(s, 229, &[])[..3].to_vec();
+    s.input(Input::Button("Thả xu 3"));
+    assert_eq!(last(&mut s), [1, 0, 130], "chưa cho nhận");
+    ask(&mut s, 231, &[0b100, 0x80]);
+    assert_eq!(ask(&mut s, 230, &[]), [0b100, 0x80]);
+    s.input(Input::Button("Thả xu 3"));
+    assert_eq!(last(&mut s), [2, 3, 1]);
+    ask(&mut s, 228, &[0]);
+    assert_eq!(ask(&mut s, 227, &[]), [0]);
+    s.input(Input::Button("Thả xu 3"));
+    assert_eq!(last(&mut s), [3, 0, 2]);
+    assert_eq!((ask(&mut s, 226, &[]), ask(&mut s, 225, &[]), ask(&mut s, 194, &[])), (vec![3, 0, 0], vec![1, 0, 0], vec![2, 0, 0]));
+
+    // Bộ đếm sự kiện đi từ 255 về 1; số 0 chỉ có sau khi khởi động lại.
+    s.input(Input::SetVariable("events", "254"));
+    for want in [255, 1, 2] {
+        s.input(Input::Button("Thả xu lạ"));
+        assert_eq!(last(&mut s), [want, 0, 1]);
+    }
+    s.input(Input::SetVariable("events", "254"));
+    (0..3).for_each(|_| s.input(Input::Button("Thả xu lạ")));
+    assert_eq!(last(&mut s)[0], 2, "ba sự kiện giữa hai lần hỏi");
+    s.input(Input::Button("Mở nắp"));
+    assert_eq!((last(&mut s), ask(&mut s, 248, &[])), (vec![3, 0, 254], vec![1]));
+    s.input(Input::Button("Kẹt cảm biến"));
+    assert_eq!((last(&mut s), ask(&mut s, 232, &[])), (vec![4, 0, 14], vec![3]));
+    ask(&mut s, 1, &[]);
+    assert_eq!((ask(&mut s, 229, &[]), ask(&mut s, 230, &[]), ask(&mut s, 227, &[])), (vec![0; 11], vec![0, 0], vec![1]));
+
+    // Đường chia xu và vị trí.
+    ask(&mut s, 210, &[2, 4, 3, 2, 1]);
+    ask(&mut s, 210, &[3, 6]);
+    assert_eq!((ask(&mut s, 209, &[2])[0], ask(&mut s, 209, &[3])[0], ask(&mut s, 209, &[16]).len()), (4, 6, 4));
+    assert_eq!((ask(&mut s, 212, &[1]), ask(&mut s, 212, &[8]), ask(&mut s, 212, &[9])), (vec![1, 0], vec![128, 0], vec![0, 1]));
+
+    // Địa chỉ: hỏi chung, sai địa chỉ, đổi địa chỉ như ví dụ ở phần 1.
+    assert_eq!(send(&mut s, &sealed(&[0, 0, 1, 254])), sealed(&[1, 0, 0, 0]));
+    assert_eq!(send(&mut s, &sealed(&[0, 0, 1, 253])), [2]);
+    for silent in [sealed(&[3, 0, 1, 254]), vec![2, 0, 1, 254, 0], sealed(&[2, 0, 1, 99]), sealed(&[2, 1, 1, 184, 17])] {
+        assert_eq!(send(&mut s, &silent), Vec::<u8>::new(), "{silent:?}");
+    }
+    assert_eq!(send(&mut s, &packet("2 1 1 251 3 254")), packet("1 0 2 0 253"));
+    assert_eq!(send(&mut s, &sealed(&[2, 0, 1, 254])), Vec::<u8>::new());
+    assert_eq!(send(&mut s, &sealed(&[3, 0, 1, 254])), sealed(&[1, 0, 3, 0]));
+}
