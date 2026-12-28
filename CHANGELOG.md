@@ -2,7 +2,7 @@
 
 **Tiếng Việt** | [English](docs/en/CHANGELOG.md) | [简体中文](docs/zh-CN/CHANGELOG.md)
 
-## Chưa phát hành
+## 0.4.2 (2026-12-28)
 
 - Trang Thông tin có tác giả, địa chỉ mã nguồn, nút mở trang GitHub và nút báo lỗi.
 

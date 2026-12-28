@@ -2,7 +2,7 @@
 
 [Tiếng Việt](../../CHANGELOG.md) | [English](../en/CHANGELOG.md) | **简体中文**
 
-## 未发布
+## 0.4.2（2026-12-28）
 
 - “关于”页显示作者和源代码地址，并提供打开 GitHub 和报告问题的按钮。
 

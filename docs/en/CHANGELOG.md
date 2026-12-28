@@ -2,7 +2,7 @@
 
 [Tiếng Việt](../../CHANGELOG.md) | **English** | [简体中文](../zh-CN/CHANGELOG.md)
 
-## Unreleased
+## 0.4.2 (2026-12-28)
 
 - The About page shows the author and the source code address, with buttons to open GitHub and to report a problem.
 

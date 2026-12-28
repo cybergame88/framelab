@@ -1,18 +1,12 @@
 {
-  "version": "0.4.1",
+  "version": "0.4.2",
   "vi": [
-    "Hướng dẫn chi tiết hơn, có ảnh đánh số, sơ đồ kết nối, từng byte của khung và ví dụ hỏi đáp.",
-    "Thêm phần Từ thường gặp, các mẫu luồng hay dùng và cách thử khi chưa có phần mềm.",
-    "Giải thích kỹ kết nối RFC 2217."
+    "Trang Thông tin có tác giả, địa chỉ mã nguồn, nút mở trang GitHub và nút báo lỗi."
   ],
   "en": [
-    "More detailed help, with numbered screenshots, connection diagrams, frames shown byte by byte and example dialogues.",
-    "New glossary, common flow patterns, and a way to test without your own software.",
-    "RFC 2217 connections explained in detail."
+    "The About page shows the author and the source code address, with buttons to open GitHub and to report a problem."
   ],
   "zh": [
-    "帮助更加详细，包含带编号的截图、连接图、逐字节的帧说明和对话示例。",
-    "新增常用术语、常见流程用法，以及没有软件时的测试方法。",
-    "详细说明 RFC 2217 连接。"
+    "“关于”页显示作者和源代码地址，并提供打开 GitHub 和报告问题的按钮。"
   ]
 }
