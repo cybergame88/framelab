@@ -21,6 +21,8 @@ usb-share measure                 # cửa sổ 4: đo thời gian đi về
 
 ## Thử với thiết bị thật
 
+`node package/make.mjs` tạo gói cho hai máy ở `C:\temp_build\usb-share-package`, làm sẵn các bước dưới đây; đọc `HUONG-DAN.txt` trong gói. Làm bằng tay thì:
+
 **Không cài usbipd-win trên máy đang dùng VirtualBox**: hai bên dùng chung driver `VBoxUSBMon` nhưng khác bản. Từng có báo cáo hỏng USB của VirtualBox, [usbipd-win #230](https://github.com/dorssel/usbipd-win/issues/230); báo cáo đã đóng, nhưng ở đây chưa kiểm tra bản mới còn bị không.
 
 Máy có thiết bị cần Windows 10 1809 trở lên, máy nhận cần 1903 trở lên và driver usbip-win2 (cài từ trang Cổng ảo của FrameLab).

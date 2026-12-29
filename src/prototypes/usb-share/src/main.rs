@@ -6,6 +6,8 @@
 mod device;
 mod measure;
 mod tunnel;
+#[cfg(windows)]
+mod webcam;
 
 use std::process::ExitCode;
 
@@ -15,7 +17,9 @@ const USAGE: &str = "Cách dùng:
   usb-share use <mã> [--relay-only] [--low-latency]
                                     cắm thiết bị đó vào Windows của máy này, tự cắm lại khi mất
   usb-share device [--port 3240]    máy chủ USB/IP với một thiết bị HID thử (busid 1-1), trả lại mọi gói nhận
-  usb-share measure [--seconds 10]  đo thời gian đi về với thiết bị HID thử, qua Windows";
+  usb-share measure [--seconds 10]  đo thời gian đi về với thiết bị HID thử, qua Windows
+  usb-share webcam [--name <phần tên>] [--seconds 10] [--list]
+                                    đếm khung hình webcam gửi về, không xem và không lưu ảnh";
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -23,6 +27,12 @@ fn main() -> ExitCode {
     let value = |name: &str| args.iter().position(|a| a == name).and_then(|i| args.get(i + 1)).cloned();
     let result = match (args.first().map(String::as_str), args.get(1)) {
         (Some("measure"), _) => measure::run(value("--seconds").and_then(|s| s.parse().ok()).unwrap_or(10)),
+        #[cfg(windows)]
+        (Some("webcam"), _) => webcam::run(
+            value("--name").unwrap_or_default(),
+            value("--seconds").and_then(|s| s.parse().ok()).unwrap_or(10),
+            flag("--list"),
+        ),
         (Some("device"), _) => block(device::run(value("--port").and_then(|p| p.parse().ok()).unwrap_or(3240))),
         (Some("share"), Some(bus)) => block(tunnel::share(
             bus.clone(),

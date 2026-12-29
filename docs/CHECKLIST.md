@@ -115,7 +115,8 @@ Nhánh `usb-sharing`. Hướng đi: usbipd-win (người dùng tự cài) ở m�
 - [x] Thiết bị HID giả dùng được trong Windows qua P2P trực tiếp và qua relay công cộng, không sai gói nào
 - [x] Đo độ trễ: 0,19 ms trực tiếp trên cùng máy, 445 ms qua relay công cộng
 - [x] Đứng mạng, rút thiết bị, bên chia sẻ tắt đột ngột: phần mềm nhận lỗi, không treo; tự cắm lại
-- [ ] Thử với usbipd-win và thiết bị USB thật (cần máy không cài VirtualBox)
+- [x] Gói thử cho hai máy, có kiểm tra an toàn và gỡ sạch (đã chạy thử script với usbipd giả)
+- [ ] Thử với usbipd-win và webcam thật, so số khung hình trước và sau
 - [ ] Thử giữa hai máy, cùng mạng và khác mạng
 - [ ] Đo tốc độ truyền khối lớn (máy in, camera)
 
