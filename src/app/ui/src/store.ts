@@ -23,15 +23,17 @@ export type RemoteStatus = {
   allowed: boolean; control: boolean; controller: string | null; asking: string[];
 };
 /** Cấu hình của thiết bị ở máy chia sẻ; thiếu mục nào thì là mặc định 8N1, thiếu hết là máy kia dùng bản cũ. */
-export type Setup = { baud?: number; dataBits?: number; parity?: "none" | "odd" | "even"; stopBits?: number; usbId?: string; tcpPort?: number; simulated?: boolean };
+export type Setup = { baud?: number; dataBits?: number; parity?: "none" | "odd" | "even"; stopBits?: number; usbId?: string; tcpPort?: number; simulated?: boolean; usb?: boolean };
 export type Machine = { id: string; name: string; relay: string; devices: Rights; setups: Record<string, Setup> };
 export type RemoteInfo = { key: string; machines: Machine[]; relayOnly: boolean; share: string };
 export type ShareStatus = {
   name: string; key: string; relayConnected: boolean | null; invites: number;
-  devices: { name: string; open: boolean; controller: string | null; users: string[]; asking: string[] }[];
+  devices: { name: string; open: boolean; controller: string | null; users: string[]; asking: string[]; usb: boolean }[];
   pending: { no: number; name: string; key: string; devices: Rights }[];
   trusted: { id: string; name: string; devices: Rights; added: number }[];
 };
+/** Thiết bị USB ở máy khác đang cắm, hoặc đang chờ để cắm, vào Windows của máy này. */
+export type UsbStatus = { machine: string; device: string; plugged: boolean; direct: boolean | null; latencyMs: number | null; problem: string | null; inUse: boolean; asking: string[] };
 export type Status = DeviceStatus | BridgeStatus;
 export type ReplayStatus = {
   address: string; sent: number; total: number; received: number; firstDifference: number | null; done: boolean;
@@ -58,7 +60,7 @@ type State = {
   started: Record<string, string>;
   /** Byte mỗi giây: [nhận, gửi], với cầu nối là từ mỗi đầu. */
   rates: Record<string, number[]>;
-  remote: RemoteInfo | null; remoteError: string | null; share: ShareStatus | null;
+  remote: RemoteInfo | null; remoteError: string | null; share: ShareStatus | null; usb: UsbStatus[];
   ports: Port[]; toast: Toast | null; closing: boolean; lang: Lang; theme: Theme;
   update: Update;
   /** Trang đang làm việc trước khi mở hướng dẫn. */
@@ -71,7 +73,7 @@ type State = {
 const empty: Project = { schemaVersion: 1, devices: [], bridges: [] };
 let state: State = {
   project: empty, path: null, saved: JSON.stringify(empty), past: [], future: [], view: { page: "topology" }, errors: [],
-  running: {}, replay: null, busy: {}, started: {}, rates: {}, remote: null, remoteError: null, share: null, ports: [], toast: null, closing: false, lang: language(), theme: "system", back: null, update: { release: null, checking: false, checked: false, progress: null, ready: false, auto: localStorage.getItem("update") !== "0" }, tray: localStorage.getItem("tray") === "1", autostart: null,
+  running: {}, replay: null, busy: {}, started: {}, rates: {}, remote: null, remoteError: null, share: null, usb: [], ports: [], toast: null, closing: false, lang: language(), theme: "system", back: null, update: { release: null, checking: false, checked: false, progress: null, ready: false, auto: localStorage.getItem("update") !== "0" }, tray: localStorage.getItem("tray") === "1", autostart: null,
 };
 const listeners = new Set<() => void>();
 export const get = () => state;
@@ -119,7 +121,7 @@ export function openRemote(m: Machine, device: string) {
   addBridge(device, { type: "remote", machine: m.id, device }, softwareEnd(m.setups[device]));
 }
 /** Đầu nối cho phần mềm, giống thiết bị ở máy kia. */
-function softwareEnd({ tcpPort, simulated: _, ...line }: Setup = {}): Transport {
+function softwareEnd({ tcpPort, simulated: _, usb: __, ...line }: Setup = {}): Transport {
   if (!tcpPort) return { type: "serial", port: "virtual", ...line };
   const used = JSON.stringify(state.project);
   let port = tcpPort;
@@ -138,7 +140,7 @@ export async function addSimulated(m: Machine, device: string): Promise<number> 
   return find();
 }
 export const setupText = (s?: Setup) =>
-  !s ? "" : [s.baud && `${s.baud} ${s.dataBits ?? 8}${{ none: "N", odd: "O", even: "E" }[s.parity ?? "none"]}${s.stopBits ?? 1}`, s.tcpPort && `TCP ${s.tcpPort}`, s.usbId && `USB ${s.usbId}`].filter(Boolean).join(", ");
+  !s ? "" : [s.baud && `${s.baud} ${s.dataBits ?? 8}${{ none: "N", odd: "O", even: "E" }[s.parity ?? "none"]}${s.stopBits ?? 1}`, s.tcpPort && `TCP ${s.tcpPort}`, s.usbId && `USB ${s.usbId}`, s.usb && tr("thiết bị USB")].filter(Boolean).join(", ");
 
 export function addBridge(name: string, b: Transport, a: Transport = { type: "serial", port: "virtual" }) {
   const index = state.project.bridges?.length ?? 0;
@@ -393,7 +395,7 @@ export async function connect() {
     logListeners.forEach((l) => l());
   });
   const totals: Record<string, { t: number; v: number[] }[]> = {};
-  await listen<{ items: Status[]; replay: ReplayStatus | null; share: ShareStatus | null }>("status", ({ payload }) => {
+  await listen<{ items: Status[]; replay: ReplayStatus | null; share: ShareStatus | null; usb: UsbStatus[] }>("status", ({ payload }) => {
     const t = performance.now();
     const running: Record<string, Status> = {};
     const rates: State["rates"] = {};
@@ -405,8 +407,8 @@ export async function connect() {
       const dt = (t - h[0].t) / 1000;
       rates[s.name] = v.map((n, i) => (dt > 0.1 ? (n - h[0].v[i]) / dt : 0));
     }
-    if (JSON.stringify([running, payload.replay, payload.share, rates]) !== JSON.stringify([state.running, state.replay, state.share, state.rates]))
-      set({ running, replay: payload.replay, share: payload.share, rates });
+    if (JSON.stringify([running, payload.replay, payload.share, payload.usb, rates]) !== JSON.stringify([state.running, state.replay, state.share, state.usb, state.rates]))
+      set({ running, replay: payload.replay, share: payload.share, usb: payload.usb, rates });
   });
   await listen("quit", quit);
   await listen<string>("open", ({ payload: path }) => {

@@ -4,6 +4,7 @@ use crate::Result;
 use framelab_io::LogSink;
 use framelab_io::remote::agent::{Agent, Config, Status};
 use framelab_io::remote::client::{Client, Machine, install};
+use framelab_io::remote::usb::UsbStatus;
 use framelab_io::remote::{Access, Invite, NEVER, Rights, Setups, data_dir};
 use serde::Serialize;
 use std::sync::Arc;
@@ -74,6 +75,22 @@ impl Remote {
         Ok(())
     }
 
+    /// Cắm lại những thiết bị USB đang dùng ở lần trước. Chưa ghép nối máy nào thì không tạo gì.
+    pub async fn restore_usb(&self, log: LogSink) {
+        if !data_dir("app").join("machines.json").is_file() {
+            return;
+        }
+        let Ok(c) = self.client().await else { return };
+        for (machine, device) in c.wanted_usb() {
+            let _ = c.plug_usb(&machine, &device, log.clone());
+        }
+    }
+
+    /// None trong Err: đang bận, giao diện giữ trạng thái cũ.
+    pub fn usb_status(&self) -> std::result::Result<Vec<UsbStatus>, ()> {
+        Ok(self.client.try_lock().map_err(|_| ())?.as_ref().map(|c| c.usb_status()).unwrap_or_default())
+    }
+
     pub async fn stop_share(&self) {
         let agent = self.agent.write().await.take();
         if let Some(a) = agent {
@@ -85,6 +102,7 @@ impl Remote {
     pub async fn close(&self) {
         self.stop_share().await;
         if let Some(c) = &*self.client.lock().await {
+            c.close_usb().await;
             c.close().await;
         }
     }

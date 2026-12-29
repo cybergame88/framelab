@@ -217,7 +217,7 @@ async fn invited_side_follows_the_inviter() {
     let mut shared = Serial::new(&r.address, 115_200);
     (shared.data_bits, shared.parity, shared.stop_bits) = (7, framelab_core::config::Parity::Even, 2);
     let devices = vec![Shared { name: "can".into(), transport: Transport::Serial(shared), gap_ms: 0, definition: None }];
-    let agent = Agent::start(&dir.join("b"), Config { name: "B".into(), relay: NO_RELAY.into(), devices }, logger().0).await.unwrap();
+    let agent = Agent::start(&dir.join("b"), Config { name: "B".into(), relay: NO_RELAY.into(), devices, ..Default::default() }, logger().0).await.unwrap();
     let c = Arc::new(client::Client::open(&dir.join("a")).unwrap());
     client::install(c.clone());
     let code = agent.invite([("can".to_string(), Access::Control)].into(), None).await.unwrap();

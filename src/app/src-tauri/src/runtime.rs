@@ -9,6 +9,7 @@ use framelab_io::{
 };
 use framelab_io::remote::agent::Status as ShareStatus;
 use framelab_io::remote::client::RemoteStatus;
+use framelab_io::remote::usb::UsbStatus;
 use serde::Serialize;
 use std::collections::{BTreeMap, HashSet, VecDeque};
 use std::sync::{Arc, Mutex as StdMutex};
@@ -151,6 +152,7 @@ struct Snapshot {
     items: Vec<Status>,
     replay: Option<ReplayView>,
     share: Option<ShareStatus>,
+    usb: Vec<UsbStatus>,
 }
 
 fn unix_ms() -> f64 {
@@ -346,7 +348,7 @@ impl Runtime {
                 done: s.done,
             }
         });
-        Some(Snapshot { items, replay, share: self.remote.share_status().ok()? })
+        Some(Snapshot { items, replay, share: self.remote.share_status().ok()?, usb: self.remote.usb_status().ok()? })
     }
 }
 

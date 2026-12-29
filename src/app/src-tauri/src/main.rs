@@ -17,6 +17,7 @@ use framelab_core::{Engine, Fault, load};
 use framelab_io::remote::Access;
 use framelab_io::remote::client::Machine;
 use framelab_io::remote::qr::{self, Qr};
+use framelab_io::usbipd::{UsbDevice, Usbipd, has_virtualbox};
 use framelab_io::{Command, manage, ports};
 use remote::Remote;
 use runtime::{Item, Runtime};
@@ -449,7 +450,11 @@ async fn refresh_machine(runtime: Rt<'_>, id: String) -> Result<Machine> {
 
 #[tauri::command]
 async fn forget_machine(runtime: Rt<'_>, id: String) -> Result<()> {
-    runtime.remote.client().await?.forget(&id).map_err(|e| e.to_string())
+    let client = runtime.remote.client().await?;
+    for u in client.usb_status().into_iter().filter(|u| u.machine == id) {
+        client.unplug_usb(&u.machine, &u.device).await.map_err(|e| e.to_string())?;
+    }
+    client.forget(&id).map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -495,6 +500,57 @@ async fn revoke_machine(runtime: Rt<'_>, id: String) -> Result<bool> {
     runtime.remote.with_agent(async |a| a.revoke(&id).map_err(|e| e.to_string())).await
 }
 
+#[derive(Serialize)]
+struct UsbInfo {
+    installed: bool,
+    virtualbox: bool,
+    devices: Vec<UsbDevice>,
+    problem: Option<String>,
+}
+
+/// Thiết bị USB của máy này, để chọn cái chia sẻ.
+#[tauri::command]
+async fn usb_devices() -> UsbInfo {
+    let usbipd = Usbipd::default();
+    let installed = usbipd.installed();
+    let found = if installed { usbipd.devices().await } else { Ok(vec![]) };
+    let (devices, problem) = found.map_or_else(|e| (vec![], Some(e.to_string())), |d| (d, None));
+    UsbInfo { installed, virtualbox: has_virtualbox(), devices, problem }
+}
+
+/// Cho phép chia sẻ những thiết bị này. Chỉ hỏi quyền quản trị khi có cái chưa được phép.
+#[tauri::command]
+async fn allow_usb(window: WebviewWindow, instances: Vec<String>) -> Result<()> {
+    let devices = Usbipd::default().devices().await.map_err(|e| e.to_string())?;
+    let buses: Vec<_> = devices.into_iter().filter(|d| !d.bound && instances.contains(&d.instance)).map(|d| d.bus).collect();
+    if buses.is_empty() { Ok(()) } else { admin::usb_ports(handle(&window), true, buses).await }
+}
+
+#[tauri::command]
+async fn release_usb(window: WebviewWindow, instance: String) -> Result<()> {
+    let devices = Usbipd::default().devices().await.map_err(|e| e.to_string())?;
+    match devices.into_iter().find(|d| d.bound && d.instance == instance) {
+        Some(d) => admin::usb_ports(handle(&window), false, vec![d.bus]).await,
+        None => Ok(()),
+    }
+}
+
+#[tauri::command]
+async fn plug_usb(runtime: Rt<'_>, machine: String, device: String) -> Result<()> {
+    runtime.remote.client().await?.plug_usb(&machine, &device, runtime.sink("USB")).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+async fn unplug_usb(runtime: Rt<'_>, machine: String, device: String) -> Result<()> {
+    runtime.remote.client().await?.unplug_usb(&machine, &device).await.map_err(|e| e.to_string())
+}
+
+/// Xin máy đang giữ thiết bị nhường.
+#[tauri::command]
+async fn ask_usb(runtime: Rt<'_>, machine: String, device: String) -> Result<()> {
+    runtime.remote.client().await?.ask_usb(&machine, &device).await
+}
+
 /// Project truyền qua dòng lệnh, và có phải mở ẩn trong khay không.
 fn arguments() -> (Option<PathBuf>, bool) {
     let mut args = std::env::args_os().skip(1).peekable();
@@ -536,6 +592,8 @@ fn main() {
             }
             let runtime = Arc::new(Runtime::default());
             app.manage(runtime.clone());
+            let usb = runtime.clone();
+            tauri::async_runtime::spawn(async move { usb.remote.restore_usb(usb.sink("USB")).await });
             runtime::publish(app.handle().clone(), runtime);
             Ok(())
         })
@@ -594,7 +652,13 @@ fn main() {
             create_invite,
             cancel_invites,
             answer_request,
-            revoke_machine
+            revoke_machine,
+            usb_devices,
+            allow_usb,
+            release_usb,
+            plug_usb,
+            unplug_usb,
+            ask_usb
         ])
         .build(tauri::generate_context!())
         .expect("không mở được cửa sổ FrameLab");

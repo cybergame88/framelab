@@ -4,6 +4,7 @@ use framelab_core::{lang, tr, ts};
 use framelab_io::remote::agent::{Agent, Config, Trusted, offline_revoke, offline_trusted};
 use framelab_io::remote::qr::Qr;
 use framelab_io::remote::{Access, Rights, data_dir, describe};
+use framelab_io::usbipd::{Usbipd, has_virtualbox};
 use framelab_io::{LogSink, ports};
 use std::io::{BufRead, IsTerminal, Write};
 use std::path::{Path, PathBuf};
@@ -16,6 +17,7 @@ fn usage() -> String {
         "Cách dùng: framelab-agent [--lang vi|en|zh] [--config <file>] <lệnh>
   init              tạo file cấu hình mẫu (chưa chia sẻ gì)
   ports             liệt kê cổng COM để điền vào cấu hình
+  usb               liệt kê thiết bị USB chia sẻ được qua usbipd-win
   run               bắt đầu chia sẻ
   trusted           các máy đang được tin
   revoke <số>       thu hồi quyền của một máy
@@ -25,6 +27,7 @@ File cấu hình mặc định: {}
         "Usage: framelab-agent [--lang vi|en|zh] [--config <file>] <command>
   init              create a sample configuration file (shares nothing yet)
   ports             list COM ports to put into the configuration
+  usb               list USB devices that usbipd-win can share
   run               start sharing
   trusted           machines that are trusted
   revoke <number>   revoke a machine's access
@@ -34,6 +37,7 @@ Default configuration file: {}
         "用法：framelab-agent [--lang vi|en|zh] [--config <文件>] <命令>
   init              创建示例配置文件（尚不共享任何设备）
   ports             列出可填入配置的串口
+  usb               列出可通过 usbipd-win 共享的 USB 设备
   run               开始共享
   trusted           受信任的机器
   revoke <编号>     撤销某台机器的权限
@@ -81,13 +85,17 @@ fn console_help() -> &'static str {
 const SAMPLE: &str = r#"{
   "name": "",
   "relay": "public",
-  "devices": []
+  "devices": [],
+  "usb": []
 }
 "#;
 
 const EXAMPLE: &str = r#"  "devices": [
     { "name": "em27", "transport": { "type": "serial", "port": "usb:1EAB:1D06", "baud": 9600 } },
     { "name": "plc", "transport": { "type": "tcpClient", "connect": "192.168.1.5:502" }, "gapMs": 0 }
+  ],
+  "usb": [
+    { "name": "token", "instance": "USB\\VID_096E&PID_0702\\6&1A2B3C&0&4" }
   ]"#;
 
 fn config_path(given: Option<&str>) -> PathBuf {
@@ -108,6 +116,7 @@ async fn main() -> ExitCode {
     let result = match args[..] {
         ["init"] => init(&path),
         ["ports"] => list_ports(),
+        ["usb"] => list_usb().await,
         ["run"] => run(&dir, &path).await,
         ["trusted"] => offline_trusted(&dir).map(|t| show_trusted(&t)).map_err(|e| e.to_string()),
         ["revoke", n] => offline_trusted(&dir)
@@ -145,6 +154,33 @@ fn list_ports() -> Result<(), String> {
     for p in ports::list().map_err(|e| e.to_string())? {
         let id = p.usb.map(|u| u.reference()).unwrap_or_default();
         println!("{:<7} {:<32} {}", p.name, id, p.description);
+    }
+    Ok(())
+}
+
+async fn list_usb() -> Result<(), String> {
+    let devices = Usbipd::default().devices().await.map_err(|e| format!("{e}: https://github.com/dorssel/usbipd-win/releases"))?;
+    for d in &devices {
+        let state = if d.bound { ts!("chia sẻ được", "can be shared", "可共享") } else { ts!("chưa bind", "not bound", "未绑定") };
+        let risk = if d.risk.is_some() { ts!("  CẨN THẬN: bàn phím, chuột, ổ đĩa hoặc mạng", "  CAREFUL: keyboard, mouse, disk or network", "  注意：键盘、鼠标、磁盘或网络") } else { "" };
+        println!("{:<6} {}  {}  [{state}]{risk}\n       \"instance\": {:?}", d.bus, d.id, d.name, d.instance);
+    }
+    println!("\n{}", ts!(
+        "Trước khi chia sẻ, chạy một lần bằng quyền quản trị:
+  usbipd bind --busid <busid>
+  netsh advfirewall firewall set rule name=usbipd new enable=no
+Lệnh thứ hai đóng cổng 3240: nếu không, máy khác trong mạng dùng được thiết bị mà không cần ghép nối.",
+        "Before sharing, run once as administrator:
+  usbipd bind --busid <busid>
+  netsh advfirewall firewall set rule name=usbipd new enable=no
+The second command closes port 3240: otherwise other computers on the network can use the device without pairing.",
+        "共享之前，请以管理员身份运行一次：
+  usbipd bind --busid <busid>
+  netsh advfirewall firewall set rule name=usbipd new enable=no
+第二条命令用于关闭 3240 端口：否则网络中的其他电脑无需配对即可使用该设备。"
+    ));
+    if has_virtualbox() {
+        println!("{}", ts!("Máy này có VirtualBox, dùng chung driver với usbipd-win: USB trong máy ảo có thể hỏng.", "VirtualBox is installed here and shares a driver with usbipd-win: USB in virtual machines may stop working.", "此电脑装有 VirtualBox，它与 usbipd-win 共用驱动：虚拟机中的 USB 可能失效。"));
     }
     Ok(())
 }
@@ -197,7 +233,7 @@ fn parse_invite(arg: &str) -> Result<(Rights, Option<Duration>), String> {
 async fn run(dir: &Path, path: &Path) -> Result<(), String> {
     let text = std::fs::read_to_string(path).map_err(|e| format!("{}: {e}\n\n{}", path.display(), usage()))?;
     let config = Config::parse(text.trim_start_matches('\u{feff}')).map_err(|e| format!("{}: {e}", path.display()))?;
-    if config.devices.is_empty() {
+    if config.devices.is_empty() && config.usb.is_empty() {
         println!("{}", tr!("Chưa chia sẻ thiết bị nào. Thêm vào {} theo mẫu:\n{EXAMPLE}", "No device is shared yet. Add to {} like this:\n{EXAMPLE}", "尚未共享任何设备。按以下示例添加到 {}：\n{EXAMPLE}", path.display()));
     }
     let (sink, log) = LogSink::new(1024);

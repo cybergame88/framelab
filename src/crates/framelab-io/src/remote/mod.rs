@@ -7,6 +7,7 @@ pub mod agent;
 pub mod client;
 pub mod qr;
 mod setup;
+pub mod usb;
 #[cfg(test)]
 mod tests;
 
@@ -73,6 +74,8 @@ enum Request {
     Open { device: String, instance: u64, view: bool },
     /// Phần giả lập của thiết bị; chỉ hỏi khi `Setup::simulated`.
     Definition { device: String },
+    /// Dùng cả thiết bị USB. `ask`: chỉ nhờ máy đang giữ nhường.
+    Usb { device: String, ask: bool },
 }
 
 #[derive(Serialize, Deserialize)]
@@ -91,6 +94,8 @@ enum Reply {
     Opened { access: Access, gap_ms: u64 },
     /// Theo sau là chừng này byte JSON trong các `Frame::Data`.
     Definition { size: usize },
+    /// Theo sau là câu trả lời OP_REP_IMPORT trong một `Frame::Data`, rồi byte USB/IP thô hai chiều.
+    Usb { bus: String },
     Refused { why: Refusal },
 }
 
@@ -101,6 +106,10 @@ pub enum Refusal {
     BadInvite,
     Denied,
     NoDevice,
+    /// Máy khác đang giữ thiết bị USB.
+    InUse,
+    Unplugged,
+    UsbNotReady,
     #[serde(other)]
     Other,
 }
@@ -112,6 +121,9 @@ impl Refusal {
             Refusal::BadInvite => ts!("mã mời sai, đã dùng hoặc hết hạn", "the invite code is wrong, already used or expired", "邀请码错误、已使用或已过期"),
             Refusal::Denied => ts!("người ở máy đó không đồng ý", "the person at that machine declined", "对方机器的使用者已拒绝"),
             Refusal::NoDevice => ts!("máy đó không chia sẻ thiết bị này cho máy này", "that machine does not share this device with this one", "对方机器未向本机共享此设备"),
+            Refusal::InUse => ts!("một máy khác đang dùng thiết bị này", "another machine is using this device", "另一台机器正在使用此设备"),
+            Refusal::Unplugged => ts!("thiết bị không cắm ở máy đó", "the device is not plugged in at that machine", "设备未插在对方机器上"),
+            Refusal::UsbNotReady => ts!("máy đó chưa sẵn sàng chia sẻ thiết bị USB này, xem log ở máy đó", "that machine is not ready to share this USB device, see the log there", "对方机器尚未准备好共享此 USB 设备，请查看其日志"),
             Refusal::Other => ts!("máy đó từ chối", "that machine refused", "对方机器已拒绝"),
         }
     }

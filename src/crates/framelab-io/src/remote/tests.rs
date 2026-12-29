@@ -53,7 +53,7 @@ async fn until(what: &str, mut ok: impl FnMut() -> bool) {
 async fn agent(dir: &Dir, relay: &str, device: &TcpListener, gap_ms: u64) -> Agent {
     let transport = Transport::TcpClient { connect: device.local_addr().unwrap().to_string(), reconnect_ms: 50 };
     let devices = vec![SharedDevice { name: "em27".into(), transport, gap_ms, definition: None }];
-    Agent::start(&dir.0, Config { name: "Bàn thử".into(), relay: relay.into(), devices }, sink()).await.unwrap()
+    Agent::start(&dir.0, Config { name: "Bàn thử".into(), relay: relay.into(), devices, ..Default::default() }, sink()).await.unwrap()
 }
 
 fn rights(a: Access) -> Rights {
@@ -204,7 +204,7 @@ async fn the_simulated_part_goes_along() {
         gap_ms: 0,
         definition,
     };
-    let start = async |devices| Agent::start(&da.0, Config { name: "m".into(), relay: NO_RELAY.into(), devices }, sink()).await;
+    let start = async |devices| Agent::start(&da.0, Config { name: "m".into(), relay: NO_RELAY.into(), devices, ..Default::default() }, sink()).await;
     let broken = serde_json::json!({ "framing": { "type": "raw" }, "flow": { "initial": "?", "states": {} } });
     assert!(start(vec![shared("em27", Some(broken))]).await.is_err());
 
@@ -406,4 +406,93 @@ fn refuses_unsafe_shares() {
     assert!(parse(r#"{"type":"tcpServer","listen":"0.0.0.0:1"}"#).is_err());
     assert!(Config::parse(r#"{"relay":"relay.example.com"}"#).is_err());
     assert!(Config::parse("{}").unwrap().devices.is_empty());
+}
+
+/// Máy chủ USB/IP giả: nhận busid `1-4`, rồi trả lại mọi byte. Trả về số lần được dùng.
+#[cfg(windows)]
+async fn usb_server() -> (u16, Arc<AtomicU32>) {
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let (port, used) = (listener.local_addr().unwrap().port(), Arc::new(AtomicU32::new(0)));
+    let count = used.clone();
+    tokio::spawn(async move {
+        while let Ok((mut s, _)) = listener.accept().await {
+            let count = count.clone();
+            tokio::spawn(async move {
+                let request = read(&mut s, 40).await;
+                assert_eq!(request[..11], *b"\x01\x11\x80\x03\0\0\0\x001-4");
+                count.fetch_add(1, Ordering::Relaxed);
+                let mut answer = vec![1, 0x11, 0, 3, 0, 0, 0, 0];
+                answer.extend([7; 312]);
+                s.write_all(&answer).await.unwrap();
+                let (mut r, mut w) = s.split();
+                let _ = tokio::io::copy(&mut r, &mut w).await;
+            });
+        }
+    });
+    (port, used)
+}
+
+#[cfg(windows)]
+#[tokio::test(flavor = "multi_thread")]
+async fn usb_devices_are_lent_to_one_trusted_machine() {
+    let (da, dc, dx) = (Dir::new(), Dir::new(), Dir::new());
+    let (port, used) = usb_server().await;
+    std::fs::create_dir_all(&da.0).unwrap();
+    let exe = da.0.join("usbipd.cmd");
+    std::fs::write(&exe, "@type \"%~dp0state.json\"").unwrap();
+    let state = |instance: &str, bound: bool| {
+        let device = serde_json::json!({ "BusId": "1-4", "Description": "Test", "InstanceId": instance, "PersistedGuid": bound.then_some("x") });
+        std::fs::write(da.0.join("state.json"), serde_json::json!({ "Devices": [device] }).to_string()).unwrap();
+    };
+    let instance = r"USB\VID_FFF1&PID_FFF2\SECRET";
+    state(instance, false);
+    let config = Config { name: "Bàn thử".into(), relay: NO_RELAY.into(), usb: vec![usb::SharedUsb { name: "token".into(), instance: instance.into() }], usbipd: crate::usbipd::Usbipd::fake(exe, port), ..Default::default() };
+    let a = Agent::start(&da.0, config, sink()).await.unwrap();
+    let rights = |a| Rights::from([("token".to_string(), a)]);
+    assert!(a.invite(rights(Access::View), None).await.is_err(), "không có chỉ xem cho cả thiết bị USB");
+
+    let (c, x) = (Arc::new(Client::open(&dc.0).unwrap()), Arc::new(Client::open(&dx.0).unwrap()));
+    let mut m = None;
+    for one in [&c, &x] {
+        let code = a.invite(rights(Access::Control), None).await.unwrap();
+        let (paired, _) = tokio::join!(one.pair(&code, || {}), async { a.answer(pending(&a).await.no, true) });
+        m = Some(paired.unwrap());
+    }
+    let m = m.unwrap();
+    assert!(m.setups["token"].usb);
+    assert!(!serde_json::to_string(&m).unwrap().contains("SECRET"), "số seri không được gửi đi");
+
+    let why = async |c: &Client| within(c.borrow_usb(&m.id, "token")).await.err().unwrap().0;
+    assert_eq!(why(&c).await, Some(Refusal::UsbNotReady), "chưa bind");
+    state(r"USB\VID_FFF1&PID_FFF2\OTHER", true);
+    assert_eq!(why(&c).await, Some(Refusal::Unplugged), "thiết bị khác ở cùng cổng");
+    assert_eq!(used.load(Ordering::Relaxed), 0);
+    state(instance, true);
+    let mut b = within(c.borrow_usb(&m.id, "token")).await.ok().unwrap();
+    assert_eq!((b.bus.as_str(), &b.answer[8..], b.answer.len()), ("1-4", &[7; 312][..], 320));
+    // Byte thô đi hai chiều, không bị chia khung.
+    let sent: Vec<u8> = (0..200_000u32).map(|i| i as u8).collect();
+    let mut got = vec![0; sent.len()];
+    within(async { tokio::join!(async { b.tx.write_all(&sent).await.unwrap() }, async { b.rx.read_exact(&mut got).await.unwrap() }) }).await;
+    assert!(got == sent);
+    let s = a.status().devices.remove(0);
+    assert!(s.usb && s.open && s.controller.is_some());
+
+    // Máy thứ hai phải đợi, và xin nhường được.
+    assert_eq!(why(&x).await, Some(Refusal::InUse));
+    x.ask_usb(&m.id, "token").await.unwrap();
+    let mut asked = within(b.conn.accept_uni()).await.unwrap();
+    assert_eq!(within(read_message::<Vec<String>>(&mut asked)).await.unwrap().len(), 1);
+    b.conn.close(0u32.into(), b"");
+    until("nhả thiết bị", || !a.status().devices[0].open).await;
+    let b = within(x.borrow_usb(&m.id, "token")).await.ok().unwrap();
+
+    // Thu hồi cắt ngay phiên đang giữ.
+    for t in a.trusted() {
+        a.revoke(&t.id).unwrap();
+    }
+    within(b.conn.closed()).await;
+    until("nhả thiết bị sau khi thu hồi", || !a.status().devices[0].open).await;
+    assert_eq!(why(&x).await, Some(Refusal::NotTrusted));
+    a.stop().await;
 }

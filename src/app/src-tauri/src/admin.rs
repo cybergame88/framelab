@@ -5,11 +5,13 @@
 
 use framelab_core::{tr, ts};
 use framelab_io::manage::{self, Refusal};
+use framelab_io::usbipd;
 use sha2::{Digest, Sha256};
 use std::ffi::OsString;
 use std::fs::File;
 use std::io::Read;
 use std::os::windows::fs::OpenOptionsExt;
+use std::os::windows::process::CommandExt;
 use std::path::PathBuf;
 use std::process::Command;
 use windows_sys::Win32::Foundation::{CloseHandle, ERROR_CANCELLED, GetLastError};
@@ -22,6 +24,9 @@ pub const FLAG: &str = "--admin";
 const INSTALLER: &str = "USBip-0.9.8.1-x64.exe";
 const INSTALLER_SHA256: &str = "38cad6d4432b52d5bb9409d9ad03b72fdffc4ada4cd3a48fbeca1a2752a8518a";
 
+const NO_USBIPD: i32 = 40;
+const NO_FIREWALL: i32 = 41;
+const NOT_BOUND: i32 = 42;
 const NO_INSTALLER: i32 = 30;
 const BAD_INSTALLER: i32 = 31;
 /// Exit code mà bộ cài được yêu cầu dùng khi cần khởi động lại Windows.
@@ -45,8 +50,40 @@ pub fn run(args: impl Iterator<Item = String>) -> i32 {
         Some("install") => install(),
         Some("pair") => args.get(1).map_or(Refusal::NotOurs as i32, |i| manage::create_pair(i).err().map_or(0, |r| r as i32)),
         Some("ports") => ports(&args[1..]).err().map_or(0, |r| r as i32),
+        Some("usb-bind") => usb("bind", &args[1..]),
+        Some("usb-unbind") => usb("unbind", &args[1..]),
         _ => Refusal::Failed as i32,
     }
+}
+
+/// Đưa ra hoặc trả lại thiết bị USB. Chỉ chạy usbipd-win ở chỗ cài của nó, không theo biến môi trường.
+fn usb(verb: &str, buses: &[String]) -> i32 {
+    let exe = usbipd::installed_exe();
+    if buses.is_empty() || !buses.iter().all(|b| usbipd::is_bus(b)) {
+        return Refusal::Failed as i32;
+    }
+    if !exe.is_file() {
+        return NO_USBIPD;
+    }
+    // Đóng cổng với mạng trước, vì usbipd-win không hỏi ai được dùng thiết bị.
+    if verb == "bind" && !close_port() {
+        return NO_FIREWALL;
+    }
+    let done = buses.iter().all(|b| hidden(&exe).args([verb, "--busid", b]).status().is_ok_and(|s| s.success()));
+    if done { 0 } else { NOT_BOUND }
+}
+
+fn hidden(exe: &std::path::Path) -> Command {
+    let mut c = Command::new(exe);
+    c.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+    c
+}
+
+/// Tắt quy tắc `usbipd` của tường lửa, thứ cho cả mạng nội bộ nối vào cổng 3240. Không có quy tắc thì cũng là đã đóng.
+fn close_port() -> bool {
+    let system = std::env::var_os("SystemRoot").map_or_else(|| PathBuf::from(r"C:\Windows"), PathBuf::from);
+    let netsh = |args: &[&str]| hidden(&system.join(r"System32\netsh.exe")).args(["advfirewall", "firewall"]).args(args).stdout(std::process::Stdio::null()).status().is_ok_and(|s| s.success());
+    !netsh(&["show", "rule", "name=usbipd"]) || netsh(&["set", "rule", "name=usbipd", "new", "enable=no"])
 }
 
 fn install() -> i32 {
@@ -161,6 +198,21 @@ pub async fn change_ports(window: isize, renumber: Vec<(String, u16)>, forget: V
     }
 }
 
+/// Cho phép chia sẻ, hoặc trả hẳn thiết bị về Windows.
+pub async fn usb_ports(window: isize, bind: bool, buses: Vec<String>) -> Result<(), String> {
+    if !buses.iter().all(|b| usbipd::is_bus(b)) {
+        return Err(Refusal::Failed.to_string());
+    }
+    let mut args = vec![if bind { "usb-bind" } else { "usb-unbind" }.to_string()];
+    args.extend(buses);
+    match ask(window, args).await? {
+        0 => Ok(()),
+        NO_USBIPD => Err(ts!("Máy này chưa cài usbipd-win", "usbipd-win is not installed on this computer", "此电脑尚未安装 usbipd-win").into()),
+        NO_FIREWALL => Err(ts!("Không đóng được cổng 3240 trên tường lửa, nên chưa chia sẻ thiết bị nào", "Could not close port 3240 in the firewall, so no device was shared", "无法在防火墙中关闭 3240 端口，因此未共享任何设备").into()),
+        _ => Err(ts!("usbipd-win không thực hiện được. Thử rút thiết bị, cắm lại rồi làm lại", "usbipd-win could not do it. Unplug the device, plug it in again and retry", "usbipd-win 无法执行。请拔下设备重新插入后重试").into()),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -176,5 +228,7 @@ mod tests {
         assert_eq!(run(&["pair"]), Refusal::NotOurs as i32);
         assert_eq!(run(&["pair", r"COM0COM\CNCA0"]), Refusal::NotOurs as i32);
         assert_eq!(run(&["install"]), NO_INSTALLER);
+        assert_eq!(run(&["usb-bind"]), Refusal::Failed as i32);
+        assert_eq!(run(&["usb-bind", "--all"]), Refusal::Failed as i32);
     }
 }

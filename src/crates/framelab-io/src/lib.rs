@@ -14,6 +14,7 @@ pub mod remote;
 mod rfc2217;
 mod serial;
 pub mod update;
+pub mod usbipd;
 mod vport;
 
 pub use bridge::{RunningBridge, SideStatus, start_bridge};

@@ -773,6 +773,36 @@ Trang cầu nối ghi {{trực tiếp}} hoặc {{qua relay}} kèm độ trễ. K
 
 > Mỗi lệnh phải đi một vòng qua mạng. Nếu phần mềm báo hết thời gian chờ, hãy tăng thời gian chờ của nó. Với giao thức như Modbus RTU, đặt {{Gom khung (ms)}} ở máy có thiết bị.
 
+## Cả thiết bị USB
+
+Dùng khi thiết bị không có cổng COM hoặc cần phần mềm và driver của hãng: token, máy in, máy quét, máy đo. Nó hiện trong Windows của máy kia như cắm tại chỗ.
+
+```chain
+Thiết bị USB | usbipd-win | FrameLab máy B | mã hoá, qua Internet | FrameLab máy A | driver usbip-win2 | Phần mềm của hãng
+```
+
+Máy có thiết bị:
+
+1. Cài usbipd-win, mục {{Thiết bị USB}} trên trang {{Từ xa}} có nút mở trang tải. Cần Windows 10 1809 trở lên.
+2. Chọn thiết bị ở {{Thêm thiết bị USB…}}, rồi bấm {{Bắt đầu chia sẻ}}. Lần đầu Windows hỏi quyền quản trị.
+3. Tạo mã mời với quyền {{điều khiển}}. Thiết bị USB không có quyền chỉ xem.
+
+Máy dùng thiết bị:
+
+1. Cài driver ở trang {{Cổng ảo}} nếu chưa có. Cần Windows 10 1903 trở lên.
+2. Ghép nối, rồi bấm {{Cắm vào máy này}} ở {{Máy đã ghép nối}}.
+3. Bấm {{Rút}} khi xong, để máy khác dùng được.
+
+Mỗi lúc chỉ một máy giữ thiết bị, và máy có thiết bị tạm mất nó. Máy khác bấm {{Xin nhường}}, thiết bị tự chuyển sang khi máy đang giữ bấm {{Rút}}. Mất mạng thì thiết bị bị rút, có mạng lại thì tự cắm. Mở lại FrameLab cũng tự cắm lại, tới khi bạn bấm {{Rút}}.
+
+> Đừng chia sẻ bàn phím, chuột, ổ đĩa hay card mạng mà máy đó đang dùng. FrameLab cảnh báo những loại này nhưng có thể sót.
+
+- **VirtualBox** dùng chung driver với usbipd-win. Tắt hẳn máy ảo trước; USB trong máy ảo có thể hỏng và phải cài lại VirtualBox.
+- **Màn hình xanh**: có người báo driver của usbipd-win gây lỗi này trên Windows 11. Lưu mọi việc trước lần đầu.
+- **Relay** chậm hơn nhiều. Camera và ổ đĩa có thể không chạy, thiết bị khác có thể mất vài giây mới hiện ra.
+- **Cổng 3240**: usbipd-win mở cổng này cho cả mạng nội bộ mà không hỏi. FrameLab đóng nó trên tường lửa khi bạn cho phép chia sẻ. Nếu dùng usbipd-win cho WSL, bật lại quy tắc `usbipd` trong tường lửa.
+- {{Trả hẳn về Windows}} bỏ quyền chia sẻ đã cấp cho thiết bị.
+
 ## Kết nối RFC 2217: hub4com, ser2net, bộ chuyển serial sang mạng
 
 RFC 2217 là chuẩn để dùng một cổng COM ở xa qua TCP. Chọn kiểu này khi máy hoặc hộp mạng giữ cổng COM không cài được FrameLab.

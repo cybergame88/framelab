@@ -29,6 +29,9 @@ pub struct Setup {
     /// Máy chia sẻ gửi kèm phần giả lập, lấy bằng `Client::definition`.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub simulated: bool,
+    /// Cả thiết bị USB: cắm vào Windows bằng `Client::plug_usb` thay vì tạo đầu nối.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub usb: bool,
 }
 
 impl Setup {
@@ -79,6 +82,7 @@ impl fmt::Display for Setup {
         match (self.line(), self.tcp_port) {
             (Some(l), _) => write!(f, "{l}")?,
             (None, Some(p)) => write!(f, "TCP {p}")?,
+            _ if self.usb => write!(f, "USB")?,
             _ => {}
         }
         self.usb_id.iter().try_for_each(|u| write!(f, ", USB {u}"))

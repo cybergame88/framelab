@@ -3,7 +3,9 @@
 //! Chỉ mở những thiết bị có trong cấu hình, và chỉ cho máy nằm trong danh sách tin cậy. Máy mới vào
 //! danh sách bằng mã mời dùng một lần, sau khi người ở máy này đồng ý.
 
+use super::usb::{Lent, SharedUsb};
 use super::*;
+use crate::usbipd::Usbipd;
 use crate::LogSink;
 use crate::link::{Conn, Control, Hub, Line, Link, LinkEvent, Out};
 use data_encoding::BASE32_NOPAD;
@@ -35,6 +37,11 @@ pub struct Config {
     pub relay: String,
     #[serde(default)]
     pub devices: Vec<Shared>,
+    /// Cả thiết bị USB, qua usbipd-win.
+    #[serde(default)]
+    pub usb: Vec<SharedUsb>,
+    #[serde(skip)]
+    pub usbipd: Usbipd,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -56,7 +63,7 @@ fn public() -> String {
 
 impl Default for Config {
     fn default() -> Self {
-        Self { name: String::new(), relay: public(), devices: vec![] }
+        Self { name: String::new(), relay: public(), devices: vec![], usb: vec![], usbipd: Usbipd::default() }
     }
 }
 
@@ -70,14 +77,17 @@ impl Config {
     fn check(&self) -> Result<(), String> {
         check_relay(&self.relay)?;
         let mut names = HashSet::new();
+        let bad = |name: &str, why: String| tr!("Thiết bị chia sẻ '{name}': {why}", "Shared device '{name}': {why}", "共享设备 '{name}'：{why}");
+        for name in self.devices.iter().map(|d| &d.name).chain(self.usb.iter().map(|u| &u.name)) {
+            if name.trim().is_empty() || clean_name(name) != *name {
+                return Err(bad(name, ts!("tên chỉ gồm chữ, số, dấu cách và - _ . ( ), tối đa 40 ký tự", "the name may only contain letters, digits, spaces and - _ . ( ), up to 40 characters", "名称只能包含字母、数字、空格和 - _ . ( )，最多 40 个字符").into()));
+            }
+            if !names.insert(name) {
+                return Err(bad(name, ts!("trùng tên", "duplicate name", "名称重复").into()));
+            }
+        }
         for d in &self.devices {
-            let bad = |why: String| tr!("Thiết bị chia sẻ '{}': {why}", "Shared device '{}': {why}", "共享设备 '{}'：{why}", d.name);
-            if d.name.trim().is_empty() || clean_name(&d.name) != d.name {
-                return Err(bad(ts!("tên chỉ gồm chữ, số, dấu cách và - _ . ( ), tối đa 40 ký tự", "the name may only contain letters, digits, spaces and - _ . ( ), up to 40 characters", "名称只能包含字母、数字、空格和 - _ . ( )，最多 40 个字符").into()));
-            }
-            if !names.insert(&d.name) {
-                return Err(bad(ts!("trùng tên", "duplicate name", "名称重复").into()));
-            }
+            let bad = |why| bad(&d.name, why);
             d.transport.validate().map_err(bad)?;
             let real = match &d.transport {
                 Transport::Serial(s) => s.port_ref().is_ok_and(|p| p != PortRef::Virtual),
@@ -145,6 +155,7 @@ pub struct DeviceStatus {
     /// Mọi máy đang dùng, kể cả máy điều khiển.
     pub users: Vec<String>,
     pub asking: Vec<String>,
+    pub usb: bool,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -161,6 +172,9 @@ pub struct Status {
     pub invites: usize,
 }
 
+/// Thiết bị USB được chia sẻ, theo tên.
+pub(super) type Shares = BTreeMap<String, Lent>;
+
 struct Inner {
     dir: PathBuf,
     name: String,
@@ -168,6 +182,8 @@ struct Inner {
     endpoint: Endpoint,
     state: Mutex<State>,
     devices: HashMap<String, Handle>,
+    usb: Shares,
+    usbipd: Usbipd,
     pending: Mutex<BTreeMap<u64, (Pending, oneshot::Sender<bool>)>>,
     connections: Mutex<HashMap<u64, (EndpointId, Connection)>>,
     next: std::sync::atomic::AtomicU64,
@@ -226,6 +242,8 @@ impl Agent {
             endpoint,
             state: Mutex::new(state),
             devices,
+            usb: usb::shares(config.usb),
+            usbipd: config.usbipd,
             pending: Mutex::default(),
             connections: Mutex::default(),
             next: Default::default(),
@@ -260,8 +278,11 @@ impl Agent {
         if devices.is_empty() {
             return Err(ts!("Chưa chọn thiết bị để chia sẻ", "No device selected to share", "尚未选择要共享的设备").into());
         }
-        if let Some(d) = devices.keys().find(|d| !self.inner.devices.contains_key(*d)) {
+        if let Some(d) = devices.keys().find(|d| !self.inner.shares(d)) {
             return Err(tr!("Không có thiết bị chia sẻ tên '{d}'", "There is no shared device named '{d}'", "没有名为 '{d}' 的共享设备"));
+        }
+        if let Some(d) = devices.iter().find(|(d, a)| **a == Access::View && self.inner.usb.contains_key(*d)) {
+            return Err(tr!("Thiết bị USB '{}' không có quyền chỉ xem: máy dùng nó giữ cả thiết bị. Chọn quyền điều khiển", "The USB device '{}' cannot be shared view-only: the machine using it holds the whole device. Choose control", "USB 设备 '{}' 不支持仅查看：使用它的机器会占用整个设备。请选择控制权限", d.0));
         }
         if self.inner.relay != NO_RELAY {
             // Mã mời cần có địa chỉ relay; không nối được thì vẫn dùng được trong mạng LAN.
@@ -331,7 +352,7 @@ impl Agent {
             name: i.name.clone(),
             key: short(&i.endpoint.id()),
             relay_connected: (i.relay != NO_RELAY).then(|| i.endpoint.home_relay_status().get().iter().any(|r| r.is_connected())),
-            devices: devices.into_iter().map(|d| d.status.lock().unwrap().clone()).collect(),
+            devices: devices.into_iter().map(|d| d.status.lock().unwrap().clone()).chain(i.usb.values().map(Lent::status)).collect(),
             pending: i.pending.lock().unwrap().values().map(|(p, _)| p.clone()).collect(),
             trusted: state.trusted.clone(),
             invites: state.invites.iter().filter(|i| i.expires > now()).count(),
@@ -363,12 +384,20 @@ impl Inner {
         self.state.lock().unwrap().trusted.iter().find(|t| t.id == id).cloned()
     }
 
+    fn shares(&self, device: &str) -> bool {
+        self.devices.contains_key(device) || self.usb.contains_key(device)
+    }
+
     fn number(&self) -> u64 {
         self.next.fetch_add(1, std::sync::atomic::Ordering::Relaxed) + 1
     }
 
     fn setups(&self, rights: &Rights) -> Setups {
-        rights.keys().filter_map(|d| Some((d.clone(), self.devices.get(d)?.setup()))).collect()
+        let setup = |d: &String| match self.devices.get(d) {
+            Some(h) => Some(h.setup()),
+            None => self.usb.contains_key(d).then(|| Setup { usb: true, ..Setup::default() }),
+        };
+        rights.keys().filter_map(|d| Some((d.clone(), setup(d)?))).collect()
     }
 
     fn devices_reply(&self, rights: &Rights) -> Reply {
@@ -377,7 +406,7 @@ impl Inner {
 
     /// Thiết bị còn được chia sẻ trong số những thiết bị một máy được phép dùng.
     fn devices_for(&self, rights: &Rights) -> Rights {
-        rights.iter().filter(|(d, _)| self.devices.contains_key(*d)).map(|(d, a)| (d.clone(), *a)).collect()
+        rights.iter().filter(|(d, _)| self.shares(d)).map(|(d, a)| (d.clone(), *a)).collect()
     }
 }
 
@@ -412,7 +441,7 @@ async fn serve(inner: Arc<Inner>, incoming: Incoming) {
         let request: Request = read_message(&mut rx).await?;
         Ok::<_, io::Error>((conn, tx, rx, request))
     };
-    let Ok(Ok((conn, mut tx, rx, request))) = timeout(HELLO_TIME, hello).await else { return };
+    let Ok(Ok((conn, mut tx, mut rx, request))) = timeout(HELLO_TIME, hello).await else { return };
     let id = conn.remote_id();
     let no = inner.number();
     // Ghi tên trước rồi mới xét quyền: thu hồi xen vào giữa vẫn cắt được kết nối này.
@@ -432,6 +461,22 @@ async fn serve(inner: Arc<Inner>, incoming: Incoming) {
                     let access = if view { Access::View } else { *access };
                     let who = Who { no, id, instance, name: t.name, access };
                     return session(who, handle, conn, tx, rx).await;
+                }
+                _ => Reply::Refused { why: Refusal::NoDevice },
+            },
+        },
+        Request::Usb { device, ask } => match inner.trusted(&id) {
+            None => Reply::Refused { why: Refusal::NotTrusted },
+            Some(t) => match (t.devices.get(&device), inner.usb.get(&device)) {
+                (Some(Access::Control), Some(usb)) if ask => {
+                    usb.ask(&t.name).await;
+                    Reply::Refused { why: Refusal::InUse }
+                }
+                (Some(Access::Control), Some(usb)) => {
+                    usb::lend(usb, &inner.usbipd, &inner.log, &t.name, &conn, &mut tx, &mut rx).await;
+                    let _ = tx.finish();
+                    let _ = timeout(Duration::from_secs(3), conn.closed()).await;
+                    return;
                 }
                 _ => Reply::Refused { why: Refusal::NoDevice },
             },
@@ -790,6 +835,7 @@ impl Device {
             controller,
             users: self.sessions.iter().map(|s| s.who.name.clone()).collect(),
             asking,
+            usb: false,
         };
     }
 

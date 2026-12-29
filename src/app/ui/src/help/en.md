@@ -773,6 +773,36 @@ The bridge page shows {{trực tiếp}} or {{qua relay}} and the delay. When the
 
 > Every command makes a round trip over the network. If your software reports timeouts, raise its timeout. For protocols like Modbus RTU, set {{Gom khung (ms)}} on the machine with the device.
 
+## Whole USB devices
+
+Use this when the device has no COM port, or needs the manufacturer's software and driver: tokens, printers, scanners, instruments. It appears in Windows on the other machine as if plugged in there.
+
+```chain
+USB device | usbipd-win | FrameLab on machine B | encrypted, over the Internet | FrameLab on machine A | usbip-win2 driver | Manufacturer's software
+```
+
+The machine with the device:
+
+1. Install usbipd-win. {{Thiết bị USB}} on the {{Từ xa}} page has a button that opens the download page. Needs Windows 10 1809 or later.
+2. Choose the device under {{Thêm thiết bị USB…}}, then click {{Bắt đầu chia sẻ}}. The first time, Windows asks for administrator rights.
+3. Create an invite code with {{điều khiển}} access. USB devices cannot be shared view-only.
+
+The machine using the device:
+
+1. Install the driver on the {{Cổng ảo}} page if it is missing. Needs Windows 10 1903 or later.
+2. Pair, then click {{Cắm vào máy này}} under {{Máy đã ghép nối}}.
+3. Click {{Rút}} when done, so that other machines can use it.
+
+Only one machine holds the device at a time, and the machine it is plugged into loses it meanwhile. Another machine can click {{Xin nhường}}; the device moves over when the holder clicks {{Rút}}. If the network drops, the device is unplugged, and it plugs itself back in when the network returns. It also plugs back in when FrameLab is reopened, until you click {{Rút}}.
+
+> Do not share a keyboard, mouse, disk or network adapter that the machine is using. FrameLab warns about these, but may miss some.
+
+- **VirtualBox** shares a driver with usbipd-win. Shut down virtual machines first; USB in virtual machines may break until VirtualBox is reinstalled.
+- **Blue screen**: someone reported that the usbipd-win driver causes one on Windows 11. Save all work before the first use.
+- **Relay** connections are much slower. Cameras and disks may not work, and other devices may take several seconds to appear.
+- **Port 3240**: usbipd-win opens this port to the local network without asking. FrameLab closes it in the firewall when you allow sharing. If you use usbipd-win with WSL, turn the `usbipd` firewall rule back on.
+- {{Trả hẳn về Windows}} removes the sharing permission given to the device.
+
 ## RFC 2217 connections: hub4com, ser2net, serial-to-network converters
 
 RFC 2217 is a standard for using a distant COM port over TCP. Choose it when the machine or network box that holds the COM port cannot run FrameLab.

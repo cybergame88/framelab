@@ -117,28 +117,32 @@ Nhánh `usb-sharing`. Hướng đi: usbipd-win (người dùng tự cài) ở m�
 - [x] Đứng mạng, rút thiết bị, bên chia sẻ tắt đột ngột: phần mềm nhận lỗi, không treo; tự cắm lại
 - [x] Gói thử cho hai máy, có kiểm tra an toàn và gỡ sạch (đã chạy thử script với usbipd giả)
 - [x] Máy nhận xem danh sách USB của máy kia rồi chọn; máy kia đồng ý từng thiết bị (đã thử với usbipd giả)
-- [ ] Thử với usbipd-win và một thiết bị thật chọn từ danh sách
+- [x] Thử với usbipd-win và một thiết bị thật chọn từ danh sách: bàn phím Logitech K120, hai máy cùng mạng, 1,4 ms (bản thử, chưa phải trong ứng dụng)
 - [ ] Thử với webcam thật, so số khung hình trước và sau
-- [ ] Thử giữa hai máy, cùng mạng và khác mạng
+- [x] Thử giữa hai máy cùng mạng
+- [ ] Thử giữa hai máy khác mạng
 - [ ] Đo tốc độ truyền khối lớn (máy in, camera)
 
 **Bước 2: tích hợp**
 
-- [ ] Yêu cầu riêng trong giao thức từ xa, dùng ghép nối, phân quyền, thu hồi sẵn có; bản cũ báo rõ là chưa hỗ trợ
-- [ ] Nhận ra usbipd-win, liệt kê thiết bị, chọn thiết bị chia sẻ (hỏi quyền quản trị khi cần)
-- [ ] Cảnh báo khi máy có VirtualBox, khi cổng 3240 mở ra mạng, và khi chọn bàn phím, chuột, ổ đĩa
-- [ ] Trang "Từ xa": khung thiết bị USB, hiện ai đang giữ, cắm và rút
-- [ ] Bài test tự động với thiết bị giả
+- [x] Yêu cầu riêng trong giao thức từ xa, dùng ghép nối, phân quyền, thu hồi sẵn có; bản cũ báo rõ là chưa hỗ trợ
+- [x] Nhận ra usbipd-win, liệt kê và chọn thiết bị chia sẻ
+- [ ] Bước xin quyền quản trị (`usbipd bind`, đóng cổng 3240) với usbipd-win thật
+- [x] Cảnh báo khi máy có VirtualBox và khi chọn bàn phím, chuột, ổ đĩa, mạng
+- [x] Trang "Từ xa": khung thiết bị USB, hiện ai đang giữ, cắm và rút
+- [x] Bài test tự động với thiết bị giả: từ engine, và qua hai ứng dụng thật với driver nhận thật
+- [ ] Dùng bằng ứng dụng trên hai máy với thiết bị thật
 
 **Bước 3: hoàn thiện**
 
-- [ ] Nhớ thiết bị theo VID:PID và số seri, tự cắm lại
-- [ ] Xin nhường thiết bị
-- [ ] Hướng dẫn ba ngôn ngữ, danh sách thiết bị đã thử
+- [x] Nhớ đúng thiết bị theo tên trong Windows (VID:PID và số seri), tự cắm lại khi có mạng và khi mở lại ứng dụng
+- [x] Xin nhường thiết bị (có test engine)
+- [x] Hướng dẫn ba ngôn ngữ
+- [ ] Danh sách thiết bị đã thử
 - [ ] **Nghiệm thu:** dùng một thiết bị USB thật ở mạng khác bằng phần mềm của hãng
 
 ## Cần quyết định
 
 - [x] Giấy phép mã nguồn: Apache-2.0
 - [ ] Relay tự vận hành hay thuê
-- [ ] Để người dùng tự cài usbipd-win hay gửi kèm trong gói (GPLv3, phải kèm giấy phép và nguồn mã)
+- [ ] Để người dùng tự cài usbipd-win hay gửi kèm trong gói (GPLv3, phải kèm giấy phép và nguồn mã). Đang làm theo cách tự cài

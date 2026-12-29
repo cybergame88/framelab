@@ -14,7 +14,7 @@ FrameLab giả lập thiết bị qua TCP và cổng COM trên Windows, để vi
 - **Cầu nối** đặt giữa phần mềm và thiết bị thật để xem, ghi lại và cho nhiều phần mềm dùng chung.
 - **Tạo thiết bị giả lập từ bản ghi** của thiết bị thật, hoặc phát lại đúng từng byte.
 - **Tạo lỗi có chủ đích**: không trả lời, sai checksum, dữ liệu tới từng mảnh, rút dây.
-- **Dùng thiết bị ở máy khác** qua kết nối P2P có mã hoá, hoặc RFC 2217.
+- **Dùng thiết bị ở máy khác** qua kết nối P2P có mã hoá, hoặc RFC 2217. Dùng được cả thiết bị USB, khi máy có thiết bị đã cài [usbipd-win](https://github.com/dorssel/usbipd-win).
 - Giao diện tiếng Việt, Anh và Trung, nền sáng và tối, hướng dẫn có hình trong ứng dụng.
 
 ![Luồng của một nhiệt kế giả lập](src/app/ui/src/help/img/vi-flow.webp)

@@ -14,7 +14,7 @@ FrameLab simulates devices over TCP and COM ports on Windows, so you can write a
 - **Bridges** between your software and a real device, to watch, record and share it among several programs.
 - **Creates a simulated device from a recording** of the real one, or replays it byte for byte.
 - **Injects faults on purpose**: no answer, wrong checksum, data in small pieces, a pulled cable.
-- **Uses devices on other machines** over encrypted P2P connections, or RFC 2217.
+- **Uses devices on other machines** over encrypted P2P connections, or RFC 2217. Whole USB devices work too, when [usbipd-win](https://github.com/dorssel/usbipd-win) is installed on the machine that has them.
 - Interface in Vietnamese, English and Chinese, light and dark themes, illustrated help inside the application.
 
 ![The flow of a simulated thermometer](src/app/ui/src/help/img/en-flow.webp)

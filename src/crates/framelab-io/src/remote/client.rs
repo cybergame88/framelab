@@ -20,7 +20,7 @@ pub struct Machine {
     /// Khoá công khai của máy.
     pub id: String,
     pub name: String,
-    addr: EndpointAddr,
+    pub(super) addr: EndpointAddr,
     pub relay: String,
     pub devices: Rights,
     #[serde(default)]
@@ -33,6 +33,8 @@ struct State {
     machines: Vec<Machine>,
     /// Luôn đi qua relay, kể cả khi đi trực tiếp được.
     relay_only: bool,
+    /// Thiết bị USB đang cắm (máy, thiết bị), để lần mở sau cắm lại.
+    usb: Vec<(String, String)>,
 }
 
 pub struct Client {
@@ -41,6 +43,7 @@ pub struct Client {
     state: Mutex<State>,
     /// Theo địa chỉ relay.
     endpoints: tokio::sync::Mutex<HashMap<String, Endpoint>>,
+    pub(super) plugs: Mutex<BTreeMap<(String, String), super::usb::Plug>>,
 }
 
 static INSTALLED: OnceLock<Arc<Client>> = OnceLock::new();
@@ -58,7 +61,7 @@ impl Client {
     pub fn open(dir: &Path) -> io::Result<Self> {
         let identity = Identity::open(dir)?;
         let state = read_json(&dir.join("machines.json"))?;
-        Ok(Self { dir: dir.into(), identity, state: Mutex::new(state), endpoints: Default::default() })
+        Ok(Self { dir: dir.into(), identity, state: Mutex::new(state), endpoints: Default::default(), plugs: Default::default() })
     }
 
     /// Đầu khoá của máy này, để người ở máy kia so trước khi đồng ý.
@@ -84,7 +87,30 @@ impl Client {
     }
 
     pub fn forget(&self, id: &str) -> io::Result<()> {
-        self.state.lock().unwrap().machines.retain(|m| m.id != id);
+        {
+            let mut s = self.state.lock().unwrap();
+            s.machines.retain(|m| m.id != id);
+            s.usb.retain(|(m, _)| m != id);
+        }
+        self.save()
+    }
+
+    /// Thiết bị USB cần cắm lại khi mở chương trình.
+    pub fn wanted_usb(&self) -> Vec<(String, String)> {
+        self.state.lock().unwrap().usb.clone()
+    }
+
+    pub(super) fn remember_usb(&self, key: (String, String), on: bool) -> io::Result<()> {
+        {
+            let mut s = self.state.lock().unwrap();
+            if s.usb.contains(&key) == on {
+                return Ok(());
+            }
+            s.usb.retain(|k| *k != key);
+            if on {
+                s.usb.push(key);
+            }
+        }
         self.save()
     }
 
@@ -117,7 +143,7 @@ impl Client {
         }
     }
 
-    async fn request(&self, addr: EndpointAddr, relay: &str, r: &Request) -> io::Result<(Connection, SendStream, RecvStream)> {
+    pub(super) async fn request(&self, addr: EndpointAddr, relay: &str, r: &Request) -> io::Result<(Connection, SendStream, RecvStream)> {
         let conn = self.connect(addr, relay).await?;
         let (mut tx, rx) = conn.open_bi().await.map_err(io::Error::other)?;
         write_frame(&mut tx, &Frame::message(r)).await?;
@@ -189,7 +215,7 @@ impl Client {
         definition(answer.map_err(|e| e.to_string())?.map_err(|e| e.to_string())?)
     }
 
-    fn machine(&self, id: &str) -> io::Result<Machine> {
+    pub(super) fn machine(&self, id: &str) -> io::Result<Machine> {
         let found = self.state.lock().unwrap().machines.iter().find(|m| m.id.eq_ignore_ascii_case(id)).cloned();
         found.ok_or_else(|| io::Error::other(tr!("chưa ghép nối với máy {}…", "not paired with machine {}…", "尚未与机器 {}… 配对", id.get(..10).unwrap_or(id))))
     }

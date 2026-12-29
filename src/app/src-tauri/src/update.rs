@@ -58,6 +58,8 @@ pub enum Page {
     Plugins,
     /// Nơi tải com0com, do tác giả của nó phát hành.
     Com0com,
+    /// Nơi tải usbipd-win, do tác giả của nó phát hành.
+    Usbipd,
 }
 
 /// Chỉ mở các trang cố định của dự án, không nhận địa chỉ từ giao diện.
@@ -69,6 +71,7 @@ pub async fn open_page(page: Page) -> Result<()> {
         Page::Repository => repository.into(),
         Page::Issues => format!("{repository}/issues"),
         Page::Plugins => format!("{repository}/tree/main/plugins"),
+        Page::Usbipd => "https://github.com/dorssel/usbipd-win/releases/latest".into(),
         Page::Com0com => "https://sourceforge.net/projects/com0com/files/com0com/3.0.0.0/".into(),
     };
     Command::new("explorer.exe").arg(url).spawn().map(drop).map_err(|e| e.to_string())
