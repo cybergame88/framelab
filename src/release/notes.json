@@ -1,15 +1,18 @@
 {
-  "version": "0.6.0",
+  "version": "0.7.0",
   "vi": [
-    "Kho Plugins có thêm hai máy quét RTscan (RT830C, RT236), hai hub USB có quản lý EXSYS (EX-1594HMS-PL, EX-1596HMVS-PL), và máy nhận xu Comestero RM5 HD (ccTalk). Tên thiết bị bỏ chữ \"(test)\"; trang Plugins có một lưu ý chung thay cho nó. FrameLab 0.4.3 trở lên thấy ngay, không cần cập nhật.",
-    "Windows cũ hơn Windows 10 1903 (như LTSB 2016): nếu máy đã cài com0com, FrameLab dùng nó để tạo cổng COM ảo, đổi số và xoá cổng. usbip-win2 vẫn được dùng trên mọi máy chạy được nó. Trang Cổng ảo có cách cài com0com, tình trạng Secure Boot và những điều cần cân nhắc trước khi cài."
+    "Trang Từ xa chia sẻ được cả thiết bị USB, như token, máy in, máy quét: thiết bị hiện trong Windows của máy kia và dùng được bằng phần mềm của hãng. Dùng chung cách ghép nối, cho phép và thu hồi như trước. Mỗi lúc một máy giữ thiết bị, máy khác xin nhường được; mất mạng hoặc mở lại FrameLab thì tự cắm lại.",
+    "Máy có thiết bị USB cần tự cài usbipd-win (Windows 10 1809 trở lên), máy dùng cần driver ở trang Cổng ảo (Windows 10 1903 trở lên). Cả hai máy cần FrameLab 0.7.0. Đọc cảnh báo trong ứng dụng trước nếu máy có VirtualBox.",
+    "framelab-agent có lệnh usb để liệt kê thiết bị USB, và chia sẻ được chúng."
   ],
   "en": [
-    "New in the Plugins store: two RTscan scanners (RT830C, RT236), two EXSYS managed USB hubs (EX-1594HMS-PL, EX-1596HMVS-PL) and the Comestero RM5 HD coin acceptor (ccTalk). Device names no longer end in \"(test)\"; the Plugins page has one general note instead. FrameLab 0.4.3 and later show them right away, without an update.",
-    "Windows older than Windows 10 1903 (such as LTSB 2016): if com0com is installed, FrameLab uses it to create, renumber and delete virtual COM ports. usbip-win2 is still used wherever it runs. The Virtual ports page explains how to install com0com, shows the state of Secure Boot and lists what to consider first."
+    "The Remote page can share whole USB devices such as tokens, printers and scanners: the device appears in Windows on the other machine and works with the manufacturer's software. Pairing, approval and revoking work as before. One machine holds the device at a time and others can ask for it; it plugs itself back in after a network loss or when FrameLab is reopened.",
+    "The machine with the USB device needs usbipd-win, which you install yourself (Windows 10 1809 or later); the machine using it needs the driver from the Virtual ports page (Windows 10 1903 or later). Both machines need FrameLab 0.7.0. If VirtualBox is installed, read the warning in the application first.",
+    "framelab-agent has a usb command that lists USB devices, and can share them."
   ],
   "zh": [
-    "Plugins 库新增两款 RTscan 扫码器（RT830C、RT236）、两款 EXSYS 可管理 USB 集线器（EX-1594HMS-PL、EX-1596HMVS-PL）和 Comestero RM5 HD 投币器（ccTalk）。设备名称不再带“（测试）”，改为在 Plugins 页统一说明。FrameLab 0.4.3 及以上版本可立即看到，无需更新。",
-    "早于 Windows 10 1903 的系统（如 LTSB 2016）：如果已安装 com0com，FrameLab 会用它创建虚拟串口、更改串口号和删除端口。能运行 usbip-win2 的电脑仍使用 usbip-win2。虚拟串口页说明如何安装 com0com、显示安全启动状态，并列出安装前的注意事项。"
+    "“远程”页可共享整个 USB 设备，例如加密狗、打印机和扫描仪：设备会出现在对方机器的 Windows 中，可用厂商软件使用。配对、允许和撤销的方式与之前相同。同一时间由一台机器占用设备，其他机器可请求让出；断网恢复后或重新打开 FrameLab 时会自动重新插入。",
+    "拥有 USB 设备的机器需要自行安装 usbipd-win（Windows 10 1809 或更高版本）；使用设备的机器需要“虚拟串口”页中的驱动（Windows 10 1903 或更高版本）。两台机器都需要 FrameLab 0.7.0。如果装有 VirtualBox，请先阅读应用中的警告。",
+    "framelab-agent 新增 usb 命令，可列出并共享 USB 设备。"
   ]
 }

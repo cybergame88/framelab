@@ -2,6 +2,12 @@
 
 [Tiếng Việt](../../CHANGELOG.md) | **English** | [简体中文](../zh-CN/CHANGELOG.md)
 
+## 0.7.0 (2026-12-29)
+
+- The Remote page can share whole USB devices such as tokens, printers and scanners: the device appears in Windows on the other machine and works with the manufacturer's software. Pairing, approval and revoking work as before. One machine holds the device at a time and others can ask for it; it plugs itself back in after a network loss or when FrameLab is reopened.
+- The machine with the USB device needs usbipd-win, which you install yourself (Windows 10 1809 or later); the machine using it needs the driver from the Virtual ports page (Windows 10 1903 or later). Both machines need FrameLab 0.7.0. If VirtualBox is installed, read the warning in the application first.
+- framelab-agent has a usb command that lists USB devices, and can share them.
+
 ## 0.6.0 (2026-12-28)
 
 - New in the Plugins store: two RTscan scanners (RT830C, RT236), two EXSYS managed USB hubs (EX-1594HMS-PL, EX-1596HMVS-PL) and the Comestero RM5 HD coin acceptor (ccTalk). Device names no longer end in "(test)"; the Plugins page has one general note instead. FrameLab 0.4.3 and later show them right away, without an update.

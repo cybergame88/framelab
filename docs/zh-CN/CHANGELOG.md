@@ -2,6 +2,12 @@
 
 [Tiếng Việt](../../CHANGELOG.md) | [English](../en/CHANGELOG.md) | **简体中文**
 
+## 0.7.0（2026-12-29）
+
+- “远程”页可共享整个 USB 设备，例如加密狗、打印机和扫描仪：设备会出现在对方机器的 Windows 中，可用厂商软件使用。配对、允许和撤销的方式与之前相同。同一时间由一台机器占用设备，其他机器可请求让出；断网恢复后或重新打开 FrameLab 时会自动重新插入。
+- 拥有 USB 设备的机器需要自行安装 usbipd-win（Windows 10 1809 或更高版本）；使用设备的机器需要“虚拟串口”页中的驱动（Windows 10 1903 或更高版本）。两台机器都需要 FrameLab 0.7.0。如果装有 VirtualBox，请先阅读应用中的警告。
+- framelab-agent 新增 usb 命令，可列出并共享 USB 设备。
+
 ## 0.6.0（2026-12-28）
 
 - Plugins 库新增两款 RTscan 扫码器（RT830C、RT236）、两款 EXSYS 可管理 USB 集线器（EX-1594HMS-PL、EX-1596HMVS-PL）和 Comestero RM5 HD 投币器（ccTalk）。设备名称不再带“（测试）”，改为在 Plugins 页统一说明。FrameLab 0.4.3 及以上版本可立即看到，无需更新。

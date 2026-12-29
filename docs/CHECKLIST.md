@@ -106,7 +106,7 @@
 
 ## Giai đoạn 7: chia sẻ thiết bị USB
 
-Nhánh `usb-sharing`. Hướng đi: usbipd-win (người dùng tự cài) ở máy có thiết bị, usbip-win2 ở máy nhận, FrameLab chuyển tiếp qua P2P. Bản thử và số đo: [prototypes/usb-share](../src/prototypes/usb-share/README.md).
+Có từ bản 0.7.0. Hướng đi: usbipd-win (người dùng tự cài) ở máy có thiết bị, usbip-win2 ở máy nhận, FrameLab chuyển tiếp qua P2P. Bản thử và số đo: [prototypes/usb-share](../src/prototypes/usb-share/README.md).
 
 **Bước 1: thử nghiệm**
 
@@ -127,11 +127,11 @@ Nhánh `usb-sharing`. Hướng đi: usbipd-win (người dùng tự cài) ở m�
 
 - [x] Yêu cầu riêng trong giao thức từ xa, dùng ghép nối, phân quyền, thu hồi sẵn có; bản cũ báo rõ là chưa hỗ trợ
 - [x] Nhận ra usbipd-win, liệt kê và chọn thiết bị chia sẻ
-- [ ] Bước xin quyền quản trị (`usbipd bind`, đóng cổng 3240) với usbipd-win thật
+- [x] Bước xin quyền quản trị (`usbipd bind`, đóng cổng 3240) với usbipd-win thật
 - [x] Cảnh báo khi máy có VirtualBox và khi chọn bàn phím, chuột, ổ đĩa, mạng
 - [x] Trang "Từ xa": khung thiết bị USB, hiện ai đang giữ, cắm và rút
 - [x] Bài test tự động với thiết bị giả: từ engine, và qua hai ứng dụng thật với driver nhận thật
-- [ ] Dùng bằng ứng dụng trên hai máy với thiết bị thật
+- [x] Dùng bằng ứng dụng trên hai máy cùng mạng với thiết bị thật (người dùng thử, 2026-12-29)
 
 **Bước 3: hoàn thiện**
 

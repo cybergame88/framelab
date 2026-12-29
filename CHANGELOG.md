@@ -2,6 +2,12 @@
 
 **Tiếng Việt** | [English](docs/en/CHANGELOG.md) | [简体中文](docs/zh-CN/CHANGELOG.md)
 
+## 0.7.0 (2026-12-29)
+
+- Trang Từ xa chia sẻ được cả thiết bị USB, như token, máy in, máy quét: thiết bị hiện trong Windows của máy kia và dùng được bằng phần mềm của hãng. Dùng chung cách ghép nối, cho phép và thu hồi như trước. Mỗi lúc một máy giữ thiết bị, máy khác xin nhường được; mất mạng hoặc mở lại FrameLab thì tự cắm lại.
+- Máy có thiết bị USB cần tự cài usbipd-win (Windows 10 1809 trở lên), máy dùng cần driver ở trang Cổng ảo (Windows 10 1903 trở lên). Cả hai máy cần FrameLab 0.7.0. Đọc cảnh báo trong ứng dụng trước nếu máy có VirtualBox.
+- framelab-agent có lệnh usb để liệt kê thiết bị USB, và chia sẻ được chúng.
+
 ## 0.6.0 (2026-12-28)
 
 - Kho Plugins có thêm hai máy quét RTscan (RT830C, RT236), hai hub USB có quản lý EXSYS (EX-1594HMS-PL, EX-1596HMVS-PL), và máy nhận xu Comestero RM5 HD (ccTalk). Tên thiết bị bỏ chữ "(test)"; trang Plugins có một lưu ý chung thay cho nó. FrameLab 0.4.3 trở lên thấy ngay, không cần cập nhật.

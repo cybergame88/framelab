@@ -18,6 +18,7 @@ Only the latest version receives security fixes.
 | Self-update | The update information has an ed25519 signature and the package is checked against its SHA-256. If either is wrong, nothing is installed |
 | Plugins | Configuration only, no code to run. Downloaded over HTTPS from this repository and checked against the SHA-256 in the list. Cannot choose a network address or write files |
 | Virtual COM ports | USB/IP runs over `127.0.0.1`. Software on the same computer may connect to it |
+| Shared USB devices | Other machines must pair and be approved. usbipd-win opens port 3240 to the local network without asking; FrameLab closes it in the firewall when you allow sharing. Programs on the same computer can still connect |
 | Installing the driver, changing or deleting COM numbers | Windows asks for administrator rights each time. FrameLab only touches ports it created |
 
 ## Sensitive data
