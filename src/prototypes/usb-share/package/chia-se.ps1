@@ -1,13 +1,10 @@
 # Đưa ra danh sách thiết bị USB của máy này qua usb-share, máy kia chọn. -Clean: thôi chia sẻ mọi thiết bị và gỡ usbipd-win.
-param([switch]$Clean, [string]$Usbipd = "$env:ProgramFiles\usbipd-win\usbipd.exe")
-# Mở từ chương trình 32-bit thì Program Files và registry bị chuyển sang nhánh x86: chạy lại bằng bản 64-bit.
-if (-not [Environment]::Is64BitProcess) {
-    $a = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $PSCommandPath)
-    if ($Clean) { $a += '-Clean' }
-    if ($PSBoundParameters.ContainsKey('Usbipd')) { $a += '-Usbipd', $Usbipd }
-    & "$env:windir\Sysnative\WindowsPowerShell\v1.0\powershell.exe" @a
-    return
-}
+param([switch]$Clean, [string]$Usbipd)
+# Chạy được cả ở PowerShell 32-bit: khi đó $env:ProgramFiles trỏ sang nhánh x86, còn ProgramW6432 thì không.
+$programs = if ($env:ProgramW6432) { $env:ProgramW6432 } else { $env:ProgramFiles }
+# Chỉ dùng lệnh có sẵn của chính bản PowerShell này, không theo biến do chương trình khác truyền xuống.
+$env:PSModulePath = "$PSHOME\Modules"
+if (-not $Usbipd) { $Usbipd = "$programs\usbipd-win\usbipd.exe" }
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = [Text.Encoding]::UTF8
 $msi = Join-Path $PSScriptRoot 'usbipd-win_5.3.0_x64.msi'
@@ -18,7 +15,8 @@ function Test-Admin {
 }
 
 function Test-VirtualBox {
-    (Test-Path 'HKLM:\SOFTWARE\Oracle\VirtualBox') -or (Test-Path "$env:ProgramFiles\Oracle\VirtualBox")
+    $hklm = [Microsoft.Win32.RegistryKey]::OpenBaseKey('LocalMachine', 'Registry64')
+    [bool]$hklm.OpenSubKey('SOFTWARE\Oracle\VirtualBox') -or (Test-Path "$programs\Oracle\VirtualBox")
 }
 
 # Chạy usbipd và dừng nếu nó báo lỗi.
@@ -90,9 +88,12 @@ function Clear-Share {
 }
 
 if (-not (Test-Admin)) {
+    # Nói rõ thư mục, vì System32 của tiến trình 32-bit không phải System32 của Windows.
+    $system = if ([Environment]::Is64BitProcess -or -not [Environment]::Is64BitOperatingSystem) { 'System32' } else { 'SysWOW64' }
+    $shell = "$env:windir\$system\WindowsPowerShell\v1.0\powershell.exe"
     $a = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$PSCommandPath`"")
     if ($Clean) { $a += '-Clean' }
-    Start-Process powershell.exe -Verb RunAs -ArgumentList $a
+    Start-Process $shell -Verb RunAs -ArgumentList $a
     return
 }
 try { if ($Clean) { Clear-Share } else { Start-Share } }
