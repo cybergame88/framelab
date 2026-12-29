@@ -104,7 +104,38 @@
 - [ ] Thử bảng Modbus với phần mềm đọc thiết bị thật qua cổng COM
 - [ ] Script, UDP, giả lập chip CH340/FTDI, kịch bản kiểm thử cho CI, bộ cài đặt
 
+## Giai đoạn 7: chia sẻ thiết bị USB
+
+Nhánh `usb-sharing`. Hướng đi: usbipd-win (người dùng tự cài) ở máy có thiết bị, usbip-win2 ở máy nhận, FrameLab chuyển tiếp qua P2P. Bản thử và số đo: [prototypes/usb-share](../src/prototypes/usb-share/README.md).
+
+**Bước 1: thử nghiệm**
+
+- [x] Đánh giá USBAnywhere và bản quyền: chỉ học ý tưởng, không lấy mã GPLv3
+- [x] Bản thử chuyển tiếp USB/IP qua iroh; chỉ cho lấy đúng thiết bị được chia sẻ
+- [x] Thiết bị HID giả dùng được trong Windows qua P2P trực tiếp và qua relay công cộng, không sai gói nào
+- [x] Đo độ trễ: 0,19 ms trực tiếp trên cùng máy, 445 ms qua relay công cộng
+- [x] Đứng mạng, rút thiết bị, bên chia sẻ tắt đột ngột: phần mềm nhận lỗi, không treo; tự cắm lại
+- [ ] Thử với usbipd-win và thiết bị USB thật (cần máy không cài VirtualBox)
+- [ ] Thử giữa hai máy, cùng mạng và khác mạng
+- [ ] Đo tốc độ truyền khối lớn (máy in, camera)
+
+**Bước 2: tích hợp**
+
+- [ ] Yêu cầu riêng trong giao thức từ xa, dùng ghép nối, phân quyền, thu hồi sẵn có; bản cũ báo rõ là chưa hỗ trợ
+- [ ] Nhận ra usbipd-win, liệt kê thiết bị, chọn thiết bị chia sẻ (hỏi quyền quản trị khi cần)
+- [ ] Cảnh báo khi máy có VirtualBox, khi cổng 3240 mở ra mạng, và khi chọn bàn phím, chuột, ổ đĩa
+- [ ] Trang "Từ xa": khung thiết bị USB, hiện ai đang giữ, cắm và rút
+- [ ] Bài test tự động với thiết bị giả
+
+**Bước 3: hoàn thiện**
+
+- [ ] Nhớ thiết bị theo VID:PID và số seri, tự cắm lại
+- [ ] Xin nhường thiết bị
+- [ ] Hướng dẫn ba ngôn ngữ, danh sách thiết bị đã thử
+- [ ] **Nghiệm thu:** dùng một thiết bị USB thật ở mạng khác bằng phần mềm của hãng
+
 ## Cần quyết định
 
 - [x] Giấy phép mã nguồn: Apache-2.0
 - [ ] Relay tự vận hành hay thuê
+- [ ] Để người dùng tự cài usbipd-win hay gửi kèm trong gói (GPLv3, phải kèm giấy phép và nguồn mã)

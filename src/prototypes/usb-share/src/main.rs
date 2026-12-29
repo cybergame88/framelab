@@ -1,0 +1,55 @@
+//! Bản thử: chia sẻ cả thiết bị USB qua P2P (iroh).
+//!
+//! `share` chạy cạnh một máy chủ USB/IP (usbipd-win, usbipd của Linux, hoặc `device` ở đây), `use` chạy
+//! ở máy nhận có usbip-win2. FrameLab chỉ chuyển tiếp luồng USB/IP, không hiểu nội dung URB.
+
+mod device;
+mod measure;
+mod tunnel;
+
+use std::process::ExitCode;
+
+const USAGE: &str = "Cách dùng:
+  usb-share share <busid> [--server 127.0.0.1:3240] [--relay public|none]
+                                    chia sẻ một thiết bị đã được máy chủ USB/IP đưa ra, in mã để dùng
+  usb-share use <mã> [--relay-only] [--low-latency]
+                                    cắm thiết bị đó vào Windows của máy này, tự cắm lại khi mất
+  usb-share device [--port 3240]    máy chủ USB/IP với một thiết bị HID thử (busid 1-1), trả lại mọi gói nhận
+  usb-share measure [--seconds 10]  đo thời gian đi về với thiết bị HID thử, qua Windows";
+
+fn main() -> ExitCode {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    let flag = |name: &str| args.iter().any(|a| a == name);
+    let value = |name: &str| args.iter().position(|a| a == name).and_then(|i| args.get(i + 1)).cloned();
+    let result = match (args.first().map(String::as_str), args.get(1)) {
+        (Some("measure"), _) => measure::run(value("--seconds").and_then(|s| s.parse().ok()).unwrap_or(10)),
+        (Some("device"), _) => block(device::run(value("--port").and_then(|p| p.parse().ok()).unwrap_or(3240))),
+        (Some("share"), Some(bus)) => block(tunnel::share(
+            bus.clone(),
+            value("--server").unwrap_or_else(|| "127.0.0.1:3240".into()),
+            value("--relay").as_deref() != Some("none"),
+        )),
+        (Some("use"), Some(code)) => block(tunnel::attach(code.clone(), flag("--relay-only"), flag("--low-latency"))),
+        _ => {
+            eprintln!("{USAGE}");
+            return ExitCode::from(2);
+        }
+    };
+    match result {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(e) => {
+            eprintln!("Lỗi: {e}");
+            ExitCode::FAILURE
+        }
+    }
+}
+
+fn block(f: impl Future<Output = std::io::Result<()>>) -> std::io::Result<()> {
+    tokio::runtime::Runtime::new()?.block_on(f)
+}
+
+/// In kèm giờ tính từ lúc chạy, để đọc được thời gian mất và nối lại.
+pub fn say(text: impl std::fmt::Display) {
+    let t = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default();
+    println!("{:.3} {text}", t.as_secs_f64() % 100_000.0);
+}
