@@ -1,4 +1,9 @@
 # Dùng thiết bị USB của máy khác trên máy này.
+# Mở từ chương trình 32-bit thì Program Files và registry bị chuyển sang nhánh x86: chạy lại bằng bản 64-bit.
+if (-not [Environment]::Is64BitProcess) {
+    & "$env:windir\Sysnative\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -ExecutionPolicy Bypass -File $PSCommandPath
+    return
+}
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = [Text.Encoding]::UTF8
 try {

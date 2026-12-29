@@ -1,5 +1,13 @@
 # Đưa ra danh sách thiết bị USB của máy này qua usb-share, máy kia chọn. -Clean: thôi chia sẻ mọi thiết bị và gỡ usbipd-win.
 param([switch]$Clean, [string]$Usbipd = "$env:ProgramFiles\usbipd-win\usbipd.exe")
+# Mở từ chương trình 32-bit thì Program Files và registry bị chuyển sang nhánh x86: chạy lại bằng bản 64-bit.
+if (-not [Environment]::Is64BitProcess) {
+    $a = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $PSCommandPath)
+    if ($Clean) { $a += '-Clean' }
+    if ($PSBoundParameters.ContainsKey('Usbipd')) { $a += '-Usbipd', $Usbipd }
+    & "$env:windir\Sysnative\WindowsPowerShell\v1.0\powershell.exe" @a
+    return
+}
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = [Text.Encoding]::UTF8
 $msi = Join-Path $PSScriptRoot 'usbipd-win_5.3.0_x64.msi'
@@ -52,6 +60,7 @@ function Start-Share {
     $build = [Environment]::OSVersion.Version.Build
     if ($build -lt 17763) { throw "Windows bản dựng $build quá cũ, usbipd-win cần Windows 10 1809 (17763) trở lên" }
     if (-not (Test-Path $Usbipd) -and -not (Install-Usbipd)) { return }
+    if (-not (Test-Path $Usbipd)) { throw "Đã cài nhưng không thấy $Usbipd" }
     Close-Port
 
     # Thiết bị đã chia sẻ từ trước thì để nguyên khi xong.
