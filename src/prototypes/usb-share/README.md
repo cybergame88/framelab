@@ -34,6 +34,12 @@ Máy có thiết bị cần Windows 10 1809 trở lên, máy nhận cần 1903 t
 5. Máy nhận: `usb-share use <mã>`.
 6. Xong thì nhấn Ctrl+C ở cả hai máy, và `usbipd unbind --busid <busid>`.
 
+## Chọn từ danh sách
+
+`usb-share offer` (quyền quản trị) đưa ra danh sách lấy từ `usbipd state`; `use` thấy mã loại này thì hiện danh sách để chọn. Máy có thiết bị phải đồng ý từng cái rồi `offer` mới gọi `usbipd bind`. Máy kia biết tên, VID:PID và busid, không biết số seri. Quyền gắn với đúng thiết bị: cắm thiết bị khác vào cùng cổng thì phải chọn và hỏi lại. `offer` không tự `unbind`; script trong gói làm việc đó khi dừng.
+
+Đã chạy với usbipd giả và thiết bị HID giả: từ chối, đồng ý, xin thẳng busid không hỏi (bị chặn), mất rồi tự cắm lại không hỏi lại, đổi thiết bị cùng cổng (bị chặn).
+
 ## Kết quả ngày 2026-12-29
 
 Một máy Windows 11, thiết bị HID giả, gói 64 byte đi và về qua phần mềm Windows. usbip-win2, Windows và iroh là thật; usbipd-win và thiết bị thật chưa thử.
@@ -56,6 +62,6 @@ Chế độ `low-latency` của usbip-win2 gần như không khác (giữa 0,18 
 
 ## Rút ra cho bước 2
 
-- Cần câu trả lời từ chối riêng trước khi gọi driver. Hiện driver chỉ báo "Incompatible USB/IP protocol version".
+- Hỏi bên chia sẻ trước khi gọi driver, như `offer` đang làm; với `share`, driver chỉ báo "Incompatible USB/IP protocol version".
 - Dùng ghép nối và phân quyền của FrameLab thay cho mã ở đây; phiên đầu tiên giữ thiết bị độc quyền.
 - Qua relay công cộng chỉ hợp với thiết bị ít trao đổi: riêng việc Windows nhận thiết bị đã mất khoảng 8 giây.

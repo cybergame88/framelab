@@ -1,10 +1,11 @@
 //! Đường hầm: mỗi kết nối TCP của driver USB/IP là một luồng QUIC.
 
+use crate::offer::{ANSWER_WITHIN, Host, Item};
 use crate::say;
 use data_encoding::BASE64URL_NOPAD;
 use iroh::endpoint::{Connection, QuicTransportConfig, RecvStream, SendStream, presets};
 use iroh::{Endpoint, EndpointAddr, RelayMode, SecretKey};
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use std::io;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -21,12 +22,24 @@ const SECRET: usize = 32;
 /// Đầu lệnh OP_REQ_IMPORT: phiên bản 1.1.1, mã 0x8003, trạng thái 0; theo sau là 32 byte busid.
 const IMPORT: [u8; 8] = [0x01, 0x11, 0x80, 0x03, 0, 0, 0, 0];
 
+/// Lệnh riêng, đứng ở chỗ của đầu OP_REQ_IMPORT: xin danh sách, xin dùng (hỏi người), xem còn được dùng không.
+const LIST: [u8; 8] = *b"FL-LIST\0";
+const ASK: [u8; 8] = *b"FL-ASK\0\0";
+const CHECK: [u8; 8] = *b"FL-CHECK";
+
 #[derive(Serialize, Deserialize)]
 struct Ticket {
     addr: EndpointAddr,
     relay: bool,
     secret: [u8; SECRET],
+    /// Rỗng: máy nhận chọn từ danh sách.
     bus: String,
+}
+
+/// Thứ máy này đưa ra.
+pub enum Offer {
+    One(String),
+    Any(Host),
 }
 
 async fn endpoint(relay: bool, relay_only: bool) -> io::Result<Endpoint> {
@@ -52,8 +65,13 @@ fn bus_field(bus: &str) -> io::Result<[u8; 32]> {
     Ok(f)
 }
 
-pub async fn share(bus: String, server: String, relay: bool) -> io::Result<()> {
-    let field = bus_field(&bus)?;
+pub async fn share(offer: Offer, server: String, relay: bool, code_file: Option<String>) -> io::Result<()> {
+    let bus = match &offer {
+        Offer::One(bus) => bus_field(bus).map(|_| bus.clone())?,
+        // Báo lỗi usbipd ngay, không đợi máy kia hỏi.
+        Offer::Any(host) => host.list().await.map(|_| String::new())?,
+    };
+    let offer = Arc::new(offer);
     let endpoint = endpoint(relay, false).await?;
     if relay && timeout(Duration::from_secs(10), endpoint.online()).await.is_err() {
         say("chưa nối được relay, chỉ dùng được trong mạng nội bộ");
@@ -61,17 +79,22 @@ pub async fn share(bus: String, server: String, relay: bool) -> io::Result<()> {
     let secret = SecretKey::generate().to_bytes();
     let ticket = Ticket { addr: endpoint.addr(), relay, secret, bus: bus.clone() };
     // Ai có mã này thì dùng được thiết bị. Bản thật sẽ đi qua ghép nối và phân quyền của FrameLab.
-    println!("MÃ {}", BASE64URL_NOPAD.encode(&serde_json::to_vec(&ticket)?));
-    say(format!("chia sẻ {bus} từ {server}"));
+    let code = BASE64URL_NOPAD.encode(&serde_json::to_vec(&ticket)?);
+    println!("MÃ {code}");
+    if let Some(file) = code_file {
+        std::fs::write(&file, &code)?;
+        println!("Mã đã ghi vào {file}");
+    }
+    say(if bus.is_empty() { "chờ máy kia chọn thiết bị".into() } else { format!("chia sẻ {bus} từ {server}") });
     let serve = async {
         while let Some(incoming) = endpoint.accept().await {
-            let server = server.clone();
+            let (server, offer) = (server.clone(), offer.clone());
             tokio::spawn(async move {
                 let Ok(conn) = incoming.await else { return };
                 while let Ok((tx, rx)) = conn.accept_bi().await {
-                    let server = server.clone();
+                    let (server, offer) = (server.clone(), offer.clone());
                     tokio::spawn(async move {
-                        if let Err(e) = serve(tx, rx, &server, &secret, &field).await {
+                        if let Err(e) = serve(tx, rx, &server, &secret, &offer).await {
                             say(format!("phiên kết thúc: {e}"));
                         }
                     });
@@ -87,7 +110,7 @@ pub async fn share(bus: String, server: String, relay: bool) -> io::Result<()> {
     Ok(())
 }
 
-async fn serve(mut tx: SendStream, mut rx: RecvStream, server: &str, secret: &[u8; SECRET], field: &[u8; 32]) -> io::Result<()> {
+async fn serve(mut tx: SendStream, mut rx: RecvStream, server: &str, secret: &[u8; SECRET], offer: &Offer) -> io::Result<()> {
     let mut hello = [0; SECRET + 40];
     timeout(Duration::from_secs(10), rx.read_exact(&mut hello)).await?.map_err(io::Error::other)?;
     // Gộp mọi khác biệt rồi mới xét, để thời gian so không lộ phần đúng.
@@ -95,8 +118,28 @@ async fn serve(mut tx: SendStream, mut rx: RecvStream, server: &str, secret: &[u
     if differ != 0 {
         return Err(io::Error::other("sai mã"));
     }
+    let head = &hello[SECRET..SECRET + 8];
+    let bus = std::str::from_utf8(&hello[SECRET + 8..]).unwrap_or_default().trim_end_matches('\0');
+    if let Offer::Any(host) = offer
+        && head != IMPORT
+    {
+        let words = |r: io::Result<()>| r.map_err(|e| e.to_string());
+        let reply = match head {
+            h if h == LIST => serde_json::to_vec(&host.list().await.map_err(|e| e.to_string()))?,
+            h if h == ASK => serde_json::to_vec(&words(host.ask(bus).await))?,
+            h if h == CHECK => serde_json::to_vec(&words(host.check(bus).await))?,
+            _ => return Err(io::Error::other("yêu cầu lạ")),
+        };
+        tx.write_all(&reply).await.map_err(io::Error::other)?;
+        return tx.finish().map_err(io::Error::other);
+    }
     // Chỉ cho lấy đúng thiết bị được chia sẻ; máy chủ có thể đang đưa ra thiết bị khác.
-    if hello[SECRET..SECRET + 8] != IMPORT || hello[SECRET + 8..] != *field {
+    let allowed = head == IMPORT
+        && match offer {
+            Offer::One(only) => bus == only,
+            Offer::Any(host) => host.check(bus).await.is_ok(),
+        };
+    if !allowed {
         return Err(io::Error::other("xin thiết bị không được chia sẻ"));
     }
     let mut usb = TcpStream::connect(server).await?;
@@ -128,14 +171,18 @@ async fn usbip(args: &[&str]) -> io::Result<String> {
 
 pub async fn attach(code: String, relay_only: bool, low_latency: bool) -> io::Result<()> {
     let raw = BASE64URL_NOPAD.decode(code.trim().as_bytes()).map_err(|_| io::Error::other("mã không đúng"))?;
-    let ticket: Ticket = serde_json::from_slice(&raw)?;
-    bus_field(&ticket.bus)?;
+    let mut ticket: Ticket = serde_json::from_slice(&raw)?;
     let endpoint = endpoint(ticket.relay, relay_only).await?;
+    let picked = ticket.bus.is_empty();
+    if picked {
+        ticket.bus = pick(&endpoint, &ticket).await?;
+    }
+    bus_field(&ticket.bus)?;
     let port = Arc::new(std::sync::Mutex::new(None));
     let run = async {
         let mut last = String::new();
         loop {
-            if let Err(e) = session(&endpoint, &ticket, low_latency, &port).await
+            if let Err(e) = session(&endpoint, &ticket, picked, low_latency, &port).await
                 && last != e.to_string()
             {
                 last = e.to_string();
@@ -156,14 +203,84 @@ pub async fn attach(code: String, relay_only: bool, low_latency: bool) -> io::Re
     Ok(())
 }
 
-type HubPort = Arc<std::sync::Mutex<Option<String>>>;
-
-async fn session(endpoint: &Endpoint, t: &Ticket, low_latency: bool, port: &HubPort) -> io::Result<()> {
-    let conn = timeout(Duration::from_secs(20), endpoint.connect(t.addr.clone(), ALPN))
+async fn connect(endpoint: &Endpoint, t: &Ticket) -> io::Result<Connection> {
+    timeout(Duration::from_secs(20), endpoint.connect(t.addr.clone(), ALPN))
         .await
         .map_err(|_| io::Error::other("máy kia không trả lời"))?
-        .map_err(io::Error::other)?;
-    let result = plugged(&conn, t, low_latency, port).await;
+        .map_err(io::Error::other)
+}
+
+async fn request<T: DeserializeOwned>(conn: &Connection, t: &Ticket, head: [u8; 8], bus: &str) -> io::Result<T> {
+    let mut field = [0; 32];
+    if !bus.is_empty() {
+        field = bus_field(bus)?;
+    }
+    let ask = async {
+        let (mut tx, mut rx) = conn.open_bi().await.map_err(io::Error::other)?;
+        tx.write_all(&[&t.secret[..], &head, &field].concat()).await.map_err(io::Error::other)?;
+        rx.read_to_end(64 * 1024).await.map_err(io::Error::other)
+    };
+    // Dư ra cho việc tách thiết bị sau khi người ở máy kia đồng ý.
+    let raw = timeout(ANSWER_WITHIN + Duration::from_secs(20), ask).await.map_err(|_| io::Error::other("máy kia không trả lời"))??;
+    serde_json::from_slice::<Result<T, String>>(&raw)?.map_err(io::Error::other)
+}
+
+async fn pick(endpoint: &Endpoint, t: &Ticket) -> io::Result<String> {
+    let conn = connect(endpoint, t).await?;
+    let result = choose(&conn, t).await;
+    conn.close(0u32.into(), b"");
+    result
+}
+
+async fn choose(conn: &Connection, t: &Ticket) -> io::Result<String> {
+    loop {
+        let items: Vec<Item> = request(conn, t, LIST, "").await?;
+        println!("\nThiết bị USB của máy kia:");
+        for (i, d) in items.iter().enumerate() {
+            // Chữ từ máy khác: bỏ ký tự điều khiển để không vẽ lại màn hình.
+            let clean = |s: &str| s.chars().filter(|c| !c.is_control()).take(80).collect::<String>();
+            let note = if d.risky { "  (bàn phím, chuột, ổ đĩa hoặc mạng: không nên)" } else { "" };
+            println!("  {:>2}. {} [{}] cổng {}{note}", i + 1, clean(&d.name), clean(&d.id), clean(&d.bus));
+        }
+        if items.is_empty() {
+            println!("  (không có)");
+        }
+        println!("Gõ số thứ tự để dùng, Enter để xem lại danh sách:");
+        let line = tokio::task::spawn_blocking(|| {
+            let mut line = String::new();
+            io::stdin().read_line(&mut line).map(|n| (n > 0).then_some(line))
+        });
+        let Some(line) = line.await.map_err(io::Error::other)?? else {
+            return Err(io::Error::other("chưa chọn thiết bị"));
+        };
+        if line.trim().is_empty() {
+            continue;
+        }
+        let Some(d) = line.trim().parse::<usize>().ok().and_then(|n| items.get(n.checked_sub(1)?)) else {
+            println!("Không có số '{}'", line.trim());
+            continue;
+        };
+        println!("Chờ người ở máy kia đồng ý...");
+        match request::<()>(conn, t, ASK, &d.bus).await {
+            Ok(()) => return Ok(d.bus.clone()),
+            Err(e) if conn.close_reason().is_some() => return Err(e),
+            Err(e) => println!("Không được: {e}"),
+        }
+    }
+}
+
+type HubPort = Arc<std::sync::Mutex<Option<String>>>;
+
+async fn session(endpoint: &Endpoint, t: &Ticket, picked: bool, low_latency: bool, port: &HubPort) -> io::Result<()> {
+    let conn = connect(endpoint, t).await?;
+    let result = async {
+        // Hỏi trước để có lý do rõ ràng; driver chỉ báo chung là không tương thích.
+        if picked {
+            request::<()>(&conn, t, CHECK, &t.bus).await?;
+        }
+        plugged(&conn, t, low_latency, port).await
+    }
+    .await;
     conn.close(0u32.into(), b"");
     result
 }

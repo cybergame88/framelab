@@ -1,39 +1,51 @@
-THỬ CHIA SẺ WEBCAM QUA USB-SHARE
+THỬ CHIA SẺ THIẾT BỊ USB QUA USB-SHARE
 
-Chép cả gói sang hai máy. MÁY A có webcam, MÁY B dùng webcam từ xa.
+Chép cả gói sang hai máy. MÁY A có thiết bị USB, MÁY B chọn thiết bị trong danh
+sách của máy A và dùng từ xa.
 Cả hai cần mạng và Windows 64-bit: máy A từ Windows 10 1809, máy B từ 1903.
 
 Lưu mọi việc đang làm trước khi bắt đầu. Hai máy đều cài thêm driver, và từng có
 người báo driver ở máy A (usbipd-win) gây màn hình xanh trên Windows 11.
 
-MÁY A (có webcam) - nên chọn máy KHÔNG có VirtualBox
-  1. Giải nén gói ra ổ đĩa của máy. Cắm webcam.
+MÁY A (có thiết bị) - nên chọn máy KHÔNG có VirtualBox
+  1. Giải nén gói ra ổ đĩa của máy.
      Nếu SmartScreen chặn: chuột phải file zip > Properties > Unblock, rồi giải
      nén lại. usb-share.exe và các script là bản thử, không có chữ ký số.
-  2. Chạy 1-do-webcam.cmd và giữ lại kết quả để so về sau. Camera bật khoảng
-     20 giây; chương trình chỉ đếm khung hình, không lưu ảnh.
-  3. Chạy 2-chia-se.cmd và đồng ý khi Windows hỏi quyền quản trị. Lần đầu, gõ CAI
-     để cài usbipd-win. Rồi gõ busid của webcam; tên trong danh sách có thể là
-     "USB Video Device", "Webcam" hoặc tên hãng.
+  2. Chạy 2-chia-se.cmd và đồng ý khi Windows hỏi quyền quản trị. Lần đầu, gõ CAI
+     để cài usbipd-win.
      Máy có VirtualBox: phải tắt hẳn máy ảo trước. USB trong máy ảo có thể hỏng
      sau khi thử, khi đó cần cài lại VirtualBox.
-  4. Để cửa sổ mở. Chép file ma.txt sang thư mục gói ở máy B. Mã trong đó cho
-     phép dùng webcam từ xa, đừng gửi nơi công khai. Mỗi lần chia sẻ là một mã mới.
+  3. Để cửa sổ mở. Chép file ma.txt sang thư mục gói ở máy B. Ai có mã đó đều xem
+     được danh sách và xin dùng thiết bị, đừng gửi nơi công khai. Mỗi lần chạy là
+     một mã mới.
 
 MÁY B (dùng từ xa)
-  5. Chạy may-nhan.cmd. Lần đầu, gõ CAI để cài driver usbip-win2, rồi chạy lại.
+  4. Chạy may-nhan.cmd. Lần đầu, gõ CAI để cài driver usbip-win2, rồi chạy lại.
      Máy đã cài driver này từ FrameLab thì không cần cài nữa.
-  6. Khi có dòng "đã nối", chạy 1-do-webcam.cmd ở máy B, so với kết quả ở bước 2.
-     Cũng có thể mở ứng dụng Camera của Windows để xem hình.
-     Dòng "đường đi" cho biết đang nối trực tiếp hay qua relay. Qua relay thì
-     webcam nhiều khả năng không đủ nhanh.
+  5. Gõ số thứ tự của thiết bị muốn dùng. Vừa cắm thêm thiết bị ở máy A thì nhấn
+     Enter để xem lại danh sách.
+  6. Trong 60 giây, ở cửa sổ của máy A: gõ C rồi Enter để đồng ý. Đóng phần mềm
+     đang dùng thiết bị đó trước.
+  7. Khi có dòng "đã nối", thiết bị hiện trong Windows của máy B như cắm thật. Mở
+     phần mềm của thiết bị để thử.
+     Muốn dùng thêm thiết bị: chạy may-nhan.cmd thêm một cửa sổ nữa.
+
+CHỌN THIẾT BỊ NÀO
+  Nên thử trước: đầu chuyển USB-COM, máy quét mã, USB token, máy in.
+  Đừng chọn: bàn phím, chuột, ổ đĩa, mạng, Bluetooth đang dùng của máy A. Danh
+  sách có đánh dấu, và máy A phải gõ VAN CHIA SE mới cho dùng, nhưng việc đánh dấu
+  dựa vào tên nên có thể sót. Máy quét mã kiểu bàn phím cũng bị đánh dấu.
+  Webcam: chạy 1-do-webcam.cmd ở máy A trước khi chia sẻ rồi ở máy B sau khi nối,
+  để so số khung hình. Camera bật khoảng 20 giây, chương trình không lưu ảnh. Dòng
+  "đường đi" ghi relay thì webcam nhiều khả năng không đủ nhanh.
 
 XONG
-  7. Nhấn Ctrl+C ở máy B, rồi ở máy A. Webcam trở lại với máy A.
-  8. Không thử nữa: chạy 3-don-dep.cmd ở máy A để gỡ usbipd-win. Driver ở máy B gỡ
+  8. Nhấn Ctrl+C ở máy B, rồi ở máy A. Thiết bị trở lại với máy A.
+  9. Không thử nữa: chạy 3-don-dep.cmd ở máy A để gỡ usbipd-win. Driver ở máy B gỡ
      trong Settings > Apps, tên bắt đầu bằng "USBip" (FrameLab cũng dùng nó).
 
-Nếu cửa sổ ở máy A bị đóng ngang mà webcam không dùng lại được: chạy 3-don-dep.cmd.
+Nếu cửa sổ ở máy A bị đóng ngang mà thiết bị không dùng lại được: chạy
+3-don-dep.cmd.
 
 TRONG GÓI
   usb-share.exe                 bản thử của FrameLab, Apache-2.0

@@ -5,6 +5,7 @@
 
 mod device;
 mod measure;
+mod offer;
 mod tunnel;
 #[cfg(windows)]
 mod webcam;
@@ -14,6 +15,8 @@ use std::process::ExitCode;
 const USAGE: &str = "Cách dùng:
   usb-share share <busid> [--server 127.0.0.1:3240] [--relay public|none]
                                     chia sẻ một thiết bị đã được máy chủ USB/IP đưa ra, in mã để dùng
+  usb-share offer [--usbipd <đường dẫn>] [--code-file <file>] [--server ...] [--relay ...]
+                                    đưa ra danh sách thiết bị USB, máy kia chọn, máy này đồng ý (cần quyền quản trị)
   usb-share use <mã> [--relay-only] [--low-latency]
                                     cắm thiết bị đó vào Windows của máy này, tự cắm lại khi mất
   usb-share device [--port 3240]    máy chủ USB/IP với một thiết bị HID thử (busid 1-1), trả lại mọi gói nhận
@@ -34,11 +37,16 @@ fn main() -> ExitCode {
             flag("--list"),
         ),
         (Some("device"), _) => block(device::run(value("--port").and_then(|p| p.parse().ok()).unwrap_or(3240))),
-        (Some("share"), Some(bus)) => block(tunnel::share(
-            bus.clone(),
-            value("--server").unwrap_or_else(|| "127.0.0.1:3240".into()),
-            value("--relay").as_deref() != Some("none"),
-        )),
+        (Some(what @ ("share" | "offer")), bus) if what == "offer" || bus.is_some() => block(async {
+            let offer = match bus {
+                Some(bus) if what == "share" => tunnel::Offer::One(bus.clone()),
+                _ => tunnel::Offer::Any(offer::Host::new(
+                    value("--usbipd").unwrap_or_else(|| r"C:\Program Files\usbipd-win\usbipd.exe".into()),
+                )),
+            };
+            let server = value("--server").unwrap_or_else(|| "127.0.0.1:3240".into());
+            tunnel::share(offer, server, value("--relay").as_deref() != Some("none"), value("--code-file")).await
+        }),
         (Some("use"), Some(code)) => block(tunnel::attach(code.clone(), flag("--relay-only"), flag("--low-latency"))),
         _ => {
             eprintln!("{USAGE}");

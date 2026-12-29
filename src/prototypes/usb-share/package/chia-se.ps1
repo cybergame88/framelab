@@ -1,4 +1,4 @@
-# Chia sẻ một thiết bị USB của máy này qua usb-share. -Clean: thôi chia sẻ mọi thiết bị và gỡ usbipd-win.
+# Đưa ra danh sách thiết bị USB của máy này qua usb-share, máy kia chọn. -Clean: thôi chia sẻ mọi thiết bị và gỡ usbipd-win.
 param([switch]$Clean, [string]$Usbipd = "$env:ProgramFiles\usbipd-win\usbipd.exe")
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = [Text.Encoding]::UTF8
@@ -21,7 +21,7 @@ function Invoke-Usbipd {
 
 function Get-UsbDevice {
     $state = (Invoke-Usbipd state | Out-String | ConvertFrom-Json)
-    @($state.Devices | Where-Object BusId)
+    @($state.Devices)
 }
 
 function Close-Port {
@@ -54,39 +54,20 @@ function Start-Share {
     if (-not (Test-Path $Usbipd) -and -not (Install-Usbipd)) { return }
     Close-Port
 
-    $devices = Get-UsbDevice
-    if (-not $devices.Count) { throw 'Không thấy thiết bị USB nào' }
+    # Thiết bị đã chia sẻ từ trước thì để nguyên khi xong.
+    $before = @(Get-UsbDevice | Where-Object PersistedGuid | ForEach-Object PersistedGuid)
+    $file = Join-Path $PSScriptRoot 'ma.txt'
     Write-Host ''
-    Write-Host 'Thiết bị USB của máy này:'
-    foreach ($d in $devices) { Write-Host ('  {0,-6} {1}' -f $d.BusId, $d.Description) }
-    $bus = (Read-Host 'Gõ số busid của webcam, ví dụ 1-4').Trim()
-    $device = $devices | Where-Object BusId -eq $bus
-    if (-not $device) { throw "Không có thiết bị '$bus'" }
-    # Tách nhầm bàn phím, chuột hay ổ đĩa thì máy có thể không điều khiển được hoặc mất dữ liệu.
-    if ($device.Description -match 'Input|Keyboard|Mouse|Storage|SCSI|Hub|Bluetooth|Ethernet|Network|Wi-?Fi|Wireless') {
-        Write-Host "'$($device.Description)' có thể là bàn phím, chuột, ổ đĩa hoặc mạng. Chia sẻ thì máy này mất nó." -ForegroundColor Red
-        if ((Read-Host 'Gõ VAN CHIA SE nếu chắc chắn') -cne 'VAN CHIA SE') { return }
-    }
-
-    Write-Host ''
-    Write-Host "Chia sẻ $bus. Đóng mọi phần mềm đang dùng nó. Nhấn Ctrl+C để thôi." -ForegroundColor Green
-    try {
-        Invoke-Usbipd bind --busid $bus
-        & (Join-Path $PSScriptRoot 'usb-share.exe') share $bus | ForEach-Object {
-            $line = "$_"
-            if ($line.StartsWith("M$([char]0xC3) ")) {
-                $code = $line.Substring(3)
-                Set-Content (Join-Path $PSScriptRoot 'ma.txt') $code -Encoding ascii
-                Write-Host "Mã đã ghi vào ma.txt. Ai có mã đều dùng được thiết bị, tới khi cửa sổ này dừng:" -ForegroundColor Yellow
-                Write-Host $code
-            }
-            else { Write-Host $line }
-        }
-    }
+    Write-Host 'Chép ma.txt sang thư mục gói ở máy kia. Ai có mã đều xem được danh sách và xin dùng thiết bị.' -ForegroundColor Yellow
+    Write-Host 'Máy kia chọn thiết bị nào thì cửa sổ này hỏi bạn. Nhấn Ctrl+C để thôi chia sẻ.' -ForegroundColor Green
+    try { & (Join-Path $PSScriptRoot 'usb-share.exe') offer --usbipd $Usbipd --code-file $file }
     finally {
         # Trả thiết bị lại cho Windows, kể cả khi nhấn Ctrl+C.
-        & $Usbipd unbind --busid $bus
-        Remove-Item (Join-Path $PSScriptRoot 'ma.txt') -ErrorAction SilentlyContinue
+        Remove-Item $file -ErrorAction SilentlyContinue
+        Get-UsbDevice | Where-Object { $_.PersistedGuid -and $before -notcontains $_.PersistedGuid } | ForEach-Object {
+            & $Usbipd unbind --guid $_.PersistedGuid
+            Write-Host "Đã trả lại: $($_.Description)"
+        }
     }
 }
 

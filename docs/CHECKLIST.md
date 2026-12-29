@@ -116,7 +116,9 @@ Nhánh `usb-sharing`. Hướng đi: usbipd-win (người dùng tự cài) ở m�
 - [x] Đo độ trễ: 0,19 ms trực tiếp trên cùng máy, 445 ms qua relay công cộng
 - [x] Đứng mạng, rút thiết bị, bên chia sẻ tắt đột ngột: phần mềm nhận lỗi, không treo; tự cắm lại
 - [x] Gói thử cho hai máy, có kiểm tra an toàn và gỡ sạch (đã chạy thử script với usbipd giả)
-- [ ] Thử với usbipd-win và webcam thật, so số khung hình trước và sau
+- [x] Máy nhận xem danh sách USB của máy kia rồi chọn; máy kia đồng ý từng thiết bị (đã thử với usbipd giả)
+- [ ] Thử với usbipd-win và một thiết bị thật chọn từ danh sách
+- [ ] Thử với webcam thật, so số khung hình trước và sau
 - [ ] Thử giữa hai máy, cùng mạng và khác mạng
 - [ ] Đo tốc độ truyền khối lớn (máy in, camera)
 
