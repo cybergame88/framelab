@@ -140,7 +140,7 @@ Có từ bản 0.7.0. Hướng đi: usbipd-win (người dùng tự cài) ở m�
 - [x] Hướng dẫn ba ngôn ngữ
 - [x] Tên dễ nhận ra cho thiết bị USB và cổng COM: tên thiết bị tự khai, hãng, gợi ý model từ kho plugin, tên thiết bị Bluetooth (đã xem với EM27, CH340, webcam thật)
 - [x] Tìm thiết bị bằng cách rút/cắm (có test với usbipd giả)
-- [ ] Tìm bằng cách rút/cắm với thiết bị thật
+- [x] Tìm bằng cách rút/cắm với thiết bị thật (người dùng thử, 2026-12-30)
 - [ ] Tên USB giữ nguyên khi thiết bị đang được chia sẻ qua usbipd-win thật
 - [ ] Danh sách thiết bị đã thử
 - [ ] **Nghiệm thu:** dùng một thiết bị USB thật ở mạng khác bằng phần mềm của hãng

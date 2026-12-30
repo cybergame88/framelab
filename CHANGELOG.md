@@ -2,6 +2,12 @@
 
 **Tiếng Việt** | [English](docs/en/CHANGELOG.md) | [简体中文](docs/zh-CN/CHANGELOG.md)
 
+## 0.7.1 (2026-12-30)
+
+- Thiết bị USB và cổng COM hiện tên mà chính thiết bị khai báo, kèm hãng, thay cho tên chung như "USB Serial Device". Cổng COM Bluetooth hiện tên thiết bị Bluetooth. Bộ chuyển USB-COM thường chỉ khai báo tên con chip.
+- Nút "Tìm bằng cách rút/cắm": rút thiết bị rồi cắm lại, FrameLab chọn đúng thiết bị hoặc cổng COM vừa cắm.
+- Dưới cổng COM đang chọn có tên đầy đủ, VID:PID, số seri và driver. Hai thiết bị USB cùng tên được phân biệt bằng vị trí cổng cắm.
+
 ## 0.7.0 (2026-12-29)
 
 - Trang Từ xa chia sẻ được cả thiết bị USB, như token, máy in, máy quét: thiết bị hiện trong Windows của máy kia và dùng được bằng phần mềm của hãng. Dùng chung cách ghép nối, cho phép và thu hồi như trước. Mỗi lúc một máy giữ thiết bị, máy khác xin nhường được; mất mạng hoặc mở lại FrameLab thì tự cắm lại.

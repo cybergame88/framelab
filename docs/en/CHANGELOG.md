@@ -2,6 +2,12 @@
 
 [Tiếng Việt](../../CHANGELOG.md) | **English** | [简体中文](../zh-CN/CHANGELOG.md)
 
+## 0.7.1 (2026-12-30)
+
+- USB devices and COM ports show the name the device itself reports, with its maker, instead of a generic name such as "USB Serial Device". Bluetooth COM ports show the name of the Bluetooth device. USB-to-serial adapters usually report only the name of their chip.
+- The "Find by unplugging" button: unplug the device and plug it back in, and FrameLab selects the device or COM port that was just plugged in.
+- The selected COM port shows its full name, VID:PID, serial number and driver. Two USB devices with the same name are told apart by the USB port they are plugged into.
+
 ## 0.7.0 (2026-12-29)
 
 - The Remote page can share whole USB devices such as tokens, printers and scanners: the device appears in Windows on the other machine and works with the manufacturer's software. Pairing, approval and revoking work as before. One machine holds the device at a time and others can ask for it; it plugs itself back in after a network loss or when FrameLab is reopened.

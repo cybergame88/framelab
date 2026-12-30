@@ -1,18 +1,18 @@
 {
-  "version": "0.7.0",
+  "version": "0.7.1",
   "vi": [
-    "Trang Từ xa chia sẻ được cả thiết bị USB, như token, máy in, máy quét: thiết bị hiện trong Windows của máy kia và dùng được bằng phần mềm của hãng. Dùng chung cách ghép nối, cho phép và thu hồi như trước. Mỗi lúc một máy giữ thiết bị, máy khác xin nhường được; mất mạng hoặc mở lại FrameLab thì tự cắm lại.",
-    "Máy có thiết bị USB cần tự cài usbipd-win (Windows 10 1809 trở lên), máy dùng cần driver ở trang Cổng ảo (Windows 10 1903 trở lên). Cả hai máy cần FrameLab 0.7.0. Đọc cảnh báo trong ứng dụng trước nếu máy có VirtualBox.",
-    "framelab-agent có lệnh usb để liệt kê thiết bị USB, và chia sẻ được chúng."
+    "Thiết bị USB và cổng COM hiện tên mà chính thiết bị khai báo, kèm hãng, thay cho tên chung như \"USB Serial Device\". Cổng COM Bluetooth hiện tên thiết bị Bluetooth. Bộ chuyển USB-COM thường chỉ khai báo tên con chip.",
+    "Nút \"Tìm bằng cách rút/cắm\": rút thiết bị rồi cắm lại, FrameLab chọn đúng thiết bị hoặc cổng COM vừa cắm.",
+    "Dưới cổng COM đang chọn có tên đầy đủ, VID:PID, số seri và driver. Hai thiết bị USB cùng tên được phân biệt bằng vị trí cổng cắm."
   ],
   "en": [
-    "The Remote page can share whole USB devices such as tokens, printers and scanners: the device appears in Windows on the other machine and works with the manufacturer's software. Pairing, approval and revoking work as before. One machine holds the device at a time and others can ask for it; it plugs itself back in after a network loss or when FrameLab is reopened.",
-    "The machine with the USB device needs usbipd-win, which you install yourself (Windows 10 1809 or later); the machine using it needs the driver from the Virtual ports page (Windows 10 1903 or later). Both machines need FrameLab 0.7.0. If VirtualBox is installed, read the warning in the application first.",
-    "framelab-agent has a usb command that lists USB devices, and can share them."
+    "USB devices and COM ports show the name the device itself reports, with its maker, instead of a generic name such as \"USB Serial Device\". Bluetooth COM ports show the name of the Bluetooth device. USB-to-serial adapters usually report only the name of their chip.",
+    "The \"Find by unplugging\" button: unplug the device and plug it back in, and FrameLab selects the device or COM port that was just plugged in.",
+    "The selected COM port shows its full name, VID:PID, serial number and driver. Two USB devices with the same name are told apart by the USB port they are plugged into."
   ],
   "zh": [
-    "“远程”页可共享整个 USB 设备，例如加密狗、打印机和扫描仪：设备会出现在对方机器的 Windows 中，可用厂商软件使用。配对、允许和撤销的方式与之前相同。同一时间由一台机器占用设备，其他机器可请求让出；断网恢复后或重新打开 FrameLab 时会自动重新插入。",
-    "拥有 USB 设备的机器需要自行安装 usbipd-win（Windows 10 1809 或更高版本）；使用设备的机器需要“虚拟串口”页中的驱动（Windows 10 1903 或更高版本）。两台机器都需要 FrameLab 0.7.0。如果装有 VirtualBox，请先阅读应用中的警告。",
-    "framelab-agent 新增 usb 命令，可列出并共享 USB 设备。"
+    "USB 设备和串口显示设备自身报告的名称及厂商，不再只显示“USB Serial Device”之类的通用名称。蓝牙串口显示蓝牙设备的名称。USB 转串口适配器通常只报告其芯片名称。",
+    "“通过插拔查找”按钮：拔下设备再插回，FrameLab 会选中刚插入的设备或串口。",
+    "所选串口下方显示完整名称、VID:PID、序列号和驱动。两个同名的 USB 设备按所插的 USB 端口区分。"
   ]
 }
