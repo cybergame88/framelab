@@ -184,40 +184,43 @@ try {
 
   step = "Windows quá cũ cho driver";
   // Giả câu trả lời của phía Rust; cách nhận ra Windows cũ có bài kiểm tra riêng trong vport.rs.
-  const old = (com0com, tool = null) => p.evaluate(([state, tool]) => {
+  const old = (com0com, more = {}) => p.evaluate((answer) => {
     window.realFetch ??= window.fetch;
-    window.fetch = (url, ...rest) => (String(url).endsWith("/driver") ? Promise.resolve(new Response(JSON.stringify({ state: "unsupported", why: "bản dựng 14393 quá cũ", com0com: state, canInstall: true, old: tool }), { headers: { "Content-Type": "application/json", "Tauri-Response": "ok" } })) : window.realFetch(url, ...rest));
-  }, [com0com, tool]);
-  await old({ installed: false, version: null, problem: null, secureBoot: true });
+    window.fetch = (url, ...rest) => (String(url).endsWith("/driver") ? Promise.resolve(new Response(JSON.stringify(answer), { headers: { "Content-Type": "application/json", "Tauri-Response": "ok" } })) : window.realFetch(url, ...rest));
+  }, { state: "unsupported", why: "bản dựng 14393 quá cũ", canInstall: true, old: false, canInstallCom0com: true, com0com, ...more });
+  const none = { installed: false, version: null, problem: null, secureBoot: false };
+  const good = { installed: true, version: "3.0.0.0", problem: null, secureBoot: false };
+  await old({ ...none, secureBoot: true });
   await button("Kiểm tra lại").click();
-  await p.getByText("bản dựng 14393 quá cũ").waitFor();
-  await p.getByText(/hai bộ chuyển USB-COM/).waitFor();
-  assert.equal(await button("Cài driver").count() + await button("Cài lại driver").count(), 0);
+  await button("Cài com0com").waitFor();
+  await button("Cài driver cũ").waitFor();
+  assert.equal(await button("Cài driver").count() + await button("Cài lại driver").count(), 0, "không mời cài usbip-win2");
   await p.getByText(/Secure Boot đang bật trên máy này/).waitFor();
   await p.getByText(/lưu khoá khôi phục trước/).waitFor();
-  await button("Mở trang tải com0com").waitFor();
+  await p.getByText(/gây màn hình xanh/).waitFor();
   await p.getByRole("button", { name: "Đóng" }).first().click({ timeout: 1000 }).catch(() => {});
-  await a.shot("ports-unsupported");
-  await old({ installed: true, version: "3.0.0.0", problem: "Windows chặn (Code 52)", secureBoot: true });
+  await a.shot("ports-old-windows");
+  await old(none, { old: null, canInstallCom0com: false });
   await button("Kiểm tra lại").click();
-  await p.locator(".errors", { hasText: "Code 52)" }).first().waitFor();
+  await p.getByText(/Không thấy bộ cài com0com/).waitFor();
+  assert.equal(await button("Cài com0com").count() + await button("Cài driver cũ").count(), 0, "gói thiếu file thì không mời cài");
+  await old({ ...good, problem: "Windows chặn (Code 52)", secureBoot: true });
+  await button("Kiểm tra lại").click();
   await p.getByText("Windows chặn (Code 52)", { exact: true }).waitFor();
   await p.getByText(/lưu khoá khôi phục trước/).waitFor();
-  assert.equal(await button("Mở trang tải com0com").count(), 0, "đã cài rồi thì không mời tải nữa");
+  assert.equal(await button("Cài com0com").count(), 0, "đã cài rồi thì không mời cài nữa");
   await a.shot("ports-com0com-blocked");
-  await old({ installed: true, version: "3.0.0.0", problem: null, secureBoot: false });
+  await old(none, { state: "ready", version: "usbip-win 0.3.6", old: true });
+  await button("Kiểm tra lại").click();
+  await p.getByText(/đang dùng tạm driver usbip-win/).waitFor();
+  await button("Cài com0com").waitFor();
+  await old(good, { state: "ready", version: "usbip-win 0.3.6", old: true });
   await button("Kiểm tra lại").click();
   await p.getByText("Máy này dùng com0com 3.0.0.0 để tạo cổng COM ảo.").waitFor();
-  assert.equal(await p.locator(".page section").first().locator(".errors").count(), 0, "dùng được thì không còn báo đỏ");
-  await a.shot("ports-com0com");
-  await old({ installed: false, version: null, problem: null, secureBoot: false }, false);
-  await button("Kiểm tra lại").click();
-  await button("Cài driver cũ").waitFor();
-  await p.getByText(/gây màn hình xanh/).waitFor();
-  await a.shot("ports-old-driver");
-  await old({ installed: false, version: null, problem: null, secureBoot: false }, true);
-  await button("Kiểm tra lại").click();
+  await p.getByText("Driver cũ usbip-win đang chạy.").waitFor();
   await button("Gỡ driver cũ").waitFor();
+  assert.equal(await p.locator(".page section").first().locator(".errors").count(), 0, "dùng được thì không còn báo đỏ");
+  await a.shot("ports-old-windows-ready");
   console.log("cổng ảo, dùng chung, khay: đạt");
 } catch (e) {
   await a.shot("e2e-fail-desktop").catch(() => {});

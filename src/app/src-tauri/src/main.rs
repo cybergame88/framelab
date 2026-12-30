@@ -255,11 +255,20 @@ struct DriverInfo {
     can_install: bool,
     /// Gói có driver dành cho Windows cũ và máy này cần nó: đã cài hay chưa.
     old: Option<bool>,
+    /// Chỉ có ở Windows cũ, nơi cổng COM ảo dùng com0com.
+    com0com: Option<manage::Com0com>,
+    can_install_com0com: bool,
 }
 
 #[tauri::command]
 async fn driver() -> DriverInfo {
-    DriverInfo { driver: manage::driver().await, can_install: admin::can_install(), old: manage::old_tool().map(|_| manage::old_driver_installed()) }
+    DriverInfo {
+        driver: manage::driver().await,
+        can_install: admin::can_install(),
+        old: manage::old_tool().map(|_| manage::old_driver_installed()),
+        com0com: manage::com0com(),
+        can_install_com0com: admin::can_install_com0com(),
+    }
 }
 
 fn handle(window: &WebviewWindow) -> isize {
@@ -275,6 +284,11 @@ async fn install_driver(window: WebviewWindow) -> Result<bool> {
 #[tauri::command]
 async fn change_old_driver(window: WebviewWindow, install: bool) -> Result<()> {
     admin::change_old_driver(handle(&window), install).await
+}
+
+#[tauri::command]
+async fn install_com0com(window: WebviewWindow) -> Result<()> {
+    admin::install_com0com(handle(&window)).await
 }
 
 #[tauri::command]
@@ -623,6 +637,7 @@ fn main() {
             driver,
             install_driver,
             change_old_driver,
+            install_com0com,
             virtual_ports,
             create_port,
             change_ports,

@@ -84,7 +84,7 @@ Tầng serial chỉ cần một cổng để đọc và ghi, nên driver cổng 
 - Có người dùng báo bản 3.0.0.0 "signed" vẫn lỗi Code 52 khi bật Secure Boot ([mailing list](https://sourceforge.net/p/com0com/mailman/message/59168049), [bug #32](https://sourceforge.net/p/com0com/bugs/32)).
 - Từ bản cập nhật tháng 4/2026, Windows 11 24H2 trở lên bỏ tin cậy mặc định với driver cross-signed, bắt đầu bằng giai đoạn đánh giá và có danh sách ngoại lệ ([Microsoft](https://techcommunity.microsoft.com/blog/windows-itpro-blog/advancing-windows-driver-security-removing-trust-for-the-cross-signed-driver-pro/4504818)). Chưa rõ com0com có trong danh sách không.
 
-Vì vậy com0com chỉ được dùng khi Windows quá cũ cho usbip-win2 (trước 1903). FrameLab không kèm com0com mà gọi `setupc.exe` do người dùng tự cài, và trang Cổng ảo nói rõ rủi ro trước khi cài.
+Vì vậy com0com chỉ được dùng khi Windows quá cũ cho usbip-win2 (trước 1903). Từ bản 0.7.3, gói kèm bộ cài com0com có chữ ký cùng giấy phép và mã nguồn; FrameLab gọi nó như chương trình riêng, và trang Cổng ảo nói rõ rủi ro trước khi cài.
 
 ### So sánh
 
@@ -420,7 +420,7 @@ FrameLab phải dùng được cho mục đích thương mại, nên chọn thà
 - Chạy `cargo deny` và công cụ tương đương cho npm trong CI để chặn thư viện có giấy phép không phù hợp.
 - Trước khi phát hành cần có mã USB VID/PID riêng, không dùng mã thử nghiệm `1209:0001`. Dự án mã nguồn mở có thể xin tại [pid.codes](https://pid.codes).
 - Nếu mở mã nguồn: nên dùng Apache-2.0 hoặc MIT để vẫn bán được bản thương mại và nhận đóng góp dễ dàng. Quy tắc không chép mã GPL vẫn giữ nguyên.
-- Nếu có dùng com0com/hub4com: gọi `setupc.exe` và `hub4com.exe` như chương trình riêng, để người dùng tự cài. Nếu muốn đóng gói kèm bộ cài thì phải đáp ứng nghĩa vụ GPL cho các thành phần đó; nên hỏi tư vấn pháp lý trước.
+- Nếu có dùng com0com/hub4com: gọi `setupc.exe` và `hub4com.exe` như chương trình riêng, không liên kết với mã của chúng. com0com và usbip-win đi kèm gói cùng giấy phép và mã nguồn đầy đủ, như GPL yêu cầu; trước khi bán bản thương mại nên hỏi tư vấn pháp lý.
 
 ## 10. Quyết định
 

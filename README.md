@@ -30,7 +30,7 @@ Tải ở [trang Releases](https://github.com/cybergame88/framelab/releases/late
 
 File chưa có chữ ký số của Windows, nên lần đầu có thể hiện "Windows protected your PC". Bấm **More info**, rồi **Run anyway**.
 
-Cổng COM ảo cần driver usbip-win2, có sẵn trong gói và cài từ trang **Cổng ảo**. Driver này cần Windows 10 1903 trở lên; Windows 10 cũ hơn, như LTSB 2016, có driver cũ kèm trong gói (thử nghiệm). TCP và cổng COM có sẵn không cần driver.
+Cổng COM ảo cần driver usbip-win2, có sẵn trong gói và cài từ trang **Cổng ảo**. Driver này cần Windows 10 1903 trở lên; Windows 10 cũ hơn, như LTSB 2016, dùng com0com cho cổng COM ảo và usbip-win (thử nghiệm) cho thiết bị USB ở máy khác, đều kèm trong gói. TCP và cổng COM có sẵn không cần driver.
 
 ## Thử trong một phút
 
@@ -54,4 +54,4 @@ Cổng COM ảo cần driver usbip-win2, có sẵn trong gói và cài từ tran
 
 Copyright 2026 [Manh Nguyen](https://github.com/cybergame88)
 
-Apache-2.0, xem [LICENSE](LICENSE). Gói phát hành kèm giấy phép của các thành phần khác trong `THIRD-PARTY-NOTICES.txt` và `driver/LICENSE.txt`. usbip-win trong `driver-old` là chương trình riêng, giấy phép GPL-3.0, có kèm mã nguồn.
+Apache-2.0, xem [LICENSE](LICENSE). Gói phát hành kèm giấy phép của các thành phần khác trong `THIRD-PARTY-NOTICES.txt` và `driver/LICENSE.txt`. usbip-win trong `driver-old` (GPL-3.0) và com0com trong `driver-com0com` (GPL-2.0) là chương trình riêng, có kèm mã nguồn.

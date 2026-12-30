@@ -8,7 +8,9 @@ Không cần cài đặt: giải nén toàn bộ file zip vào một thư mục 
   framelab.exe          chạy project bằng dòng lệnh
   examples\             project mẫu (em27.json, scale.json, bridge.json)
   driver\               driver cho cổng COM ảo (usbip-win2)
-  driver-old\           driver cho Windows 10 cũ hơn 1903 (usbip-win, thử nghiệm)
+  driver-com0com\       cổng COM ảo cho Windows 10 cũ hơn 1903 (com0com)
+  driver-old\           thiết bị USB ở máy khác, cho Windows 10 cũ hơn 1903
+                        (usbip-win, thử nghiệm)
   webview2\             WebView2 của Microsoft, FrameLab tự dùng khi máy thiếu
 
 HƯỚNG DẪN ĐẦY ĐỦ nằm ngay trong ứng dụng: bấm "Hướng dẫn" ở góc dưới bên trái,
@@ -29,7 +31,8 @@ CÓ CẦN CÀI DRIVER KHÔNG?
 - Chỉ cần ở máy dùng cổng COM ẢO, tức là máy chạy phần mềm cần thử.
 - Máy chỉ cắm và chia sẻ thiết bị thật thì không cần. Kết nối TCP cũng không cần.
 - Driver cần Windows 10 phiên bản 1903 trở lên. Trên LTSB 2016 và LTSC 2019, trang
-  "Cổng ảo" có nút cài driver cũ, đang thử nghiệm. Đọc cảnh báo ở đó trước.
+  "Cổng ảo" có nút "Cài com0com" cho cổng COM ảo, và "Cài driver cũ" (thử nghiệm)
+  cho thiết bị USB ở máy khác. Đọc cảnh báo ở đó trước.
 - Vào trang "Cổng ảo", bấm "Cài driver" và đồng ý khi Windows hỏi quyền quản
   trị. Khi cài, các thiết bị USB có thể ngắt rồi nối lại trong chốc lát, nên lưu
   công việc trước. Driver bị Windows chặn thì trang này nói lý do và cách sửa.
@@ -85,3 +88,5 @@ Xem lại trước khi gửi cho người khác: nhật ký có thể chứa d�
 GỠ BỎ
 Xoá thư mục này và thư mục %APPDATA%\FrameLab (khoá của máy, danh sách máy
 được tin). Driver gỡ trong Settings > Apps, tên bắt đầu bằng "USBip".
+Trên Windows cũ: gỡ "Null-modem emulator (com0com)" ở đó, và bấm "Gỡ driver cũ"
+trong trang "Cổng ảo" trước khi xoá thư mục này.

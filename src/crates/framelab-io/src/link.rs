@@ -177,6 +177,10 @@ impl Link {
                 #[cfg(windows)]
                 PortRef::Virtual if crate::com0com::chosen() => crate::com0com::start(owner, s, hub).await?,
                 PortRef::Virtual => {
+                    #[cfg(windows)]
+                    if let Some(e) = crate::com0com::missing() {
+                        return Err(e);
+                    }
                     let (address, task, stop) = vport::start(owner, s, hub).await?;
                     detach = Some(stop);
                     (address, task)

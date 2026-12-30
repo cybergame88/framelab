@@ -1,18 +1,18 @@
 {
-  "version": "0.7.2",
+  "version": "0.7.3",
   "vi": [
-    "Thử nghiệm: Windows 10 cũ hơn 1903, như LTSB 2016, dùng được thiết bị USB ở máy khác và cổng COM ảo bằng driver usbip-win 0.3.6 kèm trong gói. Cài và gỡ ở trang Cổng ảo. Có người từng báo driver này gây màn hình xanh, nên hãy sao lưu máy và đọc hướng dẫn trước. Windows mới vẫn dùng usbip-win2.",
-    "Sửa: máy chưa có driver hoặc Windows quá cũ không còn mượn thiết bị USB của máy kia mỗi giây một lần rồi báo lỗi.",
-    "Trang Từ xa báo khi độ trễ cao, vì ổ USB có thể mất vài phút mới mở được."
+    "Windows 10 cũ hơn 1903, như LTSB 2016: com0com 3.0.0.0 có sẵn trong gói, cài bằng một nút ở trang Cổng ảo, không phải tải gì.",
+    "Trên các máy đó, cổng COM ảo dùng com0com, còn driver usbip-win cũ chỉ lo thiết bị USB của máy khác. Trước đây cài usbip-win làm FrameLab bỏ qua com0com. Nếu bạn đã tạo cổng bằng usbip-win, hãy tạo lại sau khi cài com0com; số COM có thể khác.",
+    "Windows 10 1903 trở lên không đổi, vẫn dùng usbip-win2."
   ],
   "en": [
-    "Experimental: Windows 10 older than 1903, such as LTSB 2016, can use USB devices of other machines and virtual COM ports with the included usbip-win 0.3.6 driver. Install and remove it on the Virtual ports page. Blue screens have been reported with this driver, so back up the computer and read the help first. Newer Windows still uses usbip-win2.",
-    "Fixed: a computer without the driver, or with Windows that is too old, no longer claims the other machine's USB device every second only to report an error.",
-    "The Remote page tells you when latency is high, because a USB drive may then take several minutes to open."
+    "Windows 10 older than 1903, such as LTSB 2016: com0com 3.0.0.0 is included in the package and installed with one button on the Virtual ports page. Nothing has to be downloaded.",
+    "On those computers virtual COM ports use com0com, and the older usbip-win driver only handles USB devices of other machines. Until now, installing usbip-win made FrameLab ignore com0com. If you created ports with usbip-win, create them again after installing com0com; the COM numbers may change.",
+    "Nothing changes on Windows 10 1903 or later, which still uses usbip-win2."
   ],
   "zh": [
-    "实验性：早于 1903 的 Windows 10（如 LTSB 2016）可通过随附的 usbip-win 0.3.6 驱动使用其他机器的 USB 设备和虚拟串口。在“虚拟串口”页安装和卸载。曾有人报告此驱动导致蓝屏，请先备份电脑并阅读帮助。较新的 Windows 仍使用 usbip-win2。",
-    "修复：未安装驱动或 Windows 过旧的电脑不再每秒占用一次对方的 USB 设备后又报错。",
-    "延迟较高时“远程”页会提示，因为此时 USB 磁盘可能需要几分钟才能打开。"
+    "早于 1903 的 Windows 10（如 LTSB 2016）：安装包已附带 com0com 3.0.0.0，在“虚拟串口”页点击一个按钮即可安装，无需下载。",
+    "在这些电脑上，虚拟串口使用 com0com，旧版 usbip-win 驱动只负责其他机器的 USB 设备。此前安装 usbip-win 后 FrameLab 会忽略 com0com。如果您曾用 usbip-win 创建端口，请在安装 com0com 后重新创建；串口号可能改变。",
+    "Windows 10 1903 或更高版本没有变化，仍使用 usbip-win2。"
   ]
 }

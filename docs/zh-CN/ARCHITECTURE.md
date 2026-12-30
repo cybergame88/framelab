@@ -15,7 +15,7 @@ flowchart TB
   IO <-. "基于 iroh 的加密 P2P" .-> REMOTE["其他机器上的 FrameLab"]
 ```
 
-在早于 Windows 10 1903 的系统上，如果已安装 com0com，上图的驱动部分由一对 com0com 端口代替：FrameLab 打开 `FL…` 端，软件打开带串口号的一端（`com0com.rs`）。
+在早于 Windows 10 1903 的系统上，上图的驱动部分由一对 com0com 端口代替（安装包附带其安装程序）：FrameLab 打开 `FL…` 端，软件打开带串口号的一端（`com0com.rs`）。
 
 ## 组成部分
 

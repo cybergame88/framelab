@@ -833,7 +833,7 @@ Software | virtual COM | FrameLab | RFC 2217, `192.168.1.50:4000` | ser2net or n
 
 Virtual COM ports need the usbip-win2 driver, an open source project signed by Microsoft. TCP and existing COM ports do not need it.
 
-The driver runs on Windows 10 version 1903 (build 18362) or later and on Windows 11. It cannot be installed on older Windows, including LTSB 2016 and LTSC 2019. For those computers the package has an older, experimental driver; the other way is com0com. See the end of this page.
+The driver runs on Windows 10 version 1903 (build 18362) or later and on Windows 11. It cannot be installed on older Windows, including LTSB 2016 and LTSC 2019. Those computers use com0com, which is included in the package. See the end of this page.
 
 ```chain
 Software | opens COM11 | Windows and the driver | | Simulated device
@@ -873,14 +873,49 @@ Windows remembers the number by the name of the device or bridge. After a rename
 
 Open Windows Settings, go to Apps, find the entry that starts with `USBip` and uninstall it.
 
-## Older Windows: the included driver (experimental)
+## Windows older than 1903
 
-For Windows 10 older than 1903, such as LTSB 2016, the FrameLab package includes the usbip-win 0.3.6 driver. It makes USB devices of other machines and virtual COM ports work. FrameLab does not install it on newer Windows.
+usbip-win2 does not run on these computers, such as LTSB 2016. The package includes two other drivers, installed on the {{Cổng ảo}} page. Install only the one you need:
+
+| What you want to do | Driver |
+|---|---|
+| Let software open a virtual COM port | com0com |
+| Plug another machine's USB device into this computer | usbip-win, experimental |
+
+Both can be used on one computer. On Windows 10 1903 or later, FrameLab uses only usbip-win2.
+
+## Virtual COM ports on older Windows: com0com
+
+com0com is a separate open source program (GPL-2.0) that creates pairs of crossed COM ports. Its installer and source code are in the `driver-com0com` folder of the package.
+
+> The com0com driver dates from 2012 and is no longer updated. Install it only on a test computer. On a company or production computer, ask the IT department, or use two crossed USB-to-COM adapters.
+
+1. On the {{Cổng ảo}} page, click {{Cài com0com}} and agree when Windows asks for administrator rights.
+2. Windows asks whether to install a driver from CyberCircuits, who signed it: choose `Install`.
+3. Click {{Tạo cổng}} for each device and agree when Windows asks. The COM number shown is the one the software has to open.
+
+To remove it, open Windows Settings, go to Apps and find `Null-modem emulator (com0com)`. All its virtual COM ports are removed too.
+
+If the page reports Code 52, Windows has blocked the driver, usually because Secure Boot is on:
+
+- Turning Secure Boot off in the BIOS may help, but it makes the computer less safe.
+- If the drive uses BitLocker, save the recovery key before turning it off, or you may be locked out.
+- Do not turn on the TESTSIGNING mode of Windows to install this driver.
+
+Differences from usbip-win2:
+
+- The COM port exists even when the device is not running. The software can then open the port but gets no reply.
+- FrameLab does not see the baud rate and parity that the software sets, so it cannot warn about wrong ones. In a bridge, set the baud rate of the real device by hand.
+- VID:PID has no effect.
+
+## USB devices on older Windows: usbip-win (experimental)
+
+usbip-win 0.3.6 plugs USB devices of other machines into older Windows. Virtual COM ports do not need it; it only stands in when com0com is not installed or Windows blocks it.
 
 > Blue screens have been reported with this driver. Back up the computer and stop any machinery before installing. On a company or production computer, ask the IT department.
 
 1. On the {{Cổng ảo}} page, click {{Cài driver cũ}} and agree when Windows asks.
-2. When the page says {{Driver cũ usbip-win đang chạy.}}, go to {{Từ xa}} to plug in a device, or run a simulated device with a virtual COM port.
+2. When the page says {{Driver cũ usbip-win đang chạy.}}, go to {{Từ xa}} to plug in a device.
 3. To remove it, unplug all devices, then click {{Gỡ driver cũ}}.
 
 Do not write important data to USB drives through this driver. On a network with high latency, a USB drive may take several minutes to open; scanners and COM devices are affected less.
@@ -898,29 +933,6 @@ If Safe Mode does not start either, open Command Prompt from the Windows recover
 ren C:\Windows\System32\drivers\usbip_vhci_ude.sys usbip_vhci_ude.bak
 ren C:\Windows\System32\drivers\usbip_vhci.sys usbip_vhci.bak
 ```
-
-## Older Windows: use com0com
-
-com0com is a separate open source program that creates pairs of crossed COM ports. FrameLab uses it only when Windows is too old for usbip-win2, and does not include it in the package.
-
-> The com0com driver dates from 2012 and is no longer updated. Install it only on a test computer. On a company or production computer, ask the IT department, or use two crossed USB-to-COM adapters.
-
-1. Open the {{Cổng ảo}} page, click {{Mở trang tải com0com}} and download `com0com-3.0.0.0-i386-and-x64-signed.zip`.
-2. Extract it, run the installer as administrator and keep the default choices.
-3. Go back to the {{Cổng ảo}} page and click {{Kiểm tra lại}}.
-4. Click {{Tạo cổng}} for each device and agree when Windows asks for administrator rights. The COM number shown is the one the software has to open.
-
-If the page reports Code 52, Windows has blocked the driver, usually because Secure Boot is on:
-
-- Turning Secure Boot off in the BIOS may help, but it makes the computer less safe.
-- If the drive uses BitLocker, save the recovery key before turning it off, or you may be locked out.
-- Do not turn on the TESTSIGNING mode of Windows to install this driver.
-
-Differences from usbip-win2:
-
-- The COM port exists even when the device is not running. The software can then open the port but gets no reply.
-- FrameLab does not see the baud rate and parity that the software sets, so it cannot warn about wrong ones. In a bridge, set the baud rate of the real device by hand.
-- VID:PID has no effect.
 
 # plugins | Plugins
 

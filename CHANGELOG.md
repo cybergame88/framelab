@@ -2,6 +2,12 @@
 
 **Tiếng Việt** | [English](docs/en/CHANGELOG.md) | [简体中文](docs/zh-CN/CHANGELOG.md)
 
+## 0.7.3 (2026-12-30)
+
+- Windows 10 cũ hơn 1903, như LTSB 2016: com0com 3.0.0.0 có sẵn trong gói, cài bằng một nút ở trang Cổng ảo, không phải tải gì.
+- Trên các máy đó, cổng COM ảo dùng com0com, còn driver usbip-win cũ chỉ lo thiết bị USB của máy khác. Trước đây cài usbip-win làm FrameLab bỏ qua com0com. Nếu bạn đã tạo cổng bằng usbip-win, hãy tạo lại sau khi cài com0com; số COM có thể khác.
+- Windows 10 1903 trở lên không đổi, vẫn dùng usbip-win2.
+
 ## 0.7.2 (2026-12-30)
 
 - Thử nghiệm: Windows 10 cũ hơn 1903, như LTSB 2016, dùng được thiết bị USB ở máy khác và cổng COM ảo bằng driver usbip-win 0.3.6 kèm trong gói. Cài và gỡ ở trang Cổng ảo. Có người từng báo driver này gây màn hình xanh, nên hãy sao lưu máy và đọc hướng dẫn trước. Windows mới vẫn dùng usbip-win2.

@@ -3,7 +3,8 @@
 //! Đọc thì ai cũng làm được. `renumber` và `forget` cần quyền quản trị, và chỉ đụng tới cổng do
 //! FrameLab tạo ra.
 
-pub use crate::com0com::chosen as uses_com0com;
+pub use crate::com0com::{chosen as uses_com0com, load_driver as load_com0com};
+pub use crate::com0com::State as Com0com;
 pub use crate::vport::{old_driver_installed, old_tool, unsupported};
 
 use crate::link::{Hub, Link};
@@ -29,7 +30,7 @@ pub enum Driver {
     Ready { version: String },
     Missing,
     /// Windows quá cũ, cài cũng không được.
-    Unsupported { why: String, com0com: com0com::State },
+    Unsupported { why: String },
     /// Đã cài nhưng không chạy; `why` nói cho người dùng phải làm gì.
     Broken { why: String },
 }
@@ -199,10 +200,15 @@ fn controller(old: bool) -> Option<Option<String>> {
     None
 }
 
+/// Tình trạng com0com, chỉ có ở Windows quá cũ cho usbip-win2.
+pub fn com0com() -> Option<com0com::State> {
+    vport::unsupported().map(|_| com0com::state())
+}
+
 pub async fn driver() -> Driver {
     let exe = vport::exe();
     if !exe.is_file() {
-        return vport::unsupported().map_or(Driver::Missing, |why| Driver::Unsupported { why, com0com: com0com::state() });
+        return vport::unsupported().map_or(Driver::Missing, |why| Driver::Unsupported { why });
     }
     let restart = || problem(CM_PROB_NEED_RESTART).unwrap_or_default();
     let old = vport::is_old(&exe);

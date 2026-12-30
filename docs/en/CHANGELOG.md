@@ -2,6 +2,12 @@
 
 [Tiếng Việt](../../CHANGELOG.md) | **English** | [简体中文](../zh-CN/CHANGELOG.md)
 
+## 0.7.3 (2026-12-30)
+
+- Windows 10 older than 1903, such as LTSB 2016: com0com 3.0.0.0 is included in the package and installed with one button on the Virtual ports page. Nothing has to be downloaded.
+- On those computers virtual COM ports use com0com, and the older usbip-win driver only handles USB devices of other machines. Until now, installing usbip-win made FrameLab ignore com0com. If you created ports with usbip-win, create them again after installing com0com; the COM numbers may change.
+- Nothing changes on Windows 10 1903 or later, which still uses usbip-win2.
+
 ## 0.7.2 (2026-12-30)
 
 - Experimental: Windows 10 older than 1903, such as LTSB 2016, can use USB devices of other machines and virtual COM ports with the included usbip-win 0.3.6 driver. Install and remove it on the Virtual ports page. Blue screens have been reported with this driver, so back up the computer and read the help first. Newer Windows still uses usbip-win2.

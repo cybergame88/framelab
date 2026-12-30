@@ -833,7 +833,7 @@ Phần mềm | COM ảo | FrameLab | RFC 2217, `192.168.1.50:4000` | ser2net ho�
 
 Cổng COM ảo cần driver usbip-win2, một dự án mã nguồn mở có chữ ký của Microsoft. TCP và cổng COM có sẵn không cần driver này.
 
-Driver chạy trên Windows 10 phiên bản 1903 (bản dựng 18362) trở lên và Windows 11. Windows cũ hơn, kể cả LTSB 2016 và LTSC 2019, không cài được. Với những máy đó, gói có một driver cũ đang thử nghiệm; cách khác là com0com. Xem phần cuối của mục này.
+Driver chạy trên Windows 10 phiên bản 1903 (bản dựng 18362) trở lên và Windows 11. Windows cũ hơn, kể cả LTSB 2016 và LTSC 2019, không cài được. Những máy đó dùng com0com, có kèm trong gói. Xem phần cuối của mục này.
 
 ```chain
 Phần mềm | mở COM11 | Windows và driver | | Thiết bị giả lập
@@ -873,14 +873,49 @@ Windows nhớ số theo tên của thiết bị hoặc cầu nối. Đổi tên 
 
 Mở Settings của Windows, vào Apps, tìm tên bắt đầu bằng `USBip` rồi gỡ.
 
-## Windows cũ: driver kèm trong gói (thử nghiệm)
+## Windows cũ hơn 1903
 
-Trên Windows 10 cũ hơn 1903, như LTSB 2016, gói FrameLab có sẵn driver usbip-win 0.3.6. Nó cho phép dùng thiết bị USB ở máy khác và cổng COM ảo. FrameLab không cài nó trên Windows mới.
+usbip-win2 không chạy trên những máy này, như LTSB 2016. Gói có sẵn hai driver khác, cài ở trang {{Cổng ảo}}. Chỉ cài phần bạn cần:
+
+| Việc cần làm | Driver |
+|---|---|
+| Phần mềm mở cổng COM ảo | com0com |
+| Cắm thiết bị USB của máy khác vào máy này | usbip-win, đang thử nghiệm |
+
+Hai driver dùng chung được trên một máy. Trên Windows 10 1903 trở lên, FrameLab chỉ dùng usbip-win2.
+
+## Cổng COM ảo trên Windows cũ: com0com
+
+com0com là chương trình mã nguồn mở khác (GPL-2.0), tạo cặp cổng COM nối chéo. Bộ cài và mã nguồn nằm trong thư mục `driver-com0com` của gói.
+
+> Driver com0com có từ năm 2012 và không còn được cập nhật. Chỉ cài trên máy dùng để thử. Máy công ty hoặc máy sản xuất: hỏi bộ phận IT, hoặc dùng hai bộ chuyển USB-COM nối chéo.
+
+1. Vào trang {{Cổng ảo}}, bấm {{Cài com0com}} và đồng ý khi Windows hỏi quyền quản trị.
+2. Windows hỏi có cài driver của CyberCircuits không, đây là bên đã ký driver: chọn `Install`.
+3. Bấm {{Tạo cổng}} cho từng thiết bị và đồng ý khi Windows hỏi. Số COM hiện ra là số mà phần mềm phải mở.
+
+Muốn gỡ, mở Settings của Windows, vào Apps, tìm `Null-modem emulator (com0com)`. Mọi cổng COM ảo sẽ mất theo.
+
+Nếu trang báo Code 52, Windows đã chặn driver, thường do Secure Boot đang bật:
+
+- Tắt Secure Boot trong BIOS có thể giúp được, nhưng làm máy kém an toàn hơn.
+- Ổ đĩa dùng BitLocker: lưu khoá khôi phục trước khi tắt, nếu không có thể không mở được máy.
+- Không bật chế độ TESTSIGNING của Windows để cài driver này.
+
+Khác với usbip-win2:
+
+- Cổng COM có mặt cả khi thiết bị không chạy. Lúc đó phần mềm mở được cổng nhưng không nhận được trả lời.
+- FrameLab không thấy baud và parity mà phần mềm đặt, nên không báo được khi đặt sai. Trong cầu nối, đặt baud của thiết bị thật bằng tay.
+- VID:PID không có tác dụng.
+
+## Thiết bị USB trên Windows cũ: usbip-win (thử nghiệm)
+
+usbip-win 0.3.6 cho phép cắm thiết bị USB của máy khác vào Windows cũ. Cổng COM ảo không cần nó; nó chỉ làm thay khi máy chưa có com0com, hoặc khi Windows chặn com0com.
 
 > Có người từng báo driver này gây màn hình xanh. Sao lưu máy và dừng máy móc trước khi cài. Máy công ty hoặc máy sản xuất: hỏi bộ phận IT.
 
 1. Vào trang {{Cổng ảo}}, bấm {{Cài driver cũ}} và đồng ý khi Windows hỏi.
-2. Khi trang báo {{Driver cũ usbip-win đang chạy.}}, vào {{Từ xa}} để cắm thiết bị, hoặc chạy thiết bị giả lập với cổng COM ảo.
+2. Khi trang báo {{Driver cũ usbip-win đang chạy.}}, vào {{Từ xa}} để cắm thiết bị.
 3. Muốn bỏ, rút hết thiết bị rồi bấm {{Gỡ driver cũ}}.
 
 Không nên ghi dữ liệu quan trọng lên ổ USB qua driver này. Ở mạng có độ trễ cao, ổ USB có thể mất vài phút mới mở được; máy quét và thiết bị COM ít bị ảnh hưởng hơn.
@@ -898,29 +933,6 @@ Nếu Safe Mode cũng không vào được, mở Command Prompt trong màn hình
 ren C:\Windows\System32\drivers\usbip_vhci_ude.sys usbip_vhci_ude.bak
 ren C:\Windows\System32\drivers\usbip_vhci.sys usbip_vhci.bak
 ```
-
-## Windows cũ: dùng com0com
-
-com0com là chương trình mã nguồn mở khác, tạo cặp cổng COM nối chéo. FrameLab chỉ dùng nó khi Windows quá cũ cho usbip-win2, và không kèm nó trong gói.
-
-> Driver com0com có từ năm 2012 và không còn được cập nhật. Chỉ cài trên máy dùng để thử. Máy công ty hoặc máy sản xuất: hỏi bộ phận IT, hoặc dùng hai bộ chuyển USB-COM nối chéo.
-
-1. Vào trang {{Cổng ảo}}, bấm {{Mở trang tải com0com}} và tải file `com0com-3.0.0.0-i386-and-x64-signed.zip`.
-2. Giải nén, chạy bộ cài bằng quyền quản trị và giữ nguyên các lựa chọn.
-3. Quay lại trang {{Cổng ảo}} và bấm {{Kiểm tra lại}}.
-4. Bấm {{Tạo cổng}} cho từng thiết bị và đồng ý khi Windows hỏi quyền quản trị. Số COM hiện ra là số mà phần mềm phải mở.
-
-Nếu trang báo Code 52, Windows đã chặn driver, thường do Secure Boot đang bật:
-
-- Tắt Secure Boot trong BIOS có thể giúp được, nhưng làm máy kém an toàn hơn.
-- Ổ đĩa dùng BitLocker: lưu khoá khôi phục trước khi tắt, nếu không có thể không mở được máy.
-- Không bật chế độ TESTSIGNING của Windows để cài driver này.
-
-Khác với usbip-win2:
-
-- Cổng COM có mặt cả khi thiết bị không chạy. Lúc đó phần mềm mở được cổng nhưng không nhận được trả lời.
-- FrameLab không thấy baud và parity mà phần mềm đặt, nên không báo được khi đặt sai. Trong cầu nối, đặt baud của thiết bị thật bằng tay.
-- VID:PID không có tác dụng.
 
 # plugins | Plugins
 

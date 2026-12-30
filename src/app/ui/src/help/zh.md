@@ -833,7 +833,7 @@ RFC 2217 是通过 TCP 使用远端串口的标准。当持有串口的机器或
 
 虚拟串口需要 usbip-win2 驱动，这是一个带有 Microsoft 签名的开源项目。TCP 和已有串口不需要此驱动。
 
-该驱动支持 Windows 10 版本 1903（内部版本 18362）及更高版本，以及 Windows 11。更旧的 Windows（包括 LTSB 2016 和 LTSC 2019）无法安装。对于这些电脑，安装包附带一个实验性的旧版驱动；另一种方法是 com0com。请参阅本页末尾。
+该驱动支持 Windows 10 版本 1903（内部版本 18362）及更高版本，以及 Windows 11。更旧的 Windows（包括 LTSB 2016 和 LTSC 2019）无法安装。这些电脑使用安装包附带的 com0com。请参阅本页末尾。
 
 ```chain
 软件 | 打开 COM11 | Windows 与驱动 | | 模拟设备
@@ -873,14 +873,49 @@ Windows 按设备或桥接的名称记住串口号。改名后端口会得到新
 
 打开 Windows 设置中的“应用”，找到名称以 `USBip` 开头的项目并卸载。
 
-## 旧版 Windows：随附的驱动（实验性）
+## 早于 1903 的 Windows
 
-对于早于 1903 的 Windows 10（如 LTSB 2016），FrameLab 安装包附带 usbip-win 0.3.6 驱动，可使用其他机器的 USB 设备和虚拟串口。FrameLab 不会在较新的 Windows 上安装它。
+usbip-win2 无法在这些电脑（如 LTSB 2016）上运行。安装包附带另外两个驱动，可在{{Cổng ảo}}页安装。只需安装您需要的驱动：
+
+| 用途 | 驱动 |
+|---|---|
+| 让软件打开虚拟串口 | com0com |
+| 将其他机器的 USB 设备接入本机 | usbip-win，实验性 |
+
+两个驱动可在同一台电脑上使用。在 Windows 10 1903 或更高版本上，FrameLab 只使用 usbip-win2。
+
+## 旧版 Windows 上的虚拟串口：com0com
+
+com0com 是另一个开源程序（GPL-2.0），可创建成对的交叉串口。其安装程序和源代码位于安装包的 `driver-com0com` 文件夹中。
+
+> com0com 驱动发布于 2012 年，已不再更新。请只安装在测试电脑上。公司电脑或生产设备请先咨询 IT 部门，或使用两个交叉连接的 USB 转串口适配器。
+
+1. 在{{Cổng ảo}}页点击{{Cài com0com}}，并在 Windows 请求管理员权限时同意。
+2. Windows 会询问是否安装 CyberCircuits（驱动的签名方）的驱动：请选择 `Install`（安装）。
+3. 为每个设备点击{{Tạo cổng}}，并在 Windows 询问时同意。显示的串口号就是软件需要打开的端口。
+
+如需卸载，请打开 Windows 设置中的“应用”，找到 `Null-modem emulator (com0com)`。其所有虚拟串口也会一并删除。
+
+如果该页报告代码 52，说明 Windows 阻止了驱动，通常是因为启用了安全启动：
+
+- 在 BIOS 中关闭安全启动可能有效，但会降低电脑的安全性。
+- 如果磁盘使用 BitLocker，关闭前请先保存恢复密钥，否则可能无法进入系统。
+- 不要为安装此驱动而开启 Windows 的 TESTSIGNING 模式。
+
+与 usbip-win2 的区别：
+
+- 即使设备未运行，串口也存在。此时软件可以打开串口，但收不到应答。
+- FrameLab 看不到软件设置的波特率和校验，因此设置错误时无法提示。在桥接中，请手动设置真实设备的波特率。
+- VID:PID 不起作用。
+
+## 旧版 Windows 上的 USB 设备：usbip-win（实验性）
+
+usbip-win 0.3.6 可将其他机器的 USB 设备接入旧版 Windows。虚拟串口不需要它；仅当未安装 com0com 或 Windows 阻止 com0com 时，才由它代替。
 
 > 曾有人报告此驱动导致蓝屏。安装前请备份电脑并停止相关设备。公司电脑或生产设备请先咨询 IT 部门。
 
 1. 在{{Cổng ảo}}页点击{{Cài driver cũ}}，并在 Windows 询问时同意。
-2. 页面显示{{Driver cũ usbip-win đang chạy.}}后，到{{Từ xa}}页插入设备，或使用虚拟串口运行模拟设备。
+2. 页面显示{{Driver cũ usbip-win đang chạy.}}后，到{{Từ xa}}页插入设备。
 3. 如需卸载，请先拔出所有设备，再点击{{Gỡ driver cũ}}。
 
 不要通过此驱动向 USB 磁盘写入重要数据。网络延迟较高时，USB 磁盘可能需要几分钟才能打开；扫码器和串口设备受影响较小。
@@ -898,29 +933,6 @@ usbip.exe uninstall
 ren C:\Windows\System32\drivers\usbip_vhci_ude.sys usbip_vhci_ude.bak
 ren C:\Windows\System32\drivers\usbip_vhci.sys usbip_vhci.bak
 ```
-
-## 旧版 Windows：使用 com0com
-
-com0com 是另一个开源程序，可创建成对的交叉串口。只有当 Windows 过旧、无法使用 usbip-win2 时，FrameLab 才会使用它，且安装包中不附带它。
-
-> com0com 驱动发布于 2012 年，已不再更新。请只安装在测试电脑上。公司电脑或生产设备请先咨询 IT 部门，或使用两个交叉连接的 USB 转串口适配器。
-
-1. 打开{{Cổng ảo}}页，点击{{Mở trang tải com0com}}，下载 `com0com-3.0.0.0-i386-and-x64-signed.zip`。
-2. 解压后以管理员身份运行安装程序，并保留默认选项。
-3. 返回{{Cổng ảo}}页，点击{{Kiểm tra lại}}。
-4. 为每个设备点击{{Tạo cổng}}，并在 Windows 请求管理员权限时同意。显示的串口号就是软件需要打开的端口。
-
-如果该页报告代码 52，说明 Windows 阻止了驱动，通常是因为启用了安全启动：
-
-- 在 BIOS 中关闭安全启动可能有效，但会降低电脑的安全性。
-- 如果磁盘使用 BitLocker，关闭前请先保存恢复密钥，否则可能无法进入系统。
-- 不要为安装此驱动而开启 Windows 的 TESTSIGNING 模式。
-
-与 usbip-win2 的区别：
-
-- 即使设备未运行，串口也存在。此时软件可以打开串口，但收不到应答。
-- FrameLab 看不到软件设置的波特率和校验，因此设置错误时无法提示。在桥接中，请手动设置真实设备的波特率。
-- VID:PID 不起作用。
 
 # plugins | Plugins
 

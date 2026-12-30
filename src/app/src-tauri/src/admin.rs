@@ -12,7 +12,7 @@ use std::fs::File;
 use std::io::Read;
 use std::os::windows::fs::OpenOptionsExt;
 use std::os::windows::process::CommandExt;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::Command;
 use windows_sys::Win32::Foundation::{CloseHandle, ERROR_CANCELLED, GetLastError};
 use windows_sys::Win32::Storage::FileSystem::FILE_SHARE_READ;
@@ -35,9 +35,14 @@ const OLD_DRIVER: [(&str, &str); 7] = [
     ("usbip_vhci_ude.cat", "a0d905c5faa1849052d79e421e058108ffa074f5acbf4a467ce7716dcbc0accc"),
 ];
 
+/// Bộ cài com0com 3.0.0.0 bản có chữ ký, trong thư mục `driver-com0com`.
+const COM0COM: &str = "Setup_com0com_v3.0.0.0_W7_x64_signed.exe";
+const COM0COM_SHA256: &str = "26486b28604b49a9008c54feb11b9ece0008a8287ee5caf0bcf2a62f4317128f";
+
 const NO_USBIPD: i32 = 40;
 const NO_FIREWALL: i32 = 41;
 const NOT_BOUND: i32 = 42;
+const NOT_LOADED: i32 = 43;
 const NO_INSTALLER: i32 = 30;
 const BAD_INSTALLER: i32 = 31;
 /// Exit code mà bộ cài được yêu cầu dùng khi cần khởi động lại Windows.
@@ -54,6 +59,24 @@ pub fn can_install() -> bool {
     installer().is_some()
 }
 
+/// Chỉ dành cho Windows quá cũ cho usbip-win2.
+fn com0com_installer() -> Option<PathBuf> {
+    manage::unsupported()?;
+    Some(std::env::current_exe().ok()?.with_file_name("driver-com0com").join(COM0COM)).filter(|p| p.is_file())
+}
+
+pub fn can_install_com0com() -> bool {
+    com0com_installer().is_some()
+}
+
+/// Mở file và kiểm tra mã. Giữ file mở và cấm ghi tới khi dùng xong, để không ai thay được nó sau khi đã kiểm tra.
+fn original(path: &Path, sha256: &str) -> Result<File, i32> {
+    let mut file = File::options().read(true).share_mode(FILE_SHARE_READ).open(path).map_err(|_| NO_INSTALLER)?;
+    let mut bytes = Vec::new();
+    let same = file.read_to_end(&mut bytes).is_ok() && hex(&Sha256::digest(&bytes)) == sha256;
+    if same { Ok(file) } else { Err(BAD_INSTALLER) }
+}
+
 /// Phần chạy với quyền quản trị.
 pub fn run(args: impl Iterator<Item = String>) -> i32 {
     let args: Vec<String> = args.collect();
@@ -61,6 +84,7 @@ pub fn run(args: impl Iterator<Item = String>) -> i32 {
         Some("install") => install(),
         Some("install-old") => old_driver(true),
         Some("uninstall-old") => old_driver(false),
+        Some("install-com0com") => com0com(),
         Some("pair") => args.get(1).map_or(Refusal::NotOurs as i32, |i| manage::create_pair(i).err().map_or(0, |r| r as i32)),
         Some("ports") => ports(&args[1..]).err().map_or(0, |r| r as i32),
         Some("usb-bind") => usb("bind", &args[1..]),
@@ -86,7 +110,7 @@ fn usb(verb: &str, buses: &[String]) -> i32 {
     if done { 0 } else { NOT_BOUND }
 }
 
-fn hidden(exe: &std::path::Path) -> Command {
+fn hidden(exe: &Path) -> Command {
     let mut c = Command::new(exe);
     c.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
     c
@@ -101,12 +125,10 @@ fn close_port() -> bool {
 
 fn install() -> i32 {
     let Some(path) = installer() else { return NO_INSTALLER };
-    // Giữ file mở và cấm ghi tới khi cài xong, để không ai thay được nó sau khi đã kiểm tra.
-    let Ok(mut file) = File::options().read(true).share_mode(FILE_SHARE_READ).open(&path) else { return NO_INSTALLER };
-    let mut bytes = Vec::new();
-    if file.read_to_end(&mut bytes).is_err() || hex(&Sha256::digest(&bytes)) != INSTALLER_SHA256 {
-        return BAD_INSTALLER;
-    }
+    let _held = match original(&path, INSTALLER_SHA256) {
+        Ok(f) => f,
+        Err(code) => return code,
+    };
     let args = ["/SILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/SP-", "/RESTARTEXITCODE=3010"];
     match Command::new(&path).args(args).status().ok().and_then(|s| s.code()) {
         Some(0) => 0,
@@ -122,12 +144,10 @@ fn old_driver(install: bool) -> i32 {
     let Some(tool) = manage::old_tool() else { return NO_INSTALLER };
     let mut held = Vec::new();
     for (name, sha256) in OLD_DRIVER {
-        let Ok(mut file) = File::options().read(true).share_mode(FILE_SHARE_READ).open(tool.with_file_name(name)) else { return NO_INSTALLER };
-        let mut bytes = Vec::new();
-        if file.read_to_end(&mut bytes).is_err() || hex(&Sha256::digest(&bytes)) != sha256 {
-            return BAD_INSTALLER;
+        match original(&tool.with_file_name(name), sha256) {
+            Ok(f) => held.push(f),
+            Err(code) => return code,
         }
-        held.push(file);
     }
     let system = std::env::var_os("SystemRoot").map_or_else(|| PathBuf::from(r"C:\Windows"), PathBuf::from);
     // Loại UDE là loại được tác giả ưu tiên, nhưng cần phần này của Windows.
@@ -137,6 +157,26 @@ fn old_driver(install: bool) -> i32 {
         Some(0) => 0,
         // Đã cài từ trước, hoặc đã gỡ rồi.
         Some(_) if manage::old_driver_installed() == install => 0,
+        Some(c) => SETUP + c,
+        None => Refusal::Failed as i32,
+    }
+}
+
+/// Chép com0com vào máy mà không tạo sẵn cặp cổng nào, rồi mới đưa driver vào để Windows hỏi được người dùng.
+fn com0com() -> i32 {
+    let Some(path) = com0com_installer() else { return NO_INSTALLER };
+    if manage::com0com().is_some_and(|c| c.installed) {
+        return 0;
+    }
+    let _held = match original(&path, COM0COM_SHA256) {
+        Ok(f) => f,
+        Err(code) => return code,
+    };
+    let choices = [("SKIP_SETUP_PREINSTALL", "Y"), ("CNCA0_CNCB0_PORTS", "N"), ("COMX_COMX_PORTS", "N")];
+    let status = Command::new(&path).arg("/S").envs(choices.map(|(k, v)| (format!("CNC_INSTALL_{k}"), v))).status();
+    match status.ok().and_then(|s| s.code()) {
+        Some(0) if manage::load_com0com() => 0,
+        Some(0) => NOT_LOADED,
         Some(c) => SETUP + c,
         None => Refusal::Failed as i32,
     }
@@ -222,6 +262,15 @@ pub async fn change_old_driver(window: isize, install: bool) -> Result<(), Strin
     }
 }
 
+pub async fn install_com0com(window: isize) -> Result<(), String> {
+    match ask(window, vec!["install-com0com".into()]).await? {
+        0 => Ok(()),
+        NO_INSTALLER | BAD_INSTALLER => Err(ts!("Thư mục driver-com0com thiếu file hoặc có file không đúng bản gốc. Giải nén lại cả gói FrameLab", "The driver-com0com folder has a missing or changed file. Extract the whole FrameLab package again", "driver-com0com 文件夹中有文件缺失或被更改。请重新解压整个 FrameLab 包").into()),
+        NOT_LOADED => Err(ts!("Windows không nhận driver com0com, nên com0com đã được gỡ ra. Cài lại và chọn “Install” khi Windows hỏi", "Windows did not accept the com0com driver, so com0com was removed again. Install it again and choose “Install” when Windows asks", "Windows 未接受 com0com 驱动，因此已将 com0com 移除。请重新安装，并在 Windows 询问时选择“安装”").into()),
+        c => Err(tr!("Bộ cài com0com dừng với mã {}", "The com0com installer stopped with code {}", "com0com 安装程序以代码 {} 停止", c - SETUP)),
+    }
+}
+
 /// Tạo cặp cổng com0com cho thiết bị `owner` và trả về số COM của nó.
 pub async fn create_pair(window: isize, owner: &str) -> Result<String, String> {
     let instance = manage::instance_of(owner, None);
@@ -276,7 +325,7 @@ mod tests {
         assert_eq!(run(&["pair"]), Refusal::NotOurs as i32);
         assert_eq!(run(&["pair", r"COM0COM\CNCA0"]), Refusal::NotOurs as i32);
         assert_eq!(run(&["install"]), NO_INSTALLER);
-        assert_eq!([run(&["install-old"]), run(&["uninstall-old"])], [NO_INSTALLER; 2]);
+        assert_eq!(["install-old", "uninstall-old", "install-com0com"].map(|a| run(&[a])), [NO_INSTALLER; 3]);
         assert_eq!(run(&["usb-bind"]), Refusal::Failed as i32);
         assert_eq!(run(&["usb-bind", "--all"]), Refusal::Failed as i32);
     }

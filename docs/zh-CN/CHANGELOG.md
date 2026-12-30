@@ -2,6 +2,12 @@
 
 [Tiếng Việt](../../CHANGELOG.md) | [English](../en/CHANGELOG.md) | **简体中文**
 
+## 0.7.3（2026-12-30）
+
+- 早于 1903 的 Windows 10（如 LTSB 2016）：安装包已附带 com0com 3.0.0.0，在“虚拟串口”页点击一个按钮即可安装，无需下载。
+- 在这些电脑上，虚拟串口使用 com0com，旧版 usbip-win 驱动只负责其他机器的 USB 设备。此前安装 usbip-win 后 FrameLab 会忽略 com0com。如果您曾用 usbip-win 创建端口，请在安装 com0com 后重新创建；串口号可能改变。
+- Windows 10 1903 或更高版本没有变化，仍使用 usbip-win2。
+
 ## 0.7.2（2026-12-30）
 
 - 实验性：早于 1903 的 Windows 10（如 LTSB 2016）可通过随附的 usbip-win 0.3.6 驱动使用其他机器的 USB 设备和虚拟串口。在“虚拟串口”页安装和卸载。曾有人报告此驱动导致蓝屏，请先备份电脑并阅读帮助。较新的 Windows 仍使用 usbip-win2。

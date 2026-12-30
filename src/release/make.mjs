@@ -10,6 +10,7 @@ import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { signer } from "./key.mjs";
+import { com0com } from "./com0com.mjs";
 import { oldDriver } from "./usbip-win/build.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -75,6 +76,9 @@ function notices() {
     "",
     "The driver-old folder holds usbip-win 0.3.6, a separate program under GPL-3.0. Its licence and",
     "complete source code are in that folder (LICENSE.txt, source.zip).",
+    "",
+    "The driver-com0com folder holds com0com 3.0.0.0, a separate program under GPL-2.0 or later. Its licence",
+    "and complete source code are in that folder (LICENSE.txt, source.zip).",
     "", ...parts.map((p) => `${p.name} ${p.version}  |  ${p.license}  |  ${p.link}`),
     "", ...[...texts].flatMap(([text, users]) => [line, users.join(", "), line, text, ""]),
   ].join("\n").replace(/\n/g, "\r\n");
@@ -113,7 +117,7 @@ if (!existsSync(cab)) {
 }
 checkMicrosoft(cab);
 
-const older = await oldDriver(join(out, "cache"));
+const folders = { "driver-old": await oldDriver(join(out, "cache")), "driver-com0com": await com0com(join(out, "cache")) };
 
 const name = `FrameLab-${version}-x64`;
 const dir = join(out, name);
@@ -131,7 +135,7 @@ const store = join(src, "..", "plugins");
 execFileSync("node", [join(store, "index.mjs"), "--check"], { stdio: "inherit" });
 for (const f of ["index.json", ...JSON.parse(readFileSync(join(store, "index.json"), "utf8")).plugins.map((p) => `${p.id}/device.json`)]) cpSync(join(store, f), join(dir, "plugins", f));
 cpSync(cache, join(dir, "driver", driver.name));
-for (const f of readdirSync(older)) cpSync(join(older, f), join(dir, "driver-old", f));
+for (const [to, from] of Object.entries(folders)) cpSync(from, join(dir, to), { recursive: true });
 cpSync(webview, join(dir, "webview2", "MicrosoftEdgeWebview2Setup.exe"));
 cpSync(join(src, "..", "LICENSE"), join(dir, "LICENSE.txt"));
 cpSync(join(here, "usbip-win2-LICENSE.txt"), join(dir, "driver", "LICENSE.txt"));

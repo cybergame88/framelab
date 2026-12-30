@@ -5,7 +5,7 @@ import type { Com0com } from "./Ports";
 import { Check, tone } from "./ui";
 
 type Info = { version: string; author: string; repository: string; windows: string; webview: string | null; bundled: boolean; packaged: boolean; data: string; program: string };
-type Driver = { state: "ready"; version: string } | { state: "missing" } | { state: "broken"; why: string } | { state: "unsupported"; why: string; com0com: Com0com };
+type Driver = { com0com: Com0com | null } & ({ state: "ready"; version: string } | { state: "missing" } | { state: "broken"; why: string } | { state: "unsupported"; why: string });
 
 /** Phần đầu của THIRD-PARTY-NOTICES.txt: mỗi thành phần một dòng "tên bản | giấy phép | địa chỉ". */
 const components = (notices: string) =>
@@ -79,14 +79,16 @@ export function About() {
   }, []);
   if (!info) return <div className="page" />;
   const webview = !info.webview ? tr("không rõ") : info.bundled ? tr("{0} (kèm trong gói)", info.webview) : info.webview;
-  const drives = !driver ? "…" : driver.state === "ready" ? driver.version : driver.state === "missing" ? tr("chưa cài") : driver.state === "unsupported" ? (driver.com0com.installed ? `com0com ${driver.com0com.version ?? ""}` : tr("cần Windows 10 1903 trở lên")) : driver.why;
+  const drives = !driver ? "…" : driver.state === "ready" ? driver.version : driver.state === "missing" ? tr("chưa cài") : driver.state === "unsupported" ? (driver.com0com?.installed ? "" : tr("cần Windows 10 1903 trở lên")) : driver.why;
+  const com0com = driver?.com0com;
+  const both = [drives, com0com?.installed && `com0com ${com0com.version ?? ""}`].filter(Boolean).join(", ");
   const copy = async () => {
     // Không có đường dẫn nào, vì chúng thường chứa tên người dùng Windows.
     const p = get().project;
     const lines = [
       `FrameLab ${info.version}`, info.windows, `WebView2 ${info.webview ?? "?"}${info.bundled ? " (bundled)" : ""}`,
       `usbip-win2 ${!driver ? "?" : driver.state === "ready" ? driver.version : driver.state}`,
-      ...(driver?.state === "unsupported" ? [`com0com ${driver.com0com.installed ? (driver.com0com.version ?? "?") : "missing"}${driver.com0com.problem ? " (problem)" : ""}, secure boot ${driver.com0com.secureBoot ?? "none"}`] : []),
+      ...(com0com ? [`com0com ${com0com.installed ? (com0com.version ?? "?") : "missing"}${com0com.problem ? " (problem)" : ""}, secure boot ${com0com.secureBoot ?? "none"}`] : []),
       `language ${language()}`,
       `devices ${p.devices?.length ?? 0}, bridges ${p.bridges?.length ?? 0}, running ${Object.keys(get().running).length}`,
     ];
@@ -127,7 +129,7 @@ export function About() {
           <div><dt>{tr("Phiên bản")}</dt><dd>{info.version}</dd></div>
           <div><dt>Windows</dt><dd>{info.windows}</dd></div>
           <div><dt>WebView2</dt><dd>{webview}</dd></div>
-          <div><dt>{tr("Driver cổng COM ảo")}</dt><dd>{drives}</dd></div>
+          <div><dt>{tr("Driver cổng COM ảo")}</dt><dd>{both}</dd></div>
           <div><dt>{tr("Thư mục chương trình")}</dt><dd className="mono">{info.program}</dd></div>
           <div><dt>{tr("Thư mục dữ liệu")}</dt><dd className="mono">{info.data}</dd></div>
         </dl>

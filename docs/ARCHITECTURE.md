@@ -15,7 +15,7 @@ flowchart TB
   IO <-. "P2P qua iroh, có mã hoá" .-> REMOTE["FrameLab ở máy khác"]
 ```
 
-Trên Windows cũ hơn 10 1903, phần driver ở trên được thay bằng một cặp cổng com0com nếu máy đã cài: FrameLab mở đầu `FL…`, phần mềm mở đầu mang số COM (`com0com.rs`).
+Trên Windows cũ hơn 10 1903, phần driver ở trên được thay bằng một cặp cổng com0com (bộ cài kèm trong gói): FrameLab mở đầu `FL…`, phần mềm mở đầu mang số COM (`com0com.rs`).
 
 ## Các phần
 

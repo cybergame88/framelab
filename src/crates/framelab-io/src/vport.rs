@@ -131,9 +131,13 @@ pub async fn start(owner: &str, cfg: &Serial, hub: Hub) -> io::Result<(String, J
 
 /// Chương trình điều khiển driver: usbip-win2 nếu có, không thì bản usbip-win cũ dành cho Windows cũ.
 pub fn exe() -> PathBuf {
-    let programs = std::env::var_os("ProgramFiles").unwrap_or(r"C:\Program Files".into());
-    let new = PathBuf::from(programs).join(r"USBip\usbip.exe");
+    let new = usbip_win2();
     if new.is_file() { new } else { old_exe().unwrap_or(new) }
+}
+
+pub fn usbip_win2() -> PathBuf {
+    let programs = std::env::var_os("ProgramFiles").unwrap_or(r"C:\Program Files".into());
+    PathBuf::from(programs).join(r"USBip\usbip.exe")
 }
 
 /// usbip-win 0.3.6, nằm cạnh ứng dụng, dành cho Windows quá cũ cho usbip-win2.

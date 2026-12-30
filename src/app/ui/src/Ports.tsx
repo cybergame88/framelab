@@ -4,7 +4,7 @@ import type { Project, Transport } from "./model";
 import { call, set, toast, useStore, type View } from "./store";
 import { IconButton, tone } from "./ui";
 
-type Driver = { old: boolean | null } & ({ state: "ready"; version: string; canInstall: boolean } | { state: "missing"; canInstall: boolean } | { state: "broken"; why: string; canInstall: boolean } | { state: "unsupported"; why: string; com0com: Com0com; canInstall: boolean });
+type Driver = { old: boolean | null; com0com: Com0com | null; canInstallCom0com: boolean } & ({ state: "ready"; version: string; canInstall: boolean } | { state: "missing"; canInstall: boolean } | { state: "broken"; why: string; canInstall: boolean } | { state: "unsupported"; why: string; canInstall: boolean });
 export type Com0com = { installed: boolean; version: string | null; problem: string | null; secureBoot: boolean | null };
 type Known = { instance: string; com: string; owner: string; present: boolean };
 type Virtual = { ports: Known[]; instances: string[]; taken: Record<string, string>; pairs: boolean };
@@ -24,13 +24,14 @@ function ownersOf(p: Project): Owner[] {
 const number = (com: string) => Number(com.slice(3));
 
 /** Chỉ hiện khi Windows quá cũ cho usbip-win2. */
-function Com0comPart({ state }: { state: Com0com }) {
+function Com0comPart({ state, old, canInstall, busy, install }: { state: Com0com; old: boolean; canInstall: boolean; busy: boolean; install: () => void }) {
   const works = state.installed && !state.problem;
   return (
     <>
+      <h3>{tr("Cổng COM ảo: com0com")}</h3>
       {works && (
         <>
-          <p>{tr("Máy này dùng com0com {0} để tạo cổng COM ảo.", state.version ?? "")}</p>
+          <p className="ok">{tr("Máy này dùng com0com {0} để tạo cổng COM ảo.", state.version ?? "")}</p>
           <ul>
             <li>{tr("Bấm “Tạo cổng” cho từng thiết bị trước khi chạy lần đầu. Windows sẽ hỏi quyền quản trị.")}</li>
             <li>{tr("Cổng COM có mặt cả khi thiết bị không chạy. Lúc đó phần mềm mở được cổng nhưng không nhận được trả lời.")}</li>
@@ -42,26 +43,21 @@ function Com0comPart({ state }: { state: Com0com }) {
       {state.problem && <p className="errors">{state.problem}</p>}
       {!works && (
         <>
-          <h3>{tr("Cổng COM ảo bằng com0com")}</h3>
-          <p>{tr("com0com là chương trình mã nguồn mở khác (GPL-2.0), không kèm trong FrameLab. Cài xong thì FrameLab tự dùng nó để tạo cổng COM ảo.")}</p>
+          {!state.installed && <p>{tr("com0com 3.0.0.0 là chương trình mã nguồn mở khác (GPL-2.0), kèm trong gói. Cài xong thì FrameLab tự dùng nó để tạo cổng COM ảo.")}</p>}
+          {!state.installed && old && <p className="note">{tr("Chưa có com0com nên cổng COM ảo đang dùng tạm driver usbip-win. Cài com0com xong, hãy tạo lại cổng; số COM có thể khác trước.")}</p>}
           {state.secureBoot && <p className="errors">{tr("Secure Boot đang bật trên máy này, nên Windows có thể chặn driver com0com (Code 52).")}</p>}
           <ul>
-            <li>{tr("Driver này có từ năm 2012 và không còn được cập nhật. Chỉ nên cài trên máy dùng để thử, không cài trên máy sản xuất.")}</li>
-            <li>{tr("Máy của công ty: hỏi bộ phận IT trước khi cài driver hoặc đổi Secure Boot.")}</li>
+            <li>{tr("Driver này có từ năm 2012 và không còn được cập nhật. Máy của công ty: hỏi bộ phận IT trước khi cài driver hoặc đổi Secure Boot.")}</li>
             <li>{tr("Tắt Secure Boot làm máy kém an toàn hơn. Nếu ổ đĩa dùng BitLocker, lưu khoá khôi phục trước, nếu không có thể không mở được máy.")}</li>
             <li>{tr("Không bật chế độ TESTSIGNING để cài driver này.")}</li>
             <li>{tr("Hai bộ chuyển USB-COM nối chéo là cách an toàn hơn, không cần driver này.")}</li>
           </ul>
-          {!state.installed && (
+          {!state.installed && (canInstall ? (
             <>
-              <ol>
-                <li>{tr("Mở trang tải của com0com và tải file {0}.", "com0com-3.0.0.0-i386-and-x64-signed.zip")}</li>
-                <li>{tr("Giải nén, chạy bộ cài bằng quyền quản trị và giữ nguyên các lựa chọn.")}</li>
-                <li>{tr("Quay lại đây và bấm “Kiểm tra lại”.")}</li>
-              </ol>
-              <button type="button" onClick={() => call("open_page", { page: "com0com" })}>{tr("Mở trang tải com0com")}</button>
+              <button type="button" className={tone("go", busy)} disabled={busy} onClick={install}>{busy ? tr("Đang làm…") : tr("Cài com0com")}</button>
+              <p className="note">{tr("Windows sẽ hỏi quyền quản trị, rồi hỏi có cài driver của CyberCircuits không: chọn “Install”.")}</p>
             </>
-          )}
+          ) : <p className="note">{tr("Không thấy bộ cài com0com cạnh ứng dụng. Giải nén lại cả gói FrameLab.")}</p>)}
         </>
       )}
     </>
@@ -69,11 +65,13 @@ function Com0comPart({ state }: { state: Com0com }) {
 }
 
 /** Driver usbip-win kèm trong gói, chỉ có ở Windows quá cũ cho usbip-win2. */
-function OldDriver({ installed, busy, change }: { installed: boolean; busy: boolean; change: (install: boolean) => void }) {
+function OldDriver({ installed, ready, why, busy, change }: { installed: boolean; ready: boolean; why: string; busy: boolean; change: (install: boolean) => void }) {
   return (
     <>
-      <h3>{tr("Driver cho Windows cũ (thử nghiệm)")}</h3>
-      <p>{tr("usbip-win 0.3.6 là chương trình mã nguồn mở khác (GPL-3.0), kèm trong gói, driver do Microsoft ký. Nó cho phép dùng thiết bị USB ở máy khác và cổng COM ảo trên Windows này.")}</p>
+      <h3>{tr("Thiết bị USB ở máy khác: usbip-win (thử nghiệm)")}</h3>
+      {ready && <p className="ok">{tr("Driver cũ usbip-win đang chạy.")}</p>}
+      {why && <p className="errors">{why}</p>}
+      <p>{tr("usbip-win 0.3.6 là chương trình mã nguồn mở khác (GPL-3.0), kèm trong gói, driver do Microsoft ký. Chỉ cần cài khi muốn cắm thiết bị USB của máy khác vào máy này.")}</p>
       <ul>
         <li>{tr("Có người từng báo driver này gây màn hình xanh. Sao lưu máy, lưu mọi việc và dừng máy móc trước khi cài.")}</li>
         <li>{tr("Nếu Windows không khởi động được sau khi cài thì gỡ driver trong Safe Mode. Đọc cách làm trong Hướng dẫn trước khi cài.")}</li>
@@ -104,31 +102,31 @@ function DriverSection({ stamp }: { stamp: number }) {
     await read();
     setBusy(false);
   };
+  const installCom0com = async () => {
+    setBusy(true);
+    await call("install_com0com");
+    await read();
+    setBusy(false);
+  };
   if (!driver) return <p className="note">{tr("Đang kiểm tra driver…")}</p>;
+  if (driver.com0com) {
+    const old = driver.old ?? false;
+    return (
+      <>
+        <p className="note">{tr("Windows của máy này quá cũ cho usbip-win2, nên FrameLab dùng hai driver riêng. Chỉ cài phần bạn cần. TCP, cổng COM có sẵn và việc chia sẻ thiết bị của máy này không cần driver nào.")}</p>
+        <Com0comPart state={driver.com0com} old={old} canInstall={driver.canInstallCom0com} busy={busy} install={installCom0com} />
+        {driver.old !== null && <OldDriver installed={old} ready={driver.state === "ready"} why={driver.state === "broken" ? driver.why : ""} busy={busy} change={changeOld} />}
+        <button type="button" disabled={busy} onClick={read}>{tr("Kiểm tra lại")}</button>
+      </>
+    );
+  }
   return (
     <>
-      {driver.state === "ready" && <p className="ok">{driver.old ? tr("Driver cũ usbip-win đang chạy.") : tr("Driver usbip-win2 {0} đang chạy tốt.", driver.version)}</p>}
+      {driver.state === "ready" && <p className="ok">{tr("Driver usbip-win2 {0} đang chạy tốt.", driver.version)}</p>}
       {driver.state === "missing" && <p className="errors">{tr("Máy này chưa có driver usbip-win2, nên chưa tạo được cổng COM ảo. TCP và cổng COM có sẵn vẫn dùng được.")}</p>}
       {driver.state === "broken" && <p className="errors">{driver.why}</p>}
-      {driver.state === "unsupported" && <p className={driver.com0com.installed && !driver.com0com.problem ? "note" : "errors"}>{driver.why}</p>}
       {restart && driver.state !== "ready" && <p className="errors">{tr("Đã cài driver. Khởi động lại Windows để dùng.")}</p>}
-      {driver.old !== null && driver.old !== undefined && <OldDriver installed={driver.old} busy={busy} change={changeOld} />}
-      {driver.state === "unsupported" && (
-        <>
-          {(!driver.com0com.installed || driver.com0com.problem) && (
-            <>
-              <p>{tr("Trên máy này vẫn dùng được:")}</p>
-              <ul>
-                <li>{tr("TCP server, TCP client và cầu nối, nếu phần mềm nói chuyện được qua TCP.")}</li>
-                <li>{tr("Cổng COM có sẵn: cắm hai bộ chuyển USB-COM nối chéo TX với RX. FrameLab mở một cổng, phần mềm mở cổng kia.")}</li>
-                <li>{tr("Chia sẻ thiết bị thật đang cắm ở máy này cho máy khác.")}</li>
-              </ul>
-            </>
-          )}
-          <Com0comPart state={driver.com0com} />
-        </>
-      )}
-      {driver.state !== "ready" && driver.state !== "unsupported" && !driver.old && (driver.canInstall ? (
+      {driver.state !== "ready" && (driver.canInstall ? (
         <>
           <button type="button" className={tone("go", busy)} disabled={busy} onClick={install}>{busy ? tr("Đang cài…") : driver.state === "missing" ? tr("Cài driver") : tr("Cài lại driver")}</button>
           <p className="note">{tr("Windows sẽ hỏi quyền quản trị. Trong lúc cài, các thiết bị USB mất kết nối vài giây, nên hãy dừng việc đang chạy qua USB trước.")}</p>

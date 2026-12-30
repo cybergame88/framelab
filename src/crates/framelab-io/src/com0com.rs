@@ -1,7 +1,7 @@
 //! Cổng COM ảo bằng com0com, chỉ dùng khi Windows quá cũ cho usbip-win2.
 //!
-//! com0com là chương trình riêng (GPL-2.0) do người dùng tự cài; FrameLab chỉ gọi `setupc.exe` của
-//! nó. Mỗi cổng là một cặp nối chéo: FrameLab mở đầu mang tên `FL…`, phần mềm mở đầu mang số COM.
+//! com0com là chương trình riêng (GPL-2.0), có bộ cài kèm trong gói; FrameLab chỉ gọi `setupc.exe`
+//! của nó. Mỗi cổng là một cặp nối chéo: FrameLab mở đầu mang tên `FL…`, phần mềm mở đầu mang số COM.
 //! Tên `FL…` tính từ tên thiết bị, nên nhận ra được cặp nào của thiết bị nào mà không cần ghi lại.
 
 use crate::link::Hub;
@@ -48,9 +48,41 @@ pub(crate) struct Pair {
     pub com: String,
 }
 
-/// Máy này dùng com0com cho cổng ảo: usbip-win2 không chạy được và com0com đã cài.
+/// Máy này dùng com0com cho cổng ảo: usbip-win2 không chạy được và com0com đã cài. Driver usbip-win cũ, nếu có,
+/// chỉ lo thiết bị USB; nó chỉ làm thay khi Windows chặn hẳn com0com.
 pub fn chosen() -> bool {
-    !vport::exe().is_file() && vport::unsupported().is_some() && setup_program().is_some()
+    !vport::usbip_win2().is_file()
+        && vport::unsupported().is_some()
+        && setup_program().is_some()
+        && !(vport::old_driver_installed() && failure() == Some(manage::NOT_SIGNED))
+}
+
+/// Lý do chưa tạo được cổng COM ảo trên Windows cũ, khi máy không có driver nào.
+pub(crate) fn missing() -> Option<io::Error> {
+    (vport::unsupported().is_some() && !vport::exe().is_file()).then(|| io::Error::new(io::ErrorKind::NotFound, ts!(
+        "Windows của máy này cần com0com để có cổng COM ảo. Mở trang “Cổng ảo” của FrameLab để cài",
+        "Windows on this computer needs com0com for virtual COM ports. Open the “Virtual ports” page in FrameLab to install it",
+        "此电脑的 Windows 需要 com0com 才能使用虚拟串口。请在 FrameLab 的“虚拟串口”页面安装"
+    )))
+}
+
+/// Đưa driver của com0com vừa cài vào Windows. Không dùng `--silent`: khi đó Windows không hỏi người dùng mà
+/// từ chối luôn driver của nhà phát hành chưa được tin. Không được thì gỡ com0com ra, để lần sau cài lại từ đầu.
+/// Cần quyền quản trị.
+pub fn load_driver() -> bool {
+    use std::os::windows::process::CommandExt;
+    let Some(exe) = setup_program() else { return false };
+    let Some(dir) = exe.parent() else { return false };
+    let run = |c: &mut Command| c.current_dir(dir).creation_flags(0x0800_0000).status().is_ok_and(|s| s.success());
+    if run(Command::new(&exe).arg("preinstall")) {
+        return true;
+    }
+    let remove = dir.join("uninstall.exe");
+    // `_?=` để trình gỡ chạy tại chỗ nên chờ được nó. NSIS cần đường dẫn này ở cuối và không có dấu ngoặc.
+    run(Command::new(&remove).raw_arg(format!("/S _?={}", dir.display())));
+    let _ = std::fs::remove_file(remove);
+    let _ = std::fs::remove_dir(dir);
+    false
 }
 
 fn setup_program() -> Option<PathBuf> {
