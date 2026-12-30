@@ -44,6 +44,7 @@ plugins/
 | `name`, `kind`, `description` | Theo ngôn ngữ. Bắt buộc có `en`, nên có đủ `vi` và `zh` |
 | `manufacturer` | Tên hãng, giống nhau trong cả thư mục hãng |
 | `model`, `connection` | Không bắt buộc: mẫu máy và cách nối của máy thật |
+| `usb` | Không bắt buộc: danh sách `VID:PID` của máy thật, chữ hoa, ví dụ `["1EAB:1D06"]`. FrameLab dùng nó để gợi ý model khi thiết bị được cắm vào. Chỉ ghi mã đọc được từ máy thật |
 | `version` | Tăng mỗi khi sửa thiết bị |
 | `needs` | Không bắt buộc: phiên bản FrameLab cũ nhất đọc được `device.json` |
 | `texts` | Không bắt buộc: bản dịch những chữ có trong `device.json`, như tên thiết bị, trạng thái, nút |

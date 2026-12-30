@@ -150,6 +150,8 @@ The COM port appears in Windows when you run the device and disappears when you 
 - Choose the port, then the same baud rate, data bits, parity and stop bits as the other side. Most devices use 9600, 8, no parity, 1.
 - For a speed that is not in the list, choose {{Khác…}} and enter the number.
 - The list shows {{{0} (nhận theo thiết bị USB)|COM5}} when FrameLab recognises the USB adapter. Choose that line and it stays the right device even if its COM number changes.
+- The name is the one the device reports when plugged in, with its maker when known. A USB to COM adapter only reports its chip, not what is connected behind it. "Possibly" is a hint from the USB id, because several models can share one.
+- Not sure which port? Press {{Tìm bằng cách rút/cắm}}, unplug the device and plug it back in. FrameLab selects the port that just appeared.
 - Only one program can open a COM port. Close any other program that is using it first.
 - Connecting two computers with RS-232 needs a null-modem (crossed) cable: TX on one side to RX on the other.
 
@@ -785,6 +787,7 @@ The machine with the device:
 
 1. Install usbipd-win. {{Thiết bị USB}} on the {{Từ xa}} page has a button that opens the download page. Needs Windows 10 1809 or later.
 2. Choose the device under {{Thêm thiết bị USB…}}, then click {{Bắt đầu chia sẻ}}. The first time, Windows asks for administrator rights.
+   The name in the list is the one the device reports; if you are not sure, press {{Tìm bằng cách rút/cắm}}, then unplug the device and plug it back in.
 3. Create an invite code with {{điều khiển}} access. USB devices cannot be shared view-only.
 
 The machine using the device:

@@ -362,7 +362,7 @@
       },
       "manufacturer": "Newland",
       "model": "NLS-EM27",
-      "version": "1.0.2",
+      "version": "1.0.3",
       "author": "Manh Nguyen",
       "kind": {
         "vi": "Máy quét mã vạch",
@@ -375,6 +375,9 @@
         "zh": "以 Newland EM27 扫码器为原型的示例设备。接收 @SCNENA1 等文本配置命令以开启读码，然后发送变量 barcode 中设置的条码。其回复已与真实设备核对。"
       },
       "connection": "USB CDC, 9600 8N1",
+      "usb": [
+        "1EAB:1D06"
+      ],
       "texts": {
         "Máy quét EM27": {
           "en": "EM27 scanner",

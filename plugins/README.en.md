@@ -44,6 +44,7 @@ plugins/
 | `name`, `kind`, `description` | By language. `en` is required; please add `vi` and `zh` if you can |
 | `manufacturer` | Name of the manufacturer, the same throughout its folder |
 | `model`, `connection` | Optional: the model and how the real device connects |
+| `usb` | Optional: the `VID:PID` list of the real device in capitals, such as `["1EAB:1D06"]`. FrameLab uses it to suggest the model when the device is plugged in. Only list ids read from a real device |
 | `version` | Increase it whenever the device changes |
 | `needs` | Optional: the oldest FrameLab version that can read `device.json` |
 | `texts` | Optional: translations of text found in `device.json`, such as names of the device, states and buttons |

@@ -51,7 +51,7 @@ async function run(lang, tcp) {
   await p.evaluate((label) => {
     const known = [{ instance: "a", com: "COM11", owner: label, present: false }, { instance: "b", com: "COM12", owner: "PLC", present: false }];
     const sample = {
-      list_ports: [{ name: "COM5", description: "USB Serial Port", reference: "usb:0403:6001" }],
+      list_ports: [{ name: "COM5", description: "FT232R USB UART · FTDI", driver: "USB Serial Port", reference: "usb:0403:6001" }],
       driver: { state: "ready", version: "0.9.8.1", canInstall: true },
       virtual_ports: { ports: known, instances: ["a"], taken: { 5: "USB Serial Port" } },
     };

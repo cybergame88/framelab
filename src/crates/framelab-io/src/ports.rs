@@ -6,7 +6,10 @@ use std::io;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Port {
     pub name: String,
+    /// Tên dễ nhận ra nhất, để người dùng đọc.
     pub description: String,
+    /// Tên Windows đặt theo driver, không có số COM.
+    pub driver: String,
     pub usb: Option<UsbId>,
     /// Dùng driver `usbser` có sẵn của Windows (USB CDC).
     pub cdc: bool,
@@ -93,9 +96,11 @@ pub fn list() -> io::Result<Vec<Port>> {
                 if let Some(u) = usb.as_mut().filter(|u| u.serial.is_none() && device.contains("&MI_")) {
                     u.serial = parent_serial(&bus_key, &device, &instance);
                 }
-                let description = key.get_string("FriendlyName").unwrap_or_default();
+                let driver = key.get_string("FriendlyName").unwrap_or_default();
+                let description = crate::names::of(&format!(r"{bus}\{device}\{instance}"), &driver).label();
+                let driver = driver.split(" (COM").next().unwrap_or_default().to_string();
                 let cdc = key.get_string("Service").is_ok_and(|s| s.eq_ignore_ascii_case("usbser"));
-                out.push(Port { name, description, usb, cdc });
+                out.push(Port { name, description, driver, usb, cdc });
             }
         }
     }
@@ -106,7 +111,7 @@ pub fn list() -> io::Result<Vec<Port>> {
                 && !crate::com0com::ours(&name) // đầu của FrameLab, phần mềm khác không cần mở
                 && !out.iter().any(|p| p.name == name)
             {
-                out.push(Port { name, description: String::new(), usb: None, cdc: false });
+                out.push(Port { name, description: String::new(), driver: String::new(), usb: None, cdc: false });
             }
         }
     }
@@ -152,7 +157,7 @@ pub(crate) fn present(instance_id: &str) -> bool {
 #[cfg(not(windows))]
 pub fn list() -> io::Result<Vec<Port>> {
     let ports = serial2_tokio::SerialPort::available_ports()?;
-    Ok(ports.into_iter().map(|p| Port { name: p.display().to_string(), description: String::new(), usb: None, cdc: false }).collect())
+    Ok(ports.into_iter().map(|p| Port { name: p.display().to_string(), description: String::new(), driver: String::new(), usb: None, cdc: false }).collect())
 }
 
 #[cfg(test)]
@@ -175,6 +180,7 @@ mod tests {
         let port = |name: &str, serial: Option<&str>| Port {
             name: name.into(),
             description: String::new(),
+            driver: String::new(),
             usb: Some(UsbId { vid: 0x0403, pid: 0x6001, serial: serial.map(Into::into) }),
             cdc: false,
         };

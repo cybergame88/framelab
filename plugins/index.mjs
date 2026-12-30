@@ -20,11 +20,12 @@ for (const maker of dirs(here)) for (const device of dirs(join(here, maker))) {
   if (!existsSync(info) || !existsSync(project)) { bad("cần có plugin.json và device.json"); continue; }
   let p, d;
   try { p = JSON.parse(text(info)); d = JSON.parse(text(project)); } catch (e) { bad(e.message); continue; }
-  const known = ["name", "manufacturer", "model", "version", "author", "kind", "description", "connection", "needs", "texts"];
+  const known = ["name", "manufacturer", "model", "version", "author", "kind", "description", "connection", "usb", "needs", "texts"];
   for (const k of Object.keys(p)) if (!known.includes(k)) bad(`không có mục '${k}'`);
   for (const k of ["name", "kind", "description"]) if (!p[k]?.en) bad(`${k} cần có ít nhất tiếng Anh (en)`);
   for (const k of ["manufacturer", "author"]) if (typeof p[k] !== "string" || !p[k].trim()) bad(`thiếu ${k}`);
   for (const k of ["version", ...(p.needs ? ["needs"] : [])]) if (!/^\d+\.\d+\.\d+$/.test(p[k] ?? "")) bad(`${k} phải có dạng 1.0.0`);
+  if (p.usb && !(Array.isArray(p.usb) && p.model && p.usb.every((u) => /^[0-9A-F]{4}:[0-9A-F]{4}$/.test(u)))) bad("usb phải là danh sách mã như \"1EAB:1D06\", và cần có model");
   if (d.devices?.length !== 1 || d.bridges?.length) bad("device.json phải có đúng một thiết bị và không có cầu nối");
   if (d.devices?.[0]?.record) bad("bỏ 'record' khỏi device.json");
   for (const t of Object.keys(p.texts ?? {})) if (!text(project).includes(JSON.stringify(t))) bad(`texts: không có chữ '${t}' trong device.json`);

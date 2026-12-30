@@ -163,7 +163,8 @@ async fn list_usb() -> Result<(), String> {
     for d in &devices {
         let state = if d.bound { ts!("chia sẻ được", "can be shared", "可共享") } else { ts!("chưa bind", "not bound", "未绑定") };
         let risk = if d.risk.is_some() { ts!("  CẨN THẬN: bàn phím, chuột, ổ đĩa hoặc mạng", "  CAREFUL: keyboard, mouse, disk or network", "  注意：键盘、鼠标、磁盘或网络") } else { "" };
-        println!("{:<6} {}  {}  [{state}]{risk}\n       \"instance\": {:?}", d.bus, d.id, d.name, d.instance);
+        let parts = if d.parts.is_empty() { String::new() } else { format!(" ({})", d.parts.join(", ")) };
+        println!("{:<6} {}  {}{parts}  [{state}]{risk}\n       \"instance\": {:?}", d.bus, d.id, d.label, d.instance);
     }
     println!("\n{}", ts!(
         "Trước khi chia sẻ, chạy một lần bằng quyền quản trị:

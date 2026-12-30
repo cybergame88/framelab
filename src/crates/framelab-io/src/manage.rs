@@ -7,7 +7,7 @@ pub use crate::com0com::chosen as uses_com0com;
 pub use crate::vport::unsupported;
 
 use crate::link::{Hub, Link};
-use crate::{LogSink, com0com, ports, vport};
+use crate::{LogSink, com0com, names, ports, vport};
 use framelab_core::config::{Serial, Transport};
 use framelab_core::{tr, ts};
 use serde::Serialize;
@@ -60,7 +60,7 @@ fn number(com: &str) -> Option<u16> {
 }
 
 /// Thiết bị mang số seri do `vport` đặt, hoặc của bản thử nghiệm đầu tiên.
-fn ours(instance: &str) -> bool {
+pub(crate) fn ours(instance: &str) -> bool {
     let parts: Vec<_> = instance.split('\\').collect();
     let ["USB", id, serial] = parts[..] else { return false };
     let hex = |s: &str, n: usize| s.len() == n && s.bytes().all(|b| b.is_ascii_hexdigit());
@@ -126,16 +126,17 @@ pub fn taken() -> io::Result<BTreeMap<u16, String>> {
     let mut out = BTreeMap::new();
     let root = LOCAL_MACHINE.open(ENUM).map_err(io::Error::other)?;
     for bus in children(&root) {
-        let Ok(bus) = root.open(bus) else { continue };
-        for device in children(&bus) {
-            let Ok(device) = bus.open(device) else { continue };
+        let Ok(bus_key) = root.open(&bus) else { continue };
+        for device_id in children(&bus_key) {
+            let Ok(device) = bus_key.open(&device_id) else { continue };
             for instance in children(&device) {
-                let Ok(key) = device.open(instance) else { continue };
+                let Ok(key) = device.open(&instance) else { continue };
                 let com = key.open("Device Parameters").and_then(|p| p.get_string("PortName"));
                 let Some(n) = com.ok().and_then(|c| number(&c)) else { continue };
-                let name = key.get_string("FriendlyName").unwrap_or_default();
-                let name = name.split(" (COM").next().unwrap_or_default();
-                out.entry(n).or_insert_with(|| if name.is_empty() { ts!("thiết bị khác", "another device", "其他设备").into() } else { name.into() });
+                out.entry(n).or_insert_with(|| {
+                    let name = names::of(&format!(r"{bus}\{device_id}\{instance}"), &key.get_string("FriendlyName").unwrap_or_default()).label();
+                    if name.is_empty() { ts!("thiết bị khác", "another device", "其他设备").into() } else { name }
+                });
             }
         }
     }

@@ -1,8 +1,9 @@
 import { tr } from "./i18n";
 import { useEffect } from "react";
 import type { Device, Framing, Options, Transport } from "./model";
+import { Finder, portText, readPorts } from "./Finder";
 import { HelpButton } from "./Help";
-import { editDevice, loadRemote, set, setupText, useStore } from "./store";
+import { editDevice, getPort, loadRemote, set, setupText, useStore } from "./store";
 import { Baud, Check, Errors, Hex, Num, Row, Select, Text } from "./ui";
 
 const kinds = (): Options => [
@@ -61,6 +62,13 @@ function LineForm({ value: s, put }: { value: Serial | Rfc2217; put: (change: Pa
   );
 }
 
+/** Chi tiết của cổng đang chọn, để phân biệt hai thiết bị giống nhau. */
+export function PortNote({ port }: { port: string }) {
+  const p = useStore((s) => s.ports).find((p) => p.reference === port || p.name === port);
+  const text = p && [p.description, p.reference, p.driver && !p.description.includes(p.driver) && tr("driver: {0}", p.driver)].filter(Boolean).join(" · ");
+  return text ? <p className="note">{text}</p> : null;
+}
+
 /** `near`: chỉ những kiểu mà phần mềm ở máy này mở được. */
 export function TransportForm({ value, onChange, disabled, near }: { near?: boolean; value: Transport; onChange: (t: Transport, key?: string) => void; disabled?: boolean }) {
   const ports = useStore((s) => s.ports);
@@ -78,7 +86,7 @@ export function TransportForm({ value, onChange, disabled, near }: { near?: bool
   const s = value as Serial;
   const put = (change: Partial<Serial>, key = "") => onChange({ ...s, ...change }, key);
   const portOptions: Options = ports.flatMap((p) => {
-    const text = `${p.name}  ${p.description}`;
+    const text = portText(p);
     const byName: [string, string] = [p.name, text];
     return p.reference ? [[p.reference, tr("{0} (nhận theo thiết bị USB)", text)] as [string, string], byName] : [byName];
   });
@@ -115,6 +123,8 @@ export function TransportForm({ value, onChange, disabled, near }: { near?: bool
       {kind === "serial" && (
         <>
           <Row label={tr("Cổng")}><Select label={tr("Cổng")} value={s.port} options={portOptions} onChange={(port) => put({ port })} /></Row>
+          <PortNote port={s.port} />
+          {!disabled && <Finder list={readPorts} onFound={(name) => { const p = getPort(name); if (p) put({ port: p.reference ?? p.name }); }} />}
           <LineForm value={s} put={put} />
         </>
       )}

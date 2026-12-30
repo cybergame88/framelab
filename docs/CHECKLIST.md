@@ -138,6 +138,10 @@ Có từ bản 0.7.0. Hướng đi: usbipd-win (người dùng tự cài) ở m�
 - [x] Nhớ đúng thiết bị theo tên trong Windows (VID:PID và số seri), tự cắm lại khi có mạng và khi mở lại ứng dụng
 - [x] Xin nhường thiết bị (có test engine)
 - [x] Hướng dẫn ba ngôn ngữ
+- [x] Tên dễ nhận ra cho thiết bị USB và cổng COM: tên thiết bị tự khai, hãng, gợi ý model từ kho plugin, tên thiết bị Bluetooth (đã xem với EM27, CH340, webcam thật)
+- [x] Tìm thiết bị bằng cách rút/cắm (có test với usbipd giả)
+- [ ] Tìm bằng cách rút/cắm với thiết bị thật
+- [ ] Tên USB giữ nguyên khi thiết bị đang được chia sẻ qua usbipd-win thật
 - [ ] Danh sách thiết bị đã thử
 - [ ] **Nghiệm thu:** dùng một thiết bị USB thật ở mạng khác bằng phần mềm của hãng
 

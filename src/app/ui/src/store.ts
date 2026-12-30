@@ -42,7 +42,7 @@ export type LogRow = {
   id: number; t: number; item: string; kind: string; who: string | null; message: string | null; text: string; hex: string | null;
   fired: [string | null, number] | null;
 };
-export type Port = { name: string; description: string; reference: string | null };
+export type Port = { name: string; description: string; driver: string; reference: string | null };
 export type Tab = "connection" | "messages" | "flow" | "control";
 export type View = { page: "topology" } | { page: "replay" } | { page: "remote" } | { page: "ports" } | { page: "plugins" } | { page: "help"; topic: string; at?: number } | { page: "about" } | { page: "bridge"; index: number } | { page: "device"; index: number; tab: Tab };
 
@@ -283,6 +283,7 @@ export async function loadRemote() {
     set({ remoteError: String(e) });
   }
 }
+export const getPort = (name: string) => state.ports.find((p) => p.name === name);
 export async function refreshPorts() {
   const ports = await call<Port[]>("list_ports");
   if (ports && JSON.stringify(ports) !== JSON.stringify(state.ports)) set({ ports });

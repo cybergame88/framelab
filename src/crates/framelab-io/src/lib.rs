@@ -8,6 +8,7 @@ mod learn;
 mod link;
 #[cfg(windows)]
 pub mod manage;
+mod names;
 pub mod plugins;
 pub mod ports;
 pub mod remote;

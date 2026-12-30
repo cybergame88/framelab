@@ -210,6 +210,7 @@ fn check(text: String) -> Vec<String> {
 struct PortInfo {
     name: String,
     description: String,
+    driver: String,
     reference: Option<String>,
 }
 
@@ -219,7 +220,7 @@ async fn list_ports() -> Result<Vec<PortInfo>> {
     Ok(list
         .map_err(|e| tr!("Không liệt kê được cổng COM: {e}", "Could not list COM ports: {e}", "无法列出串口：{e}"))?
         .into_iter()
-        .map(|p| PortInfo { name: p.name, description: p.description, reference: p.usb.map(|u| u.reference()) })
+        .map(|p| PortInfo { name: p.name, description: p.description, driver: p.driver, reference: p.usb.map(|u| u.reference()) })
         .collect())
 }
 

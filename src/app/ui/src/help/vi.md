@@ -150,6 +150,8 @@ Cổng COM xuất hiện trong Windows khi bạn chạy thiết bị và biến 
 - Chọn cổng rồi chọn baud, bit dữ liệu, parity và bit dừng giống phía bên kia. Phần lớn thiết bị dùng 9600, 8, không parity, 1.
 - Tốc độ không có trong danh sách thì chọn {{Khác…}} rồi điền số.
 - Danh sách ghi {{{0} (nhận theo thiết bị USB)|COM5}} khi FrameLab nhận ra bộ chuyển USB. Chọn dòng đó thì vẫn đúng thiết bị cả khi số COM đổi.
+- Tên thiết bị do chính nó khai khi cắm, kèm hãng nếu biết. Bộ chuyển USB-COM chỉ cho biết tên con chip, không biết máy gì nối phía sau. Chữ "có thể là" là gợi ý theo mã USB, vì nhiều model dùng chung một mã.
+- Không chắc cổng nào? Bấm {{Tìm bằng cách rút/cắm}}, rút thiết bị rồi cắm lại. FrameLab chọn đúng cổng vừa cắm.
 - Một cổng COM chỉ một phần mềm mở được. Đóng phần mềm khác đang dùng nó trước.
 - Nối hai máy bằng RS-232 thì cần dây chéo: TX của bên này vào RX của bên kia.
 
@@ -785,6 +787,7 @@ Máy có thiết bị:
 
 1. Cài usbipd-win, mục {{Thiết bị USB}} trên trang {{Từ xa}} có nút mở trang tải. Cần Windows 10 1809 trở lên.
 2. Chọn thiết bị ở {{Thêm thiết bị USB…}}, rồi bấm {{Bắt đầu chia sẻ}}. Lần đầu Windows hỏi quyền quản trị.
+   Tên trong danh sách do thiết bị tự khai; nếu không chắc, bấm {{Tìm bằng cách rút/cắm}} rồi rút và cắm lại thiết bị.
 3. Tạo mã mời với quyền {{điều khiển}}. Thiết bị USB không có quyền chỉ xem.
 
 Máy dùng thiết bị:

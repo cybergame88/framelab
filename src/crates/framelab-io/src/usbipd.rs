@@ -2,6 +2,7 @@
 //!
 //! usbipd-win là chương trình riêng (GPL-3.0) do người dùng tự cài; ở đây chỉ gọi nó.
 
+use crate::names;
 use framelab_core::{tr, ts};
 use serde::{Deserialize, Serialize};
 use std::io;
@@ -42,7 +43,14 @@ pub enum Risk {
 #[derive(Debug, Clone, Serialize)]
 pub struct UsbDevice {
     pub bus: String,
+    /// Tên ngắn, để đặt cho thiết bị khi chia sẻ.
     pub name: String,
+    /// Tên kèm hãng và model, để nhận ra thiết bị.
+    pub label: String,
+    /// Tên theo driver, từ usbipd-win.
+    pub driver: String,
+    /// Thiết bị gồm những gì: camera, âm thanh, COM5.
+    pub parts: Vec<String>,
     /// VID:PID
     pub id: String,
     /// Tên trong Windows, có số seri nếu thiết bị có: nhận ra đúng thiết bị khi cắm lại.
@@ -100,7 +108,18 @@ fn parse(json: &[u8]) -> io::Result<Vec<UsbDevice>> {
     let device = |d: Raw| {
         let bus = d.bus_id.filter(|b| is_bus(b))?;
         let id = usb_id(&d.instance_id)?;
-        Some(UsbDevice { bus, risk: risk(&d.instance_id, &d.description), id, name: d.description, instance: d.instance_id, bound: d.persisted_guid.is_some() })
+        let known = names::of(&d.instance_id, &d.description);
+        Some(UsbDevice {
+            bus,
+            risk: risk(&d.instance_id, &d.description).or_else(|| risk(&d.instance_id, &known.name)),
+            id,
+            label: known.label(),
+            name: known.name,
+            driver: d.description,
+            parts: names::parts(&d.instance_id),
+            instance: d.instance_id,
+            bound: d.persisted_guid.is_some(),
+        })
     };
     Ok(state.devices.into_iter().filter_map(device).collect())
 }

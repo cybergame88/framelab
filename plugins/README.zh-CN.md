@@ -44,6 +44,7 @@ plugins/
 | `name`、`kind`、`description` | 按语言填写。必须有 `en`，最好同时提供 `vi` 和 `zh` |
 | `manufacturer` | 厂商名称，同一厂商文件夹内保持一致 |
 | `model`、`connection` | 可选：型号以及真实设备的连接方式 |
+| `usb` | 可选：真实设备的 `VID:PID` 列表，使用大写，例如 `["1EAB:1D06"]`。插入设备时，FrameLab 用它提示型号。只填写从真实设备读取的编号 |
 | `version` | 每次修改设备时递增 |
 | `needs` | 可选：能读取 `device.json` 的最低 FrameLab 版本 |
 | `texts` | 可选：`device.json` 中文字的翻译，如设备、状态和按钮的名称 |

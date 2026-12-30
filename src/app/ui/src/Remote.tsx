@@ -2,7 +2,9 @@ import { language, tr } from "./i18n";
 import { invoke } from "@tauri-apps/api/core";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { uniqueName, type Device, type Transport } from "./model";
-import { addSimulated, call, findRemote, get, set, simulatedName, loadRemote, openRemote, setupText, toast, useStore, type Access, type Machine, type Rights, type Setup } from "./store";
+import { PortNote } from "./Connection";
+import { Finder, portText, readPorts } from "./Finder";
+import { addSimulated, call, findRemote, get, getPort, set, simulatedName, loadRemote, openRemote, setupText, toast, useStore, type Access, type Machine, type Rights, type Setup } from "./store";
 import { QrCamera, QrImage, readQrImage } from "./Qr";
 import { Baud, Icon, Part, Check, IconButton, Num, Row, Select, Text, tone } from "./ui";
 
@@ -161,21 +163,36 @@ function MachineCard({ machine: m }: { machine: Machine }) {
 /** Bỏ đầu nối và file ghi: chúng chỉ có nghĩa ở máy này. */
 const snapshot = ({ transport: _, record: __, ...rest }: Device): Partial<Device> => structuredClone(rest);
 
-type UsbDevice = { bus: string; name: string; id: string; instance: string; bound: boolean; risk: "input" | "storage" | "network" | null };
+type UsbDevice = { bus: string; name: string; label: string; driver: string; parts: string[]; id: string; instance: string; bound: boolean; risk: "input" | "storage" | "network" | null };
 type UsbInfo = { installed: boolean; virtualbox: boolean; devices: UsbDevice[]; problem: string | null };
 /** Theo cách phía Rust kiểm tra tên. */
+const usbText = (d: UsbDevice, all: UsbDevice[]) => {
+  const parts = d.parts.length ? ` (${d.parts.join(", ")})` : "";
+  const twin = all.some((x) => x !== d && x.id === d.id) ? `, ${tr("cổng USB {0}", d.bus)}` : "";
+  return `${d.label}${parts} [${d.id}${twin}]${d.risk ? " ⚠" : ""}`;
+};
+/** Có '&' nghĩa là Windows tự đặt theo chỗ cắm, thiết bị không có số seri. */
+const usbDetail = (d: UsbDevice) => {
+  const serial = d.instance.split("\\").pop() ?? "";
+  return [`${d.label}${d.parts.length ? ` (${d.parts.join(", ")})` : ""}`, d.id, tr("cổng USB {0}", d.bus), serial && !serial.includes("&") && tr("số seri {0}", serial), d.driver && !d.label.includes(d.driver) && tr("driver: {0}", d.driver)].filter(Boolean).join(" · ");
+};
 const usbName = (d: UsbDevice, taken: string[]) => uniqueName([...d.name.replace(/[^\p{L}\p{N} \-_.()]/gu, " ").replace(/ +/g, " ")].slice(0, 36).join("").trim() || "USB", taken);
 const riskText = (r: UsbDevice["risk"]) => (r === "input" ? tr("Có thể là bàn phím hoặc chuột. Khi máy khác dùng, máy này mất nó.") : r === "storage" ? tr("Có thể là ổ đĩa hoặc đầu đọc thẻ. Đóng hết file trên đó trước, nếu không có thể mất dữ liệu.") : r === "network" ? tr("Có thể là mạng hoặc Bluetooth. Khi máy khác dùng, máy này mất kết nối đó.") : "");
 
 function UsbShare({ config, put }: { config: ShareConfig; put: (c: Partial<ShareConfig>) => void }) {
   const [info, setInfo] = useState<UsbInfo>();
   const [busy, setBusy] = useState(false);
-  const read = useCallback(async () => { const i = await call<UsbInfo>("usb_devices"); if (i) setInfo(i); }, []);
+  const read = useCallback(async () => { const i = await call<UsbInfo>("usb_devices"); if (i) setInfo(i); return i; }, []);
+  const items = useCallback(async () => (await read())?.devices.map((d) => ({ key: d.instance, label: d.label })), [read]);
   useEffect(() => void read(), [read]);
   if (!info) return null;
   const found = (instance: string) => info.devices.find((d) => d.instance === instance);
   const free = info.devices.filter((d) => !config.usb.some((u) => u.instance === d.instance));
   const taken = [...config.devices, ...config.usb].map((d) => d.name);
+  const add = (instance: string) => {
+    const d = found(instance);
+    if (d && free.includes(d)) put({ usb: [...config.usb, { name: usbName(d, taken), instance }] });
+  };
   return (
     <Part title={tr("Thiết bị USB")}>
       <p className="note">{tr("Máy kia dùng được cả thiết bị bằng phần mềm của hãng: token, máy in, máy quét. Mỗi lúc chỉ một máy dùng.")}</p>
@@ -200,17 +217,18 @@ function UsbShare({ config, put }: { config: ShareConfig; put: (c: Partial<Share
               {d?.bound && <button type="button" className={tone("", busy)} disabled={busy} title={tr("Bỏ quyền chia sẻ đã cấp cho usbipd-win. Windows sẽ hỏi quyền quản trị.")} onClick={async () => { setBusy(true); await call("release_usb", { instance: u.instance }); await read(); setBusy(false); }}>{tr("Trả hẳn về Windows")}</button>}
               <IconButton icon="remove" label={tr("Bỏ {0}", u.name)} onClick={() => put({ usb: config.usb.filter((_, k) => k !== i) })} />
             </div>
-            <span className="note owned">{d ? `${d.name} [${d.id}]` : info.installed ? tr("chưa cắm") : ""}</span>
+            <span className="note owned">{d ? usbDetail(d) : info.installed ? tr("chưa cắm") : ""}</span>
             {d?.risk && <p className="errors">{riskText(d.risk)}</p>}
           </div>
         );
       })}
       <div className="line">
         {info.installed ? (
-          <span className="owned"><Select label={tr("Thêm thiết bị USB")} value="" options={[["", free.length ? tr("Thêm thiết bị USB…") : tr("Không còn thiết bị USB nào")], ...free.map((d): [string, string] => [d.instance, `${d.name} [${d.id}]${d.risk ? " ⚠" : ""}`])]} onChange={(v) => { const d = found(v); if (d) put({ usb: [...config.usb, { name: usbName(d, taken), instance: d.instance }] }); }} /></span>
+          <span className="owned"><Select label={tr("Thêm thiết bị USB")} value="" options={[["", free.length ? tr("Thêm thiết bị USB…") : tr("Không còn thiết bị USB nào")], ...free.map((d): [string, string] => [d.instance, usbText(d, info.devices)])]} onChange={add} /></span>
         ) : <button type="button" onClick={() => call("open_page", { page: "usbipd" })}>{tr("Mở trang tải usbipd-win")}</button>}
         <button type="button" onClick={read}>{info.installed ? tr("Tìm lại") : tr("Kiểm tra lại")}</button>
       </div>
+      {info.installed && <Finder list={items} onFound={add} />}
       {config.usb.some((u) => found(u.instance)?.bound === false) && <p className="note">{tr("Khi bắt đầu chia sẻ, Windows sẽ hỏi quyền quản trị một lần. FrameLab cũng đóng cổng 3240 của usbipd-win với mạng; nếu bạn dùng usbipd-win cho WSL thì phải mở lại.")}</p>}
     </Part>
   );
@@ -244,7 +262,9 @@ function ShareSetup({ config, put }: { config: ShareConfig; put: (c: Partial<Sha
             </Row>
             {t.type === "serial" && (
               <>
-                <Row label={tr("Cổng")}><Select label={tr("Cổng")} value={t.port} options={ports.map((p): [string, string] => [p.reference ?? p.name, `${p.name}  ${p.description}`])} onChange={(port) => device(i, { transport: { ...t, port } })} /></Row>
+                <Row label={tr("Cổng")}><Select label={tr("Cổng")} value={t.port} options={ports.map((p): [string, string] => [p.reference ?? p.name, portText(p)])} onChange={(port) => device(i, { transport: { ...t, port } })} /></Row>
+                <PortNote port={t.port} />
+                <Finder list={readPorts} onFound={(name) => { const p = getPort(name); if (p) device(i, { transport: { ...t, port: p.reference ?? p.name } }); }} />
                 <Row label="Baud" hint={tr("Phần mềm ở máy kia đổi được baud qua cổng COM ảo.")}><Baud value={t.baud} onChange={(baud) => device(i, { transport: { ...t, baud } })} /></Row>
               </>
             )}
