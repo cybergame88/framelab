@@ -9,7 +9,7 @@ use super::*;
 use crate::LogSink;
 use crate::link::Once;
 use crate::usbipd::{Usbipd, is_bus};
-use crate::vport::usbip;
+use crate::vport::{self, usbip};
 use framelab_core::LogEvent;
 use iroh::endpoint::Connection;
 use std::sync::{Arc, Mutex};
@@ -249,6 +249,14 @@ impl Client {
     /// Cắm thiết bị vào Windows của máy này và giữ, tự cắm lại khi mất, tới khi gọi `unplug_usb`.
     pub fn plug_usb(self: &Arc<Self>, machine: &str, device: &str, log: LogSink) -> io::Result<()> {
         self.machine(machine)?;
+        // Windows quá cũ thì thử lại bao nhiêu lần cũng vô ích, và mỗi lần lại lấy mất thiết bị của máy kia.
+        if vport::installed().is_err_and(|e| e.kind() == io::ErrorKind::Unsupported) {
+            return Err(io::Error::new(io::ErrorKind::Unsupported, ts!(
+                "Windows của máy này quá cũ để nhận cả thiết bị USB, cần Windows 10 phiên bản 1903 trở lên. com0com cũng không thay được. Nếu thiết bị có cổng COM, nhờ máy kia chia sẻ cổng COM đó thay cho thiết bị USB",
+                "Windows on this computer is too old to receive a whole USB device; Windows 10 version 1903 or later is needed. com0com cannot replace it. If the device has a COM port, ask the other machine to share that COM port instead of the USB device",
+                "此电脑的 Windows 过旧，无法接收整个 USB 设备，需要 Windows 10 版本 1903 或更高版本。com0com 也无法替代。如果设备有串口，请让对方共享该串口，而不是 USB 设备"
+            )));
+        }
         let key = (machine.to_string(), device.to_string());
         {
             let mut plugs = self.plugs.lock().unwrap();
@@ -300,7 +308,11 @@ async fn run(client: Arc<Client>, (machine, device): (String, String), status: A
     let blank = status.lock().unwrap().clone();
     loop {
         let borrowed = tokio::select! {
-            b = client.borrow_usb(&machine, &device) => b,
+            // Chưa có driver thì đừng mượn, để máy kia còn dùng thiết bị.
+            b = async {
+                vport::installed().map_err(|e| (None, e.to_string()))?;
+                client.borrow_usb(&machine, &device).await
+            } => b,
             _ = stop.wait_for(|s| *s) => return,
         };
         let end = match borrowed {

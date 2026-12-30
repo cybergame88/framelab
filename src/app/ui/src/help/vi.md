@@ -792,7 +792,7 @@ Máy có thiết bị:
 
 Máy dùng thiết bị:
 
-1. Cài driver ở trang {{Cổng ảo}} nếu chưa có. Cần Windows 10 1903 trở lên.
+1. Cài driver ở trang {{Cổng ảo}} nếu chưa có. Cần Windows 10 1903 trở lên. Windows cũ hơn, như LTSB 2016, không nhận được thiết bị USB, kể cả khi có com0com. Nếu thiết bị có cổng COM, hãy chia sẻ cổng COM đó.
 2. Ghép nối, rồi bấm {{Cắm vào máy này}} ở {{Máy đã ghép nối}}.
 3. Bấm {{Rút}} khi xong, để máy khác dùng được.
 

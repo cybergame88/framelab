@@ -156,14 +156,20 @@ pub fn unsupported() -> Option<String> {
     None
 }
 
-pub async fn usbip(args: &[&str]) -> io::Result<String> {
-    let exe = exe();
-    if !exe.is_file() {
+/// Driver đã cài chưa; Err là lý do, kèm cách xử lý. `Unsupported` nghĩa là máy này không bao giờ cài được.
+pub fn installed() -> io::Result<()> {
+    if !exe().is_file() {
         if let Some(why) = unsupported() {
             return Err(io::Error::new(io::ErrorKind::Unsupported, tr!("{why}. Trang “Cổng ảo” có cách thay thế", "{why}. The “Virtual ports” page has alternatives", "{why}。“虚拟串口”页提供了替代方法")));
         }
         return Err(io::Error::new(io::ErrorKind::NotFound, ts!("máy này chưa cài driver cổng COM ảo (usbip-win2). Mở trang “Cổng ảo” của FrameLab để cài", "the virtual COM port driver (usbip-win2) is not installed on this computer. Open the “Virtual ports” page in FrameLab to install it", "此电脑尚未安装虚拟串口驱动（usbip-win2）。请在 FrameLab 的“虚拟串口”页面安装")));
     }
+    Ok(())
+}
+
+pub async fn usbip(args: &[&str]) -> io::Result<String> {
+    installed()?;
+    let exe = exe();
     let mut command = Command::new(&exe);
     command.args(args).kill_on_drop(true);
     #[cfg(windows)]

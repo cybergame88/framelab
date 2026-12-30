@@ -792,7 +792,7 @@ The machine with the device:
 
 The machine using the device:
 
-1. Install the driver on the {{Cổng ảo}} page if it is missing. Needs Windows 10 1903 or later.
+1. Install the driver on the {{Cổng ảo}} page if it is missing. Needs Windows 10 1903 or later. Older Windows, such as LTSB 2016, cannot receive USB devices, even with com0com. If the device has a COM port, share that COM port instead.
 2. Pair, then click {{Cắm vào máy này}} under {{Máy đã ghép nối}}.
 3. Click {{Rút}} when done, so that other machines can use it.
 
