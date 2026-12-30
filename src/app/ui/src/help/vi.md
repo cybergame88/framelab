@@ -792,7 +792,7 @@ Máy có thiết bị:
 
 Máy dùng thiết bị:
 
-1. Cài driver ở trang {{Cổng ảo}} nếu chưa có. Cần Windows 10 1903 trở lên. Windows cũ hơn, như LTSB 2016, không nhận được thiết bị USB, kể cả khi có com0com. Nếu thiết bị có cổng COM, hãy chia sẻ cổng COM đó.
+1. Cài driver ở trang {{Cổng ảo}} nếu chưa có. Cần Windows 10 1903 trở lên. Windows cũ hơn, như LTSB 2016, dùng driver cũ đang thử nghiệm, cũng cài ở trang đó. Nếu thiết bị có cổng COM, chia sẻ cổng COM là cách ổn định hơn.
 2. Ghép nối, rồi bấm {{Cắm vào máy này}} ở {{Máy đã ghép nối}}.
 3. Bấm {{Rút}} khi xong, để máy khác dùng được.
 
@@ -833,7 +833,7 @@ Phần mềm | COM ảo | FrameLab | RFC 2217, `192.168.1.50:4000` | ser2net ho�
 
 Cổng COM ảo cần driver usbip-win2, một dự án mã nguồn mở có chữ ký của Microsoft. TCP và cổng COM có sẵn không cần driver này.
 
-Driver chạy trên Windows 10 phiên bản 1903 (bản dựng 18362) trở lên và Windows 11. Windows cũ hơn, kể cả LTSB 2016 và LTSC 2019, không cài được. Ở những máy đó, FrameLab dùng com0com nếu máy đã cài; xem phần cuối của mục này.
+Driver chạy trên Windows 10 phiên bản 1903 (bản dựng 18362) trở lên và Windows 11. Windows cũ hơn, kể cả LTSB 2016 và LTSC 2019, không cài được. Với những máy đó, gói có một driver cũ đang thử nghiệm; cách khác là com0com. Xem phần cuối của mục này.
 
 ```chain
 Phần mềm | mở COM11 | Windows và driver | | Thiết bị giả lập
@@ -872,6 +872,32 @@ Windows nhớ số theo tên của thiết bị hoặc cầu nối. Đổi tên 
 ## Gỡ driver
 
 Mở Settings của Windows, vào Apps, tìm tên bắt đầu bằng `USBip` rồi gỡ.
+
+## Windows cũ: driver kèm trong gói (thử nghiệm)
+
+Trên Windows 10 cũ hơn 1903, như LTSB 2016, gói FrameLab có sẵn driver usbip-win 0.3.6. Nó cho phép dùng thiết bị USB ở máy khác và cổng COM ảo. FrameLab không cài nó trên Windows mới.
+
+> Có người từng báo driver này gây màn hình xanh. Sao lưu máy và dừng máy móc trước khi cài. Máy công ty hoặc máy sản xuất: hỏi bộ phận IT.
+
+1. Vào trang {{Cổng ảo}}, bấm {{Cài driver cũ}} và đồng ý khi Windows hỏi.
+2. Khi trang báo {{Driver cũ usbip-win đang chạy.}}, vào {{Từ xa}} để cắm thiết bị, hoặc chạy thiết bị giả lập với cổng COM ảo.
+3. Muốn bỏ, rút hết thiết bị rồi bấm {{Gỡ driver cũ}}.
+
+Không nên ghi dữ liệu quan trọng lên ổ USB qua driver này. Ở mạng có độ trễ cao, ổ USB có thể mất vài phút mới mở được; máy quét và thiết bị COM ít bị ảnh hưởng hơn.
+
+Nếu Windows không khởi động được sau khi cài, vào Safe Mode, mở Command Prompt bằng quyền quản trị rồi chạy lệnh sau, thay `C:\FrameLab` bằng thư mục của bạn:
+
+```
+cd C:\FrameLab\driver-old
+usbip.exe uninstall
+```
+
+Nếu Safe Mode cũng không vào được, mở Command Prompt trong màn hình sửa chữa của Windows rồi đổi tên file driver. Một trong hai file có thể không có, và ổ Windows ở đó có thể mang chữ khác `C`:
+
+```
+ren C:\Windows\System32\drivers\usbip_vhci_ude.sys usbip_vhci_ude.bak
+ren C:\Windows\System32\drivers\usbip_vhci.sys usbip_vhci.bak
+```
 
 ## Windows cũ: dùng com0com
 
@@ -1033,7 +1059,7 @@ Xem {{Nhật ký}} theo thứ tự này:
 ## Cổng COM ảo không xuất hiện
 
 - Mở trang {{Cổng ảo}} để xem tình trạng driver và cách sửa.
-- Windows cũ hơn Windows 10 1903 không dùng được driver usbip-win2. Hãy dùng TCP, hoặc hai bộ chuyển USB-COM nối chéo TX với RX: FrameLab mở một cổng, phần mềm mở cổng kia. Cách thứ ba là com0com, xem [[ports|Cổng COM ảo và driver]].
+- Windows cũ hơn Windows 10 1903 không dùng được driver usbip-win2. Hãy dùng TCP, hoặc hai bộ chuyển USB-COM nối chéo TX với RX: FrameLab mở một cổng, phần mềm mở cổng kia. Gói cũng kèm một driver cũ đang thử nghiệm, xem [[ports|Cổng COM ảo và driver]].
 - Trang {{Cổng ảo}} báo Code 52: Windows chặn driver com0com, thường do Secure Boot đang bật.
 - Cổng chỉ có mặt khi thiết bị đang chạy. Có phần mềm chỉ đọc danh sách cổng lúc mở, nên hãy chạy thiết bị trước.
 

@@ -30,7 +30,7 @@ Download from the [Releases page](https://github.com/cybergame88/framelab/releas
 
 The files have no Windows code signature yet, so the first start may show "Windows protected your PC". Click **More info**, then **Run anyway**.
 
-Virtual COM ports need the usbip-win2 driver, which is included and installed from the **Virtual ports** page. The driver needs Windows 10 1903 or later; older Windows can use com0com, which you install yourself. TCP and existing COM ports do not need it.
+Virtual COM ports need the usbip-win2 driver, which is included and installed from the **Virtual ports** page. The driver needs Windows 10 1903 or later; older Windows 10, such as LTSB 2016, has an older driver included in the package (experimental). TCP and existing COM ports do not need it.
 
 ## Try it in a minute
 
@@ -54,4 +54,4 @@ Virtual COM ports need the usbip-win2 driver, which is included and installed fr
 
 Copyright 2026 [Manh Nguyen](https://github.com/cybergame88)
 
-Apache-2.0, see [LICENSE](LICENSE). Release packages include the licenses of other components in `THIRD-PARTY-NOTICES.txt` and `driver/LICENSE.txt`.
+Apache-2.0, see [LICENSE](LICENSE). Release packages include the licenses of other components in `THIRD-PARTY-NOTICES.txt` and `driver/LICENSE.txt`. usbip-win in `driver-old` is a separate program under GPL-3.0, included with its source code.

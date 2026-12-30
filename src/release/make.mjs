@@ -10,6 +10,7 @@ import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { signer } from "./key.mjs";
+import { oldDriver } from "./usbip-win/build.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const src = dirname(here);
@@ -71,6 +72,9 @@ function notices() {
   return [
     "FrameLab uses the open source components below. The source code of each one,",
     "including those under MPL-2.0, is available at the link next to it.",
+    "",
+    "The driver-old folder holds usbip-win 0.3.6, a separate program under GPL-3.0. Its licence and",
+    "complete source code are in that folder (LICENSE.txt, source.zip).",
     "", ...parts.map((p) => `${p.name} ${p.version}  |  ${p.license}  |  ${p.link}`),
     "", ...[...texts].flatMap(([text, users]) => [line, users.join(", "), line, text, ""]),
   ].join("\n").replace(/\n/g, "\r\n");
@@ -109,6 +113,8 @@ if (!existsSync(cab)) {
 }
 checkMicrosoft(cab);
 
+const older = await oldDriver(join(out, "cache"));
+
 const name = `FrameLab-${version}-x64`;
 const dir = join(out, name);
 rmSync(dir, { recursive: true, force: true });
@@ -125,6 +131,7 @@ const store = join(src, "..", "plugins");
 execFileSync("node", [join(store, "index.mjs"), "--check"], { stdio: "inherit" });
 for (const f of ["index.json", ...JSON.parse(readFileSync(join(store, "index.json"), "utf8")).plugins.map((p) => `${p.id}/device.json`)]) cpSync(join(store, f), join(dir, "plugins", f));
 cpSync(cache, join(dir, "driver", driver.name));
+for (const f of readdirSync(older)) cpSync(join(older, f), join(dir, "driver-old", f));
 cpSync(webview, join(dir, "webview2", "MicrosoftEdgeWebview2Setup.exe"));
 cpSync(join(src, "..", "LICENSE"), join(dir, "LICENSE.txt"));
 cpSync(join(here, "usbip-win2-LICENSE.txt"), join(dir, "driver", "LICENSE.txt"));

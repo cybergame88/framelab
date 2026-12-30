@@ -30,7 +30,7 @@ FrameLab 在 Windows 上通过 TCP 和串口模拟设备，让您在没有真实
 
 文件尚未进行 Windows 代码签名，首次启动时可能显示“Windows 已保护你的电脑”。请点击**更多信息**，再点击**仍要运行**。
 
-虚拟串口需要 usbip-win2 驱动，安装包中已附带，可在**虚拟串口**页安装。该驱动需要 Windows 10 1903 或更高版本；更旧的 Windows 可使用自行安装的 com0com。TCP 和已有串口不需要驱动。
+虚拟串口需要 usbip-win2 驱动，安装包中已附带，可在**虚拟串口**页安装。该驱动需要 Windows 10 1903 或更高版本；更旧的 Windows 10（如 LTSB 2016）可使用随附的旧版驱动（实验性）。TCP 和已有串口不需要驱动。
 
 ## 一分钟试用
 
@@ -54,4 +54,4 @@ FrameLab 在 Windows 上通过 TCP 和串口模拟设备，让您在没有真实
 
 Copyright 2026 [Manh Nguyen](https://github.com/cybergame88)
 
-Apache-2.0，见 [LICENSE](LICENSE)。发布包在 `THIRD-PARTY-NOTICES.txt` 和 `driver/LICENSE.txt` 中附有其他组件的许可证。
+Apache-2.0，见 [LICENSE](LICENSE)。发布包在 `THIRD-PARTY-NOTICES.txt` 和 `driver/LICENSE.txt` 中附有其他组件的许可证。`driver-old` 中的 usbip-win 是独立程序，采用 GPL-3.0 许可证，并附带源代码。

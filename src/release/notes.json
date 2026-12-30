@@ -1,18 +1,18 @@
 {
-  "version": "0.7.1",
+  "version": "0.7.2",
   "vi": [
-    "Thiết bị USB và cổng COM hiện tên mà chính thiết bị khai báo, kèm hãng, thay cho tên chung như \"USB Serial Device\". Cổng COM Bluetooth hiện tên thiết bị Bluetooth. Bộ chuyển USB-COM thường chỉ khai báo tên con chip.",
-    "Nút \"Tìm bằng cách rút/cắm\": rút thiết bị rồi cắm lại, FrameLab chọn đúng thiết bị hoặc cổng COM vừa cắm.",
-    "Dưới cổng COM đang chọn có tên đầy đủ, VID:PID, số seri và driver. Hai thiết bị USB cùng tên được phân biệt bằng vị trí cổng cắm."
+    "Thử nghiệm: Windows 10 cũ hơn 1903, như LTSB 2016, dùng được thiết bị USB ở máy khác và cổng COM ảo bằng driver usbip-win 0.3.6 kèm trong gói. Cài và gỡ ở trang Cổng ảo. Có người từng báo driver này gây màn hình xanh, nên hãy sao lưu máy và đọc hướng dẫn trước. Windows mới vẫn dùng usbip-win2.",
+    "Sửa: máy chưa có driver hoặc Windows quá cũ không còn mượn thiết bị USB của máy kia mỗi giây một lần rồi báo lỗi.",
+    "Trang Từ xa báo khi độ trễ cao, vì ổ USB có thể mất vài phút mới mở được."
   ],
   "en": [
-    "USB devices and COM ports show the name the device itself reports, with its maker, instead of a generic name such as \"USB Serial Device\". Bluetooth COM ports show the name of the Bluetooth device. USB-to-serial adapters usually report only the name of their chip.",
-    "The \"Find by unplugging\" button: unplug the device and plug it back in, and FrameLab selects the device or COM port that was just plugged in.",
-    "The selected COM port shows its full name, VID:PID, serial number and driver. Two USB devices with the same name are told apart by the USB port they are plugged into."
+    "Experimental: Windows 10 older than 1903, such as LTSB 2016, can use USB devices of other machines and virtual COM ports with the included usbip-win 0.3.6 driver. Install and remove it on the Virtual ports page. Blue screens have been reported with this driver, so back up the computer and read the help first. Newer Windows still uses usbip-win2.",
+    "Fixed: a computer without the driver, or with Windows that is too old, no longer claims the other machine's USB device every second only to report an error.",
+    "The Remote page tells you when latency is high, because a USB drive may then take several minutes to open."
   ],
   "zh": [
-    "USB 设备和串口显示设备自身报告的名称及厂商，不再只显示“USB Serial Device”之类的通用名称。蓝牙串口显示蓝牙设备的名称。USB 转串口适配器通常只报告其芯片名称。",
-    "“通过插拔查找”按钮：拔下设备再插回，FrameLab 会选中刚插入的设备或串口。",
-    "所选串口下方显示完整名称、VID:PID、序列号和驱动。两个同名的 USB 设备按所插的 USB 端口区分。"
+    "实验性：早于 1903 的 Windows 10（如 LTSB 2016）可通过随附的 usbip-win 0.3.6 驱动使用其他机器的 USB 设备和虚拟串口。在“虚拟串口”页安装和卸载。曾有人报告此驱动导致蓝屏，请先备份电脑并阅读帮助。较新的 Windows 仍使用 usbip-win2。",
+    "修复：未安装驱动或 Windows 过旧的电脑不再每秒占用一次对方的 USB 设备后又报错。",
+    "延迟较高时“远程”页会提示，因为此时 USB 磁盘可能需要几分钟才能打开。"
   ]
 }

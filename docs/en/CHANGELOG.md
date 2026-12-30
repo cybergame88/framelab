@@ -2,6 +2,12 @@
 
 [Tiếng Việt](../../CHANGELOG.md) | **English** | [简体中文](../zh-CN/CHANGELOG.md)
 
+## 0.7.2 (2026-12-30)
+
+- Experimental: Windows 10 older than 1903, such as LTSB 2016, can use USB devices of other machines and virtual COM ports with the included usbip-win 0.3.6 driver. Install and remove it on the Virtual ports page. Blue screens have been reported with this driver, so back up the computer and read the help first. Newer Windows still uses usbip-win2.
+- Fixed: a computer without the driver, or with Windows that is too old, no longer claims the other machine's USB device every second only to report an error.
+- The Remote page tells you when latency is high, because a USB drive may then take several minutes to open.
+
 ## 0.7.1 (2026-12-30)
 
 - USB devices and COM ports show the name the device itself reports, with its maker, instead of a generic name such as "USB Serial Device". Bluetooth COM ports show the name of the Bluetooth device. USB-to-serial adapters usually report only the name of their chip.

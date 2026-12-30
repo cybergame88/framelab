@@ -24,6 +24,17 @@ pub const FLAG: &str = "--admin";
 const INSTALLER: &str = "USBip-0.9.8.1-x64.exe";
 const INSTALLER_SHA256: &str = "38cad6d4432b52d5bb9409d9ad03b72fdffc4ada4cd3a48fbeca1a2752a8518a";
 
+/// Driver usbip-win 0.3.6 do Microsoft ký, trong thư mục `driver-old`.
+const OLD_DRIVER: [(&str, &str); 7] = [
+    ("usbip_vhci.sys", "f6b1f4cff23ebc291bc305717dfaaa855e57900cca2f77b79601ceb0112cdb00"),
+    ("usbip_vhci_ude.sys", "c04ae09e411870ba4f515b8099aaa05c7ae46eb889ccae0bacb90b089c266b76"),
+    ("usbip_vhci.inf", "89be752deb643a161f40c856067586b752cdef98f3ca1859a8d23ca4e4187b7a"),
+    ("usbip_vhci_ude.inf", "869c237cd2a3d6fb5e98adb59f0f415d696614e99502896a856dd0362093b8b2"),
+    ("usbip_root.inf", "c68239ca7eac9b953f9c3bede1b2051935be22e4588c8072e03bbf3f518e901d"),
+    ("usbip_vhci.cat", "3ad367853a525727b7a58136d45b98ec0775408c50e6092527c02164080d9918"),
+    ("usbip_vhci_ude.cat", "a0d905c5faa1849052d79e421e058108ffa074f5acbf4a467ce7716dcbc0accc"),
+];
+
 const NO_USBIPD: i32 = 40;
 const NO_FIREWALL: i32 = 41;
 const NOT_BOUND: i32 = 42;
@@ -48,6 +59,8 @@ pub fn run(args: impl Iterator<Item = String>) -> i32 {
     let args: Vec<String> = args.collect();
     match args.first().map(String::as_str) {
         Some("install") => install(),
+        Some("install-old") => old_driver(true),
+        Some("uninstall-old") => old_driver(false),
         Some("pair") => args.get(1).map_or(Refusal::NotOurs as i32, |i| manage::create_pair(i).err().map_or(0, |r| r as i32)),
         Some("ports") => ports(&args[1..]).err().map_or(0, |r| r as i32),
         Some("usb-bind") => usb("bind", &args[1..]),
@@ -98,6 +111,32 @@ fn install() -> i32 {
     match Command::new(&path).args(args).status().ok().and_then(|s| s.code()) {
         Some(0) => 0,
         Some(RESTART) => RESTART,
+        Some(c) => SETUP + c,
+        None => Refusal::Failed as i32,
+    }
+}
+
+/// Cài hoặc gỡ driver usbip-win dành cho Windows cũ, bằng chương trình của chính nó.
+fn old_driver(install: bool) -> i32 {
+    // Trên Windows mới thì không bao giờ cài bản này.
+    let Some(tool) = manage::old_tool() else { return NO_INSTALLER };
+    let mut held = Vec::new();
+    for (name, sha256) in OLD_DRIVER {
+        let Ok(mut file) = File::options().read(true).share_mode(FILE_SHARE_READ).open(tool.with_file_name(name)) else { return NO_INSTALLER };
+        let mut bytes = Vec::new();
+        if file.read_to_end(&mut bytes).is_err() || hex(&Sha256::digest(&bytes)) != sha256 {
+            return BAD_INSTALLER;
+        }
+        held.push(file);
+    }
+    let system = std::env::var_os("SystemRoot").map_or_else(|| PathBuf::from(r"C:\Windows"), PathBuf::from);
+    // Loại UDE là loại được tác giả ưu tiên, nhưng cần phần này của Windows.
+    let kind = if system.join(r"System32\drivers\udecx.sys").is_file() { "-u" } else { "-w" };
+    let args: &[&str] = if install { &["install", kind] } else { &["uninstall"] };
+    match hidden(&tool).args(args).status().ok().and_then(|s| s.code()) {
+        Some(0) => 0,
+        // Đã cài từ trước, hoặc đã gỡ rồi.
+        Some(_) if manage::old_driver_installed() == install => 0,
         Some(c) => SETUP + c,
         None => Refusal::Failed as i32,
     }
@@ -174,6 +213,15 @@ pub async fn install_driver(window: isize) -> Result<bool, String> {
     }
 }
 
+pub async fn change_old_driver(window: isize, install: bool) -> Result<(), String> {
+    match ask(window, vec![if install { "install-old" } else { "uninstall-old" }.into()]).await? {
+        0 => Ok(()),
+        NO_INSTALLER | BAD_INSTALLER => Err(ts!("Thư mục driver-old thiếu file hoặc có file không đúng bản gốc. Giải nén lại cả gói FrameLab", "The driver-old folder has missing or changed files. Extract the whole FrameLab package again", "driver-old 文件夹中有文件缺失或被更改。请重新解压整个 FrameLab 包").into()),
+        c if install => Err(tr!("Chưa cài được driver cũ (mã {}). Khởi động lại Windows rồi thử lại", "Could not install the older driver (code {}). Restart Windows and try again", "无法安装旧版驱动（代码 {}）。请重新启动 Windows 后重试", c - SETUP)),
+        c => Err(tr!("Chưa gỡ được driver cũ (mã {}). Rút các thiết bị đang cắm, khởi động lại Windows rồi thử lại", "Could not remove the older driver (code {}). Unplug the devices, restart Windows and try again", "无法卸载旧版驱动（代码 {}）。请拔出设备，重新启动 Windows 后重试", c - SETUP)),
+    }
+}
+
 /// Tạo cặp cổng com0com cho thiết bị `owner` và trả về số COM của nó.
 pub async fn create_pair(window: isize, owner: &str) -> Result<String, String> {
     let instance = manage::instance_of(owner, None);
@@ -228,6 +276,7 @@ mod tests {
         assert_eq!(run(&["pair"]), Refusal::NotOurs as i32);
         assert_eq!(run(&["pair", r"COM0COM\CNCA0"]), Refusal::NotOurs as i32);
         assert_eq!(run(&["install"]), NO_INSTALLER);
+        assert_eq!([run(&["install-old"]), run(&["uninstall-old"])], [NO_INSTALLER; 2]);
         assert_eq!(run(&["usb-bind"]), Refusal::Failed as i32);
         assert_eq!(run(&["usb-bind", "--all"]), Refusal::Failed as i32);
     }

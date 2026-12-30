@@ -792,7 +792,7 @@ USB 设备 | usbipd-win | 机器 B 的 FrameLab | 加密，经互联网 | 机器
 
 使用设备的机器：
 
-1. 如尚未安装驱动，请在{{Cổng ảo}}页安装。需要 Windows 10 1903 或更高版本。更旧的 Windows（如 LTSB 2016）即使装有 com0com 也无法接收 USB 设备。如果设备有串口，请改为共享该串口。
+1. 如尚未安装驱动，请在{{Cổng ảo}}页安装。需要 Windows 10 1903 或更高版本。更旧的 Windows（如 LTSB 2016）使用实验性的旧版驱动，也在该页安装。如果设备有串口，共享串口更可靠。
 2. 配对，然后在{{Máy đã ghép nối}}中点击{{Cắm vào máy này}}。
 3. 用完后点击{{Rút}}，以便其他机器使用。
 
@@ -833,7 +833,7 @@ RFC 2217 是通过 TCP 使用远端串口的标准。当持有串口的机器或
 
 虚拟串口需要 usbip-win2 驱动，这是一个带有 Microsoft 签名的开源项目。TCP 和已有串口不需要此驱动。
 
-该驱动支持 Windows 10 版本 1903（内部版本 18362）及更高版本，以及 Windows 11。更旧的 Windows（包括 LTSB 2016 和 LTSC 2019）无法安装。在这些电脑上，如果已安装 com0com，FrameLab 会使用它；请参阅本页末尾。
+该驱动支持 Windows 10 版本 1903（内部版本 18362）及更高版本，以及 Windows 11。更旧的 Windows（包括 LTSB 2016 和 LTSC 2019）无法安装。对于这些电脑，安装包附带一个实验性的旧版驱动；另一种方法是 com0com。请参阅本页末尾。
 
 ```chain
 软件 | 打开 COM11 | Windows 与驱动 | | 模拟设备
@@ -872,6 +872,32 @@ Windows 按设备或桥接的名称记住串口号。改名后端口会得到新
 ## 卸载驱动
 
 打开 Windows 设置中的“应用”，找到名称以 `USBip` 开头的项目并卸载。
+
+## 旧版 Windows：随附的驱动（实验性）
+
+对于早于 1903 的 Windows 10（如 LTSB 2016），FrameLab 安装包附带 usbip-win 0.3.6 驱动，可使用其他机器的 USB 设备和虚拟串口。FrameLab 不会在较新的 Windows 上安装它。
+
+> 曾有人报告此驱动导致蓝屏。安装前请备份电脑并停止相关设备。公司电脑或生产设备请先咨询 IT 部门。
+
+1. 在{{Cổng ảo}}页点击{{Cài driver cũ}}，并在 Windows 询问时同意。
+2. 页面显示{{Driver cũ usbip-win đang chạy.}}后，到{{Từ xa}}页插入设备，或使用虚拟串口运行模拟设备。
+3. 如需卸载，请先拔出所有设备，再点击{{Gỡ driver cũ}}。
+
+不要通过此驱动向 USB 磁盘写入重要数据。网络延迟较高时，USB 磁盘可能需要几分钟才能打开；扫码器和串口设备受影响较小。
+
+如果安装后 Windows 无法启动，请进入安全模式，以管理员身份打开命令提示符并运行以下命令，将 `C:\FrameLab` 换成您的文件夹：
+
+```
+cd C:\FrameLab\driver-old
+usbip.exe uninstall
+```
+
+如果安全模式也无法进入，请在 Windows 恢复界面打开命令提示符并重命名驱动文件。其中一个文件可能不存在，且 Windows 所在盘符可能不是 `C`：
+
+```
+ren C:\Windows\System32\drivers\usbip_vhci_ude.sys usbip_vhci_ude.bak
+ren C:\Windows\System32\drivers\usbip_vhci.sys usbip_vhci.bak
+```
 
 ## 旧版 Windows：使用 com0com
 
@@ -1033,7 +1059,7 @@ framelab-agent run
 ## 虚拟串口没有出现
 
 - 打开{{Cổng ảo}}页，查看驱动状态和解决办法。
-- 早于 Windows 10 1903 的 Windows 无法使用 usbip-win2 驱动。请使用 TCP，或使用两个 USB 转串口适配器并将 TX 与 RX 交叉连接：FrameLab 打开一个端口，软件打开另一个。第三种方法是 com0com，请参阅[[ports|虚拟串口与驱动]]。
+- 早于 Windows 10 1903 的 Windows 无法使用 usbip-win2 驱动。请使用 TCP，或使用两个 USB 转串口适配器并将 TX 与 RX 交叉连接：FrameLab 打开一个端口，软件打开另一个。安装包还附带一个实验性的旧版驱动，请参阅[[ports|虚拟串口与驱动]]。
 - {{Cổng ảo}}页报告代码 52：Windows 阻止了 com0com 驱动，通常是因为启用了安全启动。
 - 端口只在设备运行时存在。有些软件只在启动时读取串口列表，因此请先运行设备。
 

@@ -1,1 +1,3 @@
 * text=auto eol=lf
+# Bản vá giữ nguyên từng byte, vì mã nguồn được vá có cả hai kiểu xuống dòng.
+*.patch -text

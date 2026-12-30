@@ -93,6 +93,8 @@
 - [x] 4 thiết bị mẫu theo tài liệu công khai: MT-SICS, PJLink, GPS NMEA, PZEM-004T; trả lời khớp ví dụ trong tài liệu
 - [x] Máy quét RTscan RT830C và RT236 trong kho Plugins, trả lời khớp ví dụ trong tài liệu
 - [x] Hub USB có quản lý EXSYS EX-1594HMS-PL và EX-1596HMVS-PL, trả lời khớp dữ liệu bắt từ EX-1504HMS
+- [x] Driver usbip-win 0.3.6 cho Windows 10 cũ hơn 1903: nhận được ổ USB của máy khác trên LTSB 2016 (người dùng thử, 2026-12-30; mở ổ mất khoảng 5 phút ở độ trễ 200 ms)
+- [ ] Trên LTSB 2016: đọc mã từ EM27 qua USB, cổng COM ảo của thiết bị giả lập, cài và gỡ driver bằng nút trong ứng dụng
 - [ ] Dự phòng com0com trên Windows cũ hơn 1903, có cảnh báo (đã viết, đã thử giao diện và phần nhận ra cặp cổng; chưa chạy với com0com thật)
 - [x] Máy nhận xu Comestero RM5 HD (ccTalk), trả lời khớp các gói mẫu trong đặc tả ccTalk 4.7
 - [ ] So 9 thiết bị mẫu làm theo tài liệu với máy thật, nhất là bộ lệnh của RT236

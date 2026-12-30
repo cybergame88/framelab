@@ -2,6 +2,12 @@
 
 **Tiếng Việt** | [English](docs/en/CHANGELOG.md) | [简体中文](docs/zh-CN/CHANGELOG.md)
 
+## 0.7.2 (2026-12-30)
+
+- Thử nghiệm: Windows 10 cũ hơn 1903, như LTSB 2016, dùng được thiết bị USB ở máy khác và cổng COM ảo bằng driver usbip-win 0.3.6 kèm trong gói. Cài và gỡ ở trang Cổng ảo. Có người từng báo driver này gây màn hình xanh, nên hãy sao lưu máy và đọc hướng dẫn trước. Windows mới vẫn dùng usbip-win2.
+- Sửa: máy chưa có driver hoặc Windows quá cũ không còn mượn thiết bị USB của máy kia mỗi giây một lần rồi báo lỗi.
+- Trang Từ xa báo khi độ trễ cao, vì ổ USB có thể mất vài phút mới mở được.
+
 ## 0.7.1 (2026-12-30)
 
 - Thiết bị USB và cổng COM hiện tên mà chính thiết bị khai báo, kèm hãng, thay cho tên chung như "USB Serial Device". Cổng COM Bluetooth hiện tên thiết bị Bluetooth. Bộ chuyển USB-COM thường chỉ khai báo tên con chip.

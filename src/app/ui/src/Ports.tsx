@@ -4,7 +4,7 @@ import type { Project, Transport } from "./model";
 import { call, set, toast, useStore, type View } from "./store";
 import { IconButton, tone } from "./ui";
 
-type Driver = { state: "ready"; version: string; canInstall: boolean } | { state: "missing"; canInstall: boolean } | { state: "broken"; why: string; canInstall: boolean } | { state: "unsupported"; why: string; com0com: Com0com; canInstall: boolean };
+type Driver = { old: boolean | null } & ({ state: "ready"; version: string; canInstall: boolean } | { state: "missing"; canInstall: boolean } | { state: "broken"; why: string; canInstall: boolean } | { state: "unsupported"; why: string; com0com: Com0com; canInstall: boolean });
 export type Com0com = { installed: boolean; version: string | null; problem: string | null; secureBoot: boolean | null };
 type Known = { instance: string; com: string; owner: string; present: boolean };
 type Virtual = { ports: Known[]; instances: string[]; taken: Record<string, string>; pairs: boolean };
@@ -68,6 +68,23 @@ function Com0comPart({ state }: { state: Com0com }) {
   );
 }
 
+/** Driver usbip-win kèm trong gói, chỉ có ở Windows quá cũ cho usbip-win2. */
+function OldDriver({ installed, busy, change }: { installed: boolean; busy: boolean; change: (install: boolean) => void }) {
+  return (
+    <>
+      <h3>{tr("Driver cho Windows cũ (thử nghiệm)")}</h3>
+      <p>{tr("usbip-win 0.3.6 là chương trình mã nguồn mở khác (GPL-3.0), kèm trong gói, driver do Microsoft ký. Nó cho phép dùng thiết bị USB ở máy khác và cổng COM ảo trên Windows này.")}</p>
+      <ul>
+        <li>{tr("Có người từng báo driver này gây màn hình xanh. Sao lưu máy, lưu mọi việc và dừng máy móc trước khi cài.")}</li>
+        <li>{tr("Nếu Windows không khởi động được sau khi cài thì gỡ driver trong Safe Mode. Đọc cách làm trong Hướng dẫn trước khi cài.")}</li>
+        <li>{tr("Không nên ghi dữ liệu quan trọng lên ổ USB qua driver này.")}</li>
+      </ul>
+      <button type="button" className={tone(installed ? "danger" : "go", busy)} disabled={busy} onClick={() => change(!installed)}>{busy ? tr("Đang làm…") : installed ? tr("Gỡ driver cũ") : tr("Cài driver cũ")}</button>
+      <p className="note">{installed ? tr("Rút các thiết bị USB và dừng cổng ảo trước khi gỡ.") : tr("Windows sẽ hỏi quyền quản trị, và có thể hỏi thêm có cài phần mềm thiết bị không.")}</p>
+    </>
+  );
+}
+
 function DriverSection({ stamp }: { stamp: number }) {
   const [driver, setDriver] = useState<Driver>();
   const [busy, setBusy] = useState(false);
@@ -81,14 +98,21 @@ function DriverSection({ stamp }: { stamp: number }) {
     await read();
     setBusy(false);
   };
+  const changeOld = async (install: boolean) => {
+    setBusy(true);
+    await call("change_old_driver", { install });
+    await read();
+    setBusy(false);
+  };
   if (!driver) return <p className="note">{tr("Đang kiểm tra driver…")}</p>;
   return (
     <>
-      {driver.state === "ready" && <p className="ok">{tr("Driver usbip-win2 {0} đang chạy tốt.", driver.version)}</p>}
+      {driver.state === "ready" && <p className="ok">{driver.old ? tr("Driver cũ usbip-win đang chạy.") : tr("Driver usbip-win2 {0} đang chạy tốt.", driver.version)}</p>}
       {driver.state === "missing" && <p className="errors">{tr("Máy này chưa có driver usbip-win2, nên chưa tạo được cổng COM ảo. TCP và cổng COM có sẵn vẫn dùng được.")}</p>}
       {driver.state === "broken" && <p className="errors">{driver.why}</p>}
       {driver.state === "unsupported" && <p className={driver.com0com.installed && !driver.com0com.problem ? "note" : "errors"}>{driver.why}</p>}
       {restart && driver.state !== "ready" && <p className="errors">{tr("Đã cài driver. Khởi động lại Windows để dùng.")}</p>}
+      {driver.old !== null && driver.old !== undefined && <OldDriver installed={driver.old} busy={busy} change={changeOld} />}
       {driver.state === "unsupported" && (
         <>
           {(!driver.com0com.installed || driver.com0com.problem) && (
@@ -104,7 +128,7 @@ function DriverSection({ stamp }: { stamp: number }) {
           <Com0comPart state={driver.com0com} />
         </>
       )}
-      {driver.state !== "ready" && driver.state !== "unsupported" && (driver.canInstall ? (
+      {driver.state !== "ready" && driver.state !== "unsupported" && !driver.old && (driver.canInstall ? (
         <>
           <button type="button" className={tone("go", busy)} disabled={busy} onClick={install}>{busy ? tr("Đang cài…") : driver.state === "missing" ? tr("Cài driver") : tr("Cài lại driver")}</button>
           <p className="note">{tr("Windows sẽ hỏi quyền quản trị. Trong lúc cài, các thiết bị USB mất kết nối vài giây, nên hãy dừng việc đang chạy qua USB trước.")}</p>

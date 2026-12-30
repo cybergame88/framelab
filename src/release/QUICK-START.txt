@@ -14,8 +14,8 @@ FIRST START
 DO I NEED THE DRIVER?
 - Only on a computer that uses VIRTUAL COM ports. TCP and existing COM ports work
   without it. Open the "Virtual ports" page and click "Install driver".
-- The driver needs Windows 10 version 1903 or later. It cannot be installed on
-  LTSB 2016 or LTSC 2019.
+- The driver needs Windows 10 version 1903 or later. On LTSB 2016 and LTSC 2019
+  the same page offers an older, experimental driver. Read its warnings first.
 - USB devices may disconnect for a few seconds during installation.
 
 REMOVE
@@ -39,7 +39,8 @@ FrameLab {version}，适用于 64 位 Windows 10/11
 需要安装驱动吗？
 - 只有使用“虚拟”串口的电脑才需要。TCP 和已有串口不需要驱动。
   打开“虚拟串口”页，点击“安装驱动”。
-- 驱动需要 Windows 10 版本 1903 或更高版本，无法在 LTSB 2016 或 LTSC 2019 上安装。
+- 驱动需要 Windows 10 版本 1903 或更高版本。在 LTSB 2016 和 LTSC 2019 上，该页提供
+  实验性的旧版驱动，请先阅读其中的警告。
 - 安装期间 USB 设备可能会断开几秒。
 
 卸载

@@ -120,6 +120,8 @@ function UsbNote({ machine, device }: { machine: string; device: string }) {
   const s = useStore((s) => s.usb).find((u) => u.machine === machine && u.device === device);
   if (s?.problem) return <p className={s.inUse ? "note" : "errors"}>{tr("Chưa cắm được, đang thử lại: {0}", s.problem)}</p>;
   if (s?.plugged && s.direct === false) return <p className="errors">{tr("Đang đi qua relay, chậm hơn nhiều. Camera và ổ đĩa có thể không chạy.")}</p>;
+  // Mỗi lần đọc ổ đĩa cần vài lượt đi về, nên trễ cao thì mở ổ mất vài phút.
+  if (s?.plugged && !s.asking.length && (s.latencyMs ?? 0) > 50) return <p className="note">{tr("Độ trễ cao. Ổ đĩa có thể mất vài phút mới mở được, camera có thể không chạy.")}</p>;
   if (s?.asking.length) return <p><strong>{tr("{0} xin dùng thiết bị này. Bấm Rút để nhường.", s.asking.join(", "))}</strong></p>;
   return null;
 }

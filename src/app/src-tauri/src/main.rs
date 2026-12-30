@@ -253,11 +253,13 @@ struct DriverInfo {
     #[serde(flatten)]
     driver: manage::Driver,
     can_install: bool,
+    /// Gói có driver dành cho Windows cũ và máy này cần nó: đã cài hay chưa.
+    old: Option<bool>,
 }
 
 #[tauri::command]
 async fn driver() -> DriverInfo {
-    DriverInfo { driver: manage::driver().await, can_install: admin::can_install() }
+    DriverInfo { driver: manage::driver().await, can_install: admin::can_install(), old: manage::old_tool().map(|_| manage::old_driver_installed()) }
 }
 
 fn handle(window: &WebviewWindow) -> isize {
@@ -268,6 +270,11 @@ fn handle(window: &WebviewWindow) -> isize {
 #[tauri::command]
 async fn install_driver(window: WebviewWindow) -> Result<bool> {
     admin::install_driver(handle(&window)).await
+}
+
+#[tauri::command]
+async fn change_old_driver(window: WebviewWindow, install: bool) -> Result<()> {
+    admin::change_old_driver(handle(&window), install).await
 }
 
 #[tauri::command]
@@ -615,6 +622,7 @@ fn main() {
             set_autostart,
             driver,
             install_driver,
+            change_old_driver,
             virtual_ports,
             create_port,
             change_ports,

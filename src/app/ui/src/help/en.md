@@ -792,7 +792,7 @@ The machine with the device:
 
 The machine using the device:
 
-1. Install the driver on the {{Cổng ảo}} page if it is missing. Needs Windows 10 1903 or later. Older Windows, such as LTSB 2016, cannot receive USB devices, even with com0com. If the device has a COM port, share that COM port instead.
+1. Install the driver on the {{Cổng ảo}} page if it is missing. Needs Windows 10 1903 or later. Older Windows, such as LTSB 2016, uses an older, experimental driver, installed on the same page. If the device has a COM port, sharing that COM port is more reliable.
 2. Pair, then click {{Cắm vào máy này}} under {{Máy đã ghép nối}}.
 3. Click {{Rút}} when done, so that other machines can use it.
 
@@ -833,7 +833,7 @@ Software | virtual COM | FrameLab | RFC 2217, `192.168.1.50:4000` | ser2net or n
 
 Virtual COM ports need the usbip-win2 driver, an open source project signed by Microsoft. TCP and existing COM ports do not need it.
 
-The driver runs on Windows 10 version 1903 (build 18362) or later and on Windows 11. It cannot be installed on older Windows, including LTSB 2016 and LTSC 2019. On those computers FrameLab uses com0com if it is installed; see the end of this page.
+The driver runs on Windows 10 version 1903 (build 18362) or later and on Windows 11. It cannot be installed on older Windows, including LTSB 2016 and LTSC 2019. For those computers the package has an older, experimental driver; the other way is com0com. See the end of this page.
 
 ```chain
 Software | opens COM11 | Windows and the driver | | Simulated device
@@ -872,6 +872,32 @@ Windows remembers the number by the name of the device or bridge. After a rename
 ## Remove the driver
 
 Open Windows Settings, go to Apps, find the entry that starts with `USBip` and uninstall it.
+
+## Older Windows: the included driver (experimental)
+
+For Windows 10 older than 1903, such as LTSB 2016, the FrameLab package includes the usbip-win 0.3.6 driver. It makes USB devices of other machines and virtual COM ports work. FrameLab does not install it on newer Windows.
+
+> Blue screens have been reported with this driver. Back up the computer and stop any machinery before installing. On a company or production computer, ask the IT department.
+
+1. On the {{Cổng ảo}} page, click {{Cài driver cũ}} and agree when Windows asks.
+2. When the page says {{Driver cũ usbip-win đang chạy.}}, go to {{Từ xa}} to plug in a device, or run a simulated device with a virtual COM port.
+3. To remove it, unplug all devices, then click {{Gỡ driver cũ}}.
+
+Do not write important data to USB drives through this driver. On a network with high latency, a USB drive may take several minutes to open; scanners and COM devices are affected less.
+
+If Windows does not start after the installation, start in Safe Mode, open Command Prompt as administrator and run the following, with your own folder instead of `C:\FrameLab`:
+
+```
+cd C:\FrameLab\driver-old
+usbip.exe uninstall
+```
+
+If Safe Mode does not start either, open Command Prompt from the Windows recovery screen and rename the driver files. One of them may not exist, and the Windows drive may have a letter other than `C` there:
+
+```
+ren C:\Windows\System32\drivers\usbip_vhci_ude.sys usbip_vhci_ude.bak
+ren C:\Windows\System32\drivers\usbip_vhci.sys usbip_vhci.bak
+```
 
 ## Older Windows: use com0com
 
@@ -1033,7 +1059,7 @@ Check the {{Nhật ký}} in this order:
 ## The virtual COM port does not appear
 
 - Open the {{Cổng ảo}} page to see the state of the driver and how to fix it.
-- Windows older than Windows 10 1903 cannot use the usbip-win2 driver. Use TCP, or two USB-to-COM adapters with TX and RX crossed: FrameLab opens one port, the software opens the other. The third way is com0com, see [[ports|Virtual COM ports and the driver]].
+- Windows older than Windows 10 1903 cannot use the usbip-win2 driver. Use TCP, or two USB-to-COM adapters with TX and RX crossed: FrameLab opens one port, the software opens the other. The package also includes an older, experimental driver, see [[ports|Virtual COM ports and the driver]].
 - The {{Cổng ảo}} page reports Code 52: Windows blocks the com0com driver, usually because Secure Boot is on.
 - The port exists only while the device is running. Some software reads the list of ports only when it starts, so run the device first.
 

@@ -136,18 +136,22 @@ pub fn exe() -> PathBuf {
     if new.is_file() { new } else { old_exe().unwrap_or(new) }
 }
 
-/// usbip-win 0.3.6, nằm cạnh ứng dụng. Chỉ dùng khi Windows quá cũ cho usbip-win2 và driver của nó đã cài.
-fn old_exe() -> Option<PathBuf> {
+/// usbip-win 0.3.6, nằm cạnh ứng dụng, dành cho Windows quá cũ cho usbip-win2.
+pub fn old_tool() -> Option<PathBuf> {
     unsupported()?;
-    let exe = std::env::current_exe().ok()?.with_file_name("driver-old").join("usbip.exe");
-    (exe.is_file() && old_driver_installed()).then_some(exe)
+    std::env::current_exe().ok().map(|e| e.with_file_name("driver-old").join("usbip.exe")).filter(|e| e.is_file())
+}
+
+/// Chỉ dùng khi driver của nó đã cài.
+fn old_exe() -> Option<PathBuf> {
+    old_tool().filter(|_| old_driver_installed())
 }
 
 pub fn is_old(exe: &std::path::Path) -> bool {
     exe.parent().is_some_and(|d| d.ends_with("driver-old"))
 }
 
-fn old_driver_installed() -> bool {
+pub fn old_driver_installed() -> bool {
     #[cfg(windows)]
     return ["usbip_vhci_ude", "usbip_vhci"].iter().any(|s| windows_registry::LOCAL_MACHINE.open(format!(r"SYSTEM\CurrentControlSet\Services\{s}")).is_ok());
     #[cfg(not(windows))]
@@ -194,6 +198,9 @@ pub fn unsupported() -> Option<String> {
 /// Driver đã cài chưa; Err là lý do, kèm cách xử lý. `Unsupported` nghĩa là máy này không bao giờ cài được.
 pub fn installed() -> io::Result<()> {
     if !exe().is_file() {
+        if old_tool().is_some() {
+            return Err(io::Error::new(io::ErrorKind::NotFound, ts!("Windows của máy này cần driver cũ usbip-win. Mở trang “Cổng ảo” của FrameLab để cài", "Windows on this computer needs the older usbip-win driver. Open the “Virtual ports” page in FrameLab to install it", "此电脑的 Windows 需要旧版 usbip-win 驱动。请在 FrameLab 的“虚拟串口”页面安装")));
+        }
         if let Some(why) = unsupported() {
             return Err(io::Error::new(io::ErrorKind::Unsupported, tr!("{why}. Trang “Cổng ảo” có cách thay thế", "{why}. The “Virtual ports” page has alternatives", "{why}。“虚拟串口”页提供了替代方法")));
         }

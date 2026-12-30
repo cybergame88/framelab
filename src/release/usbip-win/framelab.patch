@@ -1,0 +1,103 @@
+diff --git a/userspace/src/usbip/usbip.vcxproj b/userspace/src/usbip/usbip.vcxproj
+index 8c698dd..6bcb198 100644
+--- a/userspace/src/usbip/usbip.vcxproj
++++ b/userspace/src/usbip/usbip.vcxproj
+@@ -135,12 +135,8 @@
+     <Link>
+       <GenerateDebugInformation>true</GenerateDebugInformation>
+       <AdditionalDependencies>shlwapi.lib;setupapi.lib;advapi32.lib;ws2_32.lib;wintrust.lib;crypt32.lib;newdev.lib</AdditionalDependencies>
+-      <UACExecutionLevel>RequireAdministrator</UACExecutionLevel>
++      <UACExecutionLevel>AsInvoker</UACExecutionLevel>
+     </Link>
+-    <PostBuildEvent>
+-      <Command>signtool sign /f ..\..\..\driver\usbip_test.pfx /p usbip /v /d usbip.exe /fd SHA1 /du https://github.com/cezanne/usbip-win /t http://timestamp.digicert.com $(TargetPath) </Command>
+-      <Message>code signing...</Message>
+-    </PostBuildEvent>
+   </ItemDefinitionGroup>
+   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+     <ClCompile>
+@@ -154,12 +150,8 @@
+     <Link>
+       <GenerateDebugInformation>true</GenerateDebugInformation>
+       <AdditionalDependencies>shlwapi.lib;setupapi.lib;advapi32.lib;ws2_32.lib;wintrust.lib;crypt32.lib;newdev.lib</AdditionalDependencies>
+-      <UACExecutionLevel>RequireAdministrator</UACExecutionLevel>
++      <UACExecutionLevel>AsInvoker</UACExecutionLevel>
+     </Link>
+-    <PostBuildEvent>
+-      <Command>signtool sign /f ..\..\..\driver\usbip_test.pfx /p usbip /v /d usbip.exe /fd SHA1 /du https://github.com/cezanne/usbip-win /t http://timestamp.digicert.com $(TargetPath) </Command>
+-      <Message>code signing...</Message>
+-    </PostBuildEvent>
+   </ItemDefinitionGroup>
+   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|ARM64'">
+     <ClCompile>
+@@ -193,12 +185,8 @@
+       <EnableCOMDATFolding>true</EnableCOMDATFolding>
+       <OptimizeReferences>true</OptimizeReferences>
+       <AdditionalDependencies>shlwapi.lib;setupapi.lib;advapi32.lib;ws2_32.lib;wintrust.lib;crypt32.lib;newdev.lib</AdditionalDependencies>
+-      <UACExecutionLevel>RequireAdministrator</UACExecutionLevel>
++      <UACExecutionLevel>AsInvoker</UACExecutionLevel>
+     </Link>
+-    <PostBuildEvent>
+-      <Command>signtool sign /f ..\..\..\driver\usbip_test.pfx /p usbip /v /d usbip.exe /fd SHA1 /du https://github.com/cezanne/usbip-win /t http://timestamp.digicert.com $(TargetPath) </Command>
+-      <Message>code signing...</Message>
+-    </PostBuildEvent>
+   </ItemDefinitionGroup>
+   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+     <ClCompile>
+@@ -218,12 +206,8 @@
+       <EnableCOMDATFolding>true</EnableCOMDATFolding>
+       <OptimizeReferences>true</OptimizeReferences>
+       <AdditionalDependencies>shlwapi.lib;setupapi.lib;advapi32.lib;ws2_32.lib;wintrust.lib;crypt32.lib;newdev.lib</AdditionalDependencies>
+-      <UACExecutionLevel>RequireAdministrator</UACExecutionLevel>
++      <UACExecutionLevel>AsInvoker</UACExecutionLevel>
+     </Link>
+-    <PostBuildEvent>
+-      <Command>signtool sign /f ..\..\..\driver\usbip_test.pfx /p usbip /v /d usbip.exe /fd SHA1 /du https://github.com/cezanne/usbip-win /t http://timestamp.digicert.com $(TargetPath) </Command>
+-      <Message>code signing...</Message>
+-    </PostBuildEvent>
+   </ItemDefinitionGroup>
+   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|ARM64'">
+     <ClCompile>
+diff --git a/userspace/src/usbip/usbip_attach.c b/userspace/src/usbip/usbip_attach.c
+index 2218446..ec90743 100644
+--- a/userspace/src/usbip/usbip_attach.c
++++ b/userspace/src/usbip/usbip_attach.c
+@@ -240,6 +240,14 @@ execute_attacher(HANDLE hdev, SOCKET sockfd, int rhport)
+ 	si.dwFlags = STARTF_USESTDHANDLES;
+ 	ZeroMemory(&pi, sizeof(pi));
+ 
++	/*
++	 * FrameLab: attacher lives as long as the device is attached. It must not keep the output pipes of
++	 * usbip.exe open, or a program which reads them would wait until the device is detached.
++	 */
++	SetHandleInformation(GetStdHandle(STD_OUTPUT_HANDLE), HANDLE_FLAG_INHERIT, 0);
++	SetHandleInformation(GetStdHandle(STD_ERROR_HANDLE), HANDLE_FLAG_INHERIT, 0);
++	SetHandleInformation(hWrite, HANDLE_FLAG_INHERIT, 0);
++
+ 	path_attacher = get_abspath_from_modpath(ATTACHER);
+ 	res = CreateProcess(path_attacher, ATTACHER, NULL, NULL, TRUE, 0, NULL, NULL, &si, &pi);
+ 	free(path_attacher);
+diff --git a/userspace/src/usbip/usbip_install.c b/userspace/src/usbip/usbip_install.c
+index b934565..1947a95 100644
+--- a/userspace/src/usbip/usbip_install.c
++++ b/userspace/src/usbip/usbip_install.c
+@@ -198,18 +198,13 @@ uninstall_driver_package(drv_info_t *pinfo)
+ 	return TRUE;
+ }
+ 
+-extern BOOL has_certificate(LPCSTR subject);
+-
+ static int
+ install_driver_package(drv_info_t *pinfo)
+ {
+ 	char	*inf_path;
+ 	int	res = 0;
+ 
+-	if (!has_certificate("USBIP Test")) {
+-		dbg("USBIP Test certificate not found");
+-		return ERR_CERTIFICATE;
+-	}
++	/* FrameLab: the released vhci drivers are signed by Microsoft, no test certificate is needed. */
+ 
+ 	inf_path = get_source_inf_path(pinfo);
+ 	if (inf_path == NULL)

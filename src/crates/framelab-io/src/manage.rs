@@ -4,7 +4,7 @@
 //! FrameLab tạo ra.
 
 pub use crate::com0com::chosen as uses_com0com;
-pub use crate::vport::unsupported;
+pub use crate::vport::{old_driver_installed, old_tool, unsupported};
 
 use crate::link::{Hub, Link};
 use crate::{LogSink, com0com, names, ports, vport};

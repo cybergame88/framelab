@@ -184,10 +184,10 @@ try {
 
   step = "Windows quá cũ cho driver";
   // Giả câu trả lời của phía Rust; cách nhận ra Windows cũ có bài kiểm tra riêng trong vport.rs.
-  const old = (com0com) => p.evaluate((state) => {
+  const old = (com0com, tool = null) => p.evaluate(([state, tool]) => {
     window.realFetch ??= window.fetch;
-    window.fetch = (url, ...rest) => (String(url).endsWith("/driver") ? Promise.resolve(new Response(JSON.stringify({ state: "unsupported", why: "bản dựng 14393 quá cũ", com0com: state, canInstall: true }), { headers: { "Content-Type": "application/json", "Tauri-Response": "ok" } })) : window.realFetch(url, ...rest));
-  }, com0com);
+    window.fetch = (url, ...rest) => (String(url).endsWith("/driver") ? Promise.resolve(new Response(JSON.stringify({ state: "unsupported", why: "bản dựng 14393 quá cũ", com0com: state, canInstall: true, old: tool }), { headers: { "Content-Type": "application/json", "Tauri-Response": "ok" } })) : window.realFetch(url, ...rest));
+  }, [com0com, tool]);
   await old({ installed: false, version: null, problem: null, secureBoot: true });
   await button("Kiểm tra lại").click();
   await p.getByText("bản dựng 14393 quá cũ").waitFor();
@@ -210,6 +210,14 @@ try {
   await p.getByText("Máy này dùng com0com 3.0.0.0 để tạo cổng COM ảo.").waitFor();
   assert.equal(await p.locator(".page section").first().locator(".errors").count(), 0, "dùng được thì không còn báo đỏ");
   await a.shot("ports-com0com");
+  await old({ installed: false, version: null, problem: null, secureBoot: false }, false);
+  await button("Kiểm tra lại").click();
+  await button("Cài driver cũ").waitFor();
+  await p.getByText(/gây màn hình xanh/).waitFor();
+  await a.shot("ports-old-driver");
+  await old({ installed: false, version: null, problem: null, secureBoot: false }, true);
+  await button("Kiểm tra lại").click();
+  await button("Gỡ driver cũ").waitFor();
   console.log("cổng ảo, dùng chung, khay: đạt");
 } catch (e) {
   await a.shot("e2e-fail-desktop").catch(() => {});
