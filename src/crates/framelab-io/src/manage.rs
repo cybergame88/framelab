@@ -182,13 +182,14 @@ pub(crate) fn problem_code(instance: &str) -> Option<u32> {
 }
 
 /// Bộ điều khiển USB ảo mà driver tạo ra: None khi không có.
-fn controller() -> Option<Option<String>> {
+fn controller(old: bool) -> Option<Option<String>> {
+    let wanted: &[&str] = if old { &[r"ROOT\VHCI_UDE", r"USBIPWIN\ROOT"] } else { &["USBIP_WIN2"] };
     let root = LOCAL_MACHINE.open(format!(r"{ENUM}\ROOT")).ok()?;
     for class in children(&root) {
         let Ok(key) = root.open(&class) else { continue };
         for instance in children(&key) {
             let ids = key.open(&instance).and_then(|k| k.get_multi_string("HardwareID")).unwrap_or_default();
-            if !ids.iter().any(|i| i.to_ascii_uppercase().contains("USBIP_WIN2")) {
+            if !ids.iter().any(|i| wanted.iter().any(|w| i.to_ascii_uppercase().contains(w))) {
                 continue;
             }
             let Some(code) = problem_code(&format!(r"ROOT\{class}\{instance}")) else { continue };
@@ -199,16 +200,18 @@ fn controller() -> Option<Option<String>> {
 }
 
 pub async fn driver() -> Driver {
-    if !vport::exe().is_file() {
+    let exe = vport::exe();
+    if !exe.is_file() {
         return vport::unsupported().map_or(Driver::Missing, |why| Driver::Unsupported { why, com0com: com0com::state() });
     }
     let restart = || problem(CM_PROB_NEED_RESTART).unwrap_or_default();
-    match tokio::task::spawn_blocking(controller).await.unwrap_or_default() {
+    let old = vport::is_old(&exe);
+    match tokio::task::spawn_blocking(move || controller(old)).await.unwrap_or_default() {
         None => return Driver::Broken { why: restart() },
         Some(Some(why)) => return Driver::Broken { why },
         Some(None) => {}
     }
-    match (vport::usbip(&["port"]).await, vport::usbip(&["--version"]).await) {
+    match (vport::usbip(&["port"]).await, vport::usbip(&[if old { "version" } else { "--version" }]).await) {
         (Ok(_), Ok(version)) => Driver::Ready { version },
         (Err(e), _) | (_, Err(e)) => Driver::Broken { why: format!("{e}. {}", restart()) },
     }

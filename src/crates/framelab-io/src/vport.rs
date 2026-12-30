@@ -129,9 +129,44 @@ pub async fn start(owner: &str, cfg: &Serial, hub: Hub) -> io::Result<(String, J
     }
 }
 
+/// Chương trình điều khiển driver: usbip-win2 nếu có, không thì bản usbip-win cũ dành cho Windows cũ.
 pub fn exe() -> PathBuf {
     let programs = std::env::var_os("ProgramFiles").unwrap_or(r"C:\Program Files".into());
-    PathBuf::from(programs).join(r"USBip\usbip.exe")
+    let new = PathBuf::from(programs).join(r"USBip\usbip.exe");
+    if new.is_file() { new } else { old_exe().unwrap_or(new) }
+}
+
+/// usbip-win 0.3.6, nằm cạnh ứng dụng. Chỉ dùng khi Windows quá cũ cho usbip-win2 và driver của nó đã cài.
+fn old_exe() -> Option<PathBuf> {
+    unsupported()?;
+    let exe = std::env::current_exe().ok()?.with_file_name("driver-old").join("usbip.exe");
+    (exe.is_file() && old_driver_installed()).then_some(exe)
+}
+
+pub fn is_old(exe: &std::path::Path) -> bool {
+    exe.parent().is_some_and(|d| d.ends_with("driver-old"))
+}
+
+fn old_driver_installed() -> bool {
+    #[cfg(windows)]
+    return ["usbip_vhci_ude", "usbip_vhci"].iter().any(|s| windows_registry::LOCAL_MACHINE.open(format!(r"SYSTEM\CurrentControlSet\Services\{s}")).is_ok());
+    #[cfg(not(windows))]
+    false
+}
+
+/// Nhờ driver cắm thiết bị `bus` mà FrameLab đưa ra ở `port`. Trả về số cổng trên hub ảo.
+pub async fn plug(port: u16, bus: &str) -> io::Result<String> {
+    let port = port.to_string();
+    usbip(&attach_args(is_old(&exe()), &port, bus)).await
+}
+
+fn attach_args<'a>(old: bool, port: &'a str, bus: &'a str) -> Vec<&'a str> {
+    let mut args = vec!["-t", port, "attach", "-t", "-r", "127.0.0.1", "-b", bus];
+    if !old {
+        // Bản cũ luôn chỉ cắm một lần và không biết tham số này.
+        args.push("--once");
+    }
+    args
 }
 
 /// Bản dựng Windows cũ nhất mà bộ cài usbip-win2 nhận (Windows 10 1903). Cũ hơn thì nó thoát với mã 1.
@@ -189,10 +224,8 @@ type HubPort = JoinHandle<io::Result<String>>;
 
 /// Nhờ usbip-win2 cắm thiết bị, và chờ driver kết nối tới `listener`.
 async fn attach(listener: &TcpListener, id: &Identity) -> io::Result<(TcpStream, HubPort)> {
-    let port = listener.local_addr()?.port().to_string();
-    let mut hub_port: HubPort = tokio::spawn(async move {
-        usbip(&["-t", &port, "attach", "--terse", "-r", "127.0.0.1", "-b", BUS_ID, "--once"]).await
-    });
+    let port = listener.local_addr()?.port();
+    let mut hub_port: HubPort = tokio::spawn(plug(port, BUS_ID));
     let import = async {
         loop {
             let (conn, _) = listener.accept().await?;
@@ -660,7 +693,15 @@ fn device_record(id: &Identity) -> Vec<u8> {
 
 #[cfg(test)]
 mod windows_version {
-    use super::too_old;
+    use super::{attach_args, is_old, too_old};
+
+    #[test]
+    fn the_older_tool_gets_only_arguments_it_knows() {
+        assert!(is_old(r"C:\FrameLab\driver-old\usbip.exe".as_ref()) && !is_old(r"C:\Program Files\USBip\usbip.exe".as_ref()));
+        assert_eq!(attach_args(true, "9", "1-4"), ["-t", "9", "attach", "-t", "-r", "127.0.0.1", "-b", "1-4"]);
+        assert_eq!(attach_args(false, "9", "1-4").last(), Some(&"--once"));
+    }
+
 
     #[test]
     fn driver_needs_windows_10_1903() {

@@ -342,9 +342,9 @@ async fn run(client: Arc<Client>, (machine, device): (String, String), status: A
 async fn plugged(b: Borrowed, device: &str, status: &Mutex<UsbStatus>, stop: &mut watch::Receiver<bool>, log: &LogSink) -> io::Result<()> {
     let Borrowed { conn, mut tx, mut rx, bus, answer } = b;
     let listener = TcpListener::bind("127.0.0.1:0").await?;
-    let port = listener.local_addr()?.port().to_string();
     let wanted = bus.clone();
-    let mut driver = tokio::spawn(async move { usbip(&["-t", &port, "attach", "--terse", "-r", "127.0.0.1", "-b", &wanted, "--once"]).await });
+    let port = listener.local_addr()?.port();
+    let mut driver = tokio::spawn(async move { vport::plug(port, &wanted).await });
     let hello = async {
         loop {
             let (mut tcp, _) = listener.accept().await?;
