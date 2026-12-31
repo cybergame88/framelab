@@ -2,6 +2,13 @@
 
 [Tiếng Việt](../../CHANGELOG.md) | **English** | [简体中文](../zh-CN/CHANGELOG.md)
 
+## 0.8.1 (2026-12-31)
+
+- Security: projects, plugins and settings received from another machine are refused when a time or length is too large, with the place of the mistake, instead of freezing or closing FrameLab. The limits are 30 days and 1 MiB.
+- Security: FrameLab programs load Windows libraries only from the system folder, and the part that runs as administrator no longer relies on environment variables to find programs.
+- Security: control characters are removed from names and messages received from other machines before they are shown or logged.
+- Security: releases are signed in a separate step, apart from the build.
+
 ## 0.8.0 (2026-12-31)
 
 - Fixed code: set a code and a password so that the machines you share with can connect at any time, without anyone approving. Off by default; the password needs at least 10 characters, and revoking a machine also turns the code off. Both machines need FrameLab 0.8.0.

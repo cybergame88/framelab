@@ -2,6 +2,13 @@
 
 **Tiếng Việt** | [English](docs/en/CHANGELOG.md) | [简体中文](docs/zh-CN/CHANGELOG.md)
 
+## 0.8.1 (2026-12-31)
+
+- Bảo mật: project, plugin hoặc cấu hình nhận từ máy khác có thời gian hay độ dài quá lớn bị từ chối, kèm chỗ sai, thay vì làm FrameLab treo hoặc tắt. Mức tối đa là 30 ngày và 1 MiB.
+- Bảo mật: các chương trình của FrameLab chỉ nạp thư viện của Windows từ thư mục hệ thống, và phần chạy với quyền quản trị không còn dựa vào biến môi trường để tìm chương trình.
+- Bảo mật: tên và lời nhắn nhận từ máy khác được lọc ký tự điều khiển trước khi hiện ra hoặc ghi vào nhật ký.
+- Bảo mật: bản phát hành được ký ở một bước riêng, tách khỏi bước build.
+
 ## 0.8.0 (2026-12-31)
 
 - Mã cố định: đặt một mã và mật khẩu để máy được chia sẻ vào dùng bất cứ lúc nào, không cần ai bấm đồng ý. Tắt sẵn; mật khẩu từ 10 ký tự, và thu hồi một máy thì mã cũng tắt. Cả hai máy cần FrameLab 0.8.0.
