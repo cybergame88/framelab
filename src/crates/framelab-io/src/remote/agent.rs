@@ -122,6 +122,21 @@ pub struct Trusted {
     /// Vào bằng mã cố định, không ai bấm đồng ý.
     #[serde(default)]
     pub fixed: bool,
+    /// Thiết bị thật đứng sau mỗi tên lúc được cho phép. Bản cũ không ghi, nên phải hỏi lại.
+    #[serde(default)]
+    targets: Targets,
+}
+
+/// Tên thiết bị và dấu nhận dạng của thiết bị thật, xem `target`.
+type Targets = BTreeMap<String, String>;
+
+/// Đổi baud hay cách gom khung vẫn là thiết bị cũ; đổi cổng hay địa chỉ thì là thiết bị khác.
+fn target(t: &Transport) -> String {
+    match t {
+        Transport::Serial(s) => format!("serial {}", s.port.trim().to_lowercase()),
+        Transport::TcpClient { connect, .. } => format!("tcp {}", connect.trim().to_lowercase()),
+        _ => String::new(), // không chia sẻ được
+    }
 }
 
 /// Mã cố định: máy nào biết mật khẩu thì vào được ngay.
@@ -129,6 +144,7 @@ pub struct Trusted {
 struct Fixed {
     password: Hash,
     devices: Rights,
+    targets: Targets,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -157,6 +173,15 @@ pub struct Pending {
     /// Đầu khoá của máy xin vào, để đọc cho nhau so.
     pub key: String,
     pub devices: Rights,
+    /// Máy đã được tin, xin lại vì thiết bị mang tên này đã đổi.
+    pub again: bool,
+}
+
+enum Answer {
+    /// Phiên ghép nối đang chờ.
+    New(oneshot::Sender<bool>),
+    /// Cho máy có khoá này dùng lại. Máy đó tự thử lại, nên không có ai chờ.
+    Again(String),
 }
 
 #[derive(Debug, Clone, Default, Serialize)]
@@ -185,6 +210,8 @@ pub struct Status {
     pub invites: usize,
     /// Thiết bị và quyền của mã cố định, khi đang bật.
     pub fixed: Option<Rights>,
+    /// Thiết bị trong mã cố định không còn là thiết bị lúc đặt mã, nên không dùng được.
+    pub fixed_changed: Vec<String>,
 }
 
 /// Thiết bị USB được chia sẻ, theo tên.
@@ -199,7 +226,7 @@ struct Inner {
     devices: HashMap<String, Handle>,
     usb: Shares,
     usbipd: Usbipd,
-    pending: Mutex<BTreeMap<u64, (Pending, oneshot::Sender<bool>)>>,
+    pending: Mutex<BTreeMap<u64, (Pending, Answer)>>,
     connections: Mutex<HashMap<u64, (EndpointId, Connection)>>,
     next: std::sync::atomic::AtomicU64,
     tries: Mutex<Tries>,
@@ -315,7 +342,8 @@ impl Agent {
             let mut s = self.inner.state.lock().unwrap();
             let password = new.or_else(|| s.fixed.as_ref().map(|f| f.password.clone()));
             let password = password.ok_or(ts!("Chưa đặt mật khẩu", "No password set", "尚未设置密码"))?;
-            s.fixed = Some(Fixed { password, devices });
+            let targets = self.inner.targets(&devices);
+            s.fixed = Some(Fixed { password, devices, targets });
         }
         self.inner.save().map_err(|e| e.to_string())
     }
@@ -329,8 +357,12 @@ impl Agent {
     pub async fn fixed(&self) -> Option<String> {
         self.inner.state.lock().unwrap().fixed.as_ref()?;
         self.online().await;
-        let devices = self.inner.state.lock().unwrap().fixed.as_ref()?.devices.clone();
-        Some(self.code(String::new(), self.inner.devices_for(&devices), NEVER, true))
+        let devices = {
+            let s = self.inner.state.lock().unwrap();
+            let f = s.fixed.as_ref()?;
+            self.inner.same(&f.devices, &f.targets)
+        };
+        Some(self.code(String::new(), devices, NEVER, true))
     }
 
     fn check_rights(&self, devices: &Rights) -> Result<(), String> {
@@ -375,7 +407,12 @@ impl Agent {
 
     /// Trả lời một yêu cầu ghép nối. Trả về false khi yêu cầu không còn.
     pub fn answer(&self, no: u64, yes: bool) -> bool {
-        self.inner.pending.lock().unwrap().remove(&no).is_some_and(|(_, tx)| tx.send(yes).is_ok())
+        let found = self.inner.pending.lock().unwrap().remove(&no);
+        match found {
+            Some((_, Answer::New(tx))) => tx.send(yes).is_ok(),
+            Some((p, Answer::Again(id))) => self.inner.answer_again(&id, &p, yes),
+            None => false,
+        }
     }
 
     pub fn trusted(&self) -> Vec<Trusted> {
@@ -389,6 +426,7 @@ impl Agent {
             let mut s = self.inner.state.lock().unwrap();
             let before = s.trusted.len();
             s.fixed = None;
+            self.inner.pending.lock().unwrap().retain(|_, (_, a)| !matches!(a, Answer::Again(i) if i == id));
             s.trusted.retain(|t| t.id != id);
             s.trusted.len() != before
         };
@@ -415,7 +453,8 @@ impl Agent {
             pending: i.pending.lock().unwrap().values().map(|(p, _)| p.clone()).collect(),
             trusted: state.trusted.clone(),
             invites: state.invites.iter().filter(|i| i.expires > now()).count(),
-            fixed: state.fixed.as_ref().map(|f| f.devices.clone()),
+            fixed: state.fixed.as_ref().map(|f| i.same(&f.devices, &f.targets)),
+            fixed_changed: state.fixed.iter().flat_map(|f| i.changed(&f.devices, &f.targets).into_keys()).collect(),
         }
     }
 }
@@ -461,8 +500,74 @@ impl Inner {
         rights.keys().filter_map(|d| Some((d.clone(), setup(d)?))).collect()
     }
 
-    fn devices_reply(&self, rights: &Rights) -> Reply {
-        Reply::Devices { name: self.name.clone(), devices: self.devices_for(rights), setups: self.setups(rights) }
+    /// Tên thì kể hết, để máy kia không bỏ thiết bị đang chờ cho phép lại; cấu hình chỉ gửi của thiết bị được dùng.
+    fn devices_reply(&self, t: &Trusted) -> Reply {
+        Reply::Devices { name: self.name.clone(), devices: self.devices_for(&t.devices), setups: self.setups(&self.same(&t.devices, &t.targets)) }
+    }
+
+    fn target(&self, device: &str) -> Option<String> {
+        self.devices.get(device).map(|h| target(&h.transport)).or_else(|| self.usb.get(device).map(|u| format!("usb {}", u.shared.instance.to_lowercase())))
+    }
+
+    fn targets(&self, rights: &Rights) -> Targets {
+        rights.keys().filter_map(|d| Some((d.clone(), self.target(d)?))).collect()
+    }
+
+    /// Phần quyền mà thiết bị vẫn đúng là thiết bị lúc được cho phép.
+    fn same(&self, rights: &Rights, targets: &Targets) -> Rights {
+        rights.iter().filter(|(d, _)| self.target(d).is_some_and(|now| targets.get(*d) == Some(&now))).map(|(d, a)| (d.clone(), *a)).collect()
+    }
+
+    /// Phần quyền mà tên còn được chia sẻ, nhưng là thiết bị khác.
+    fn changed(&self, rights: &Rights, targets: &Targets) -> Rights {
+        rights.iter().filter(|(d, _)| self.target(d).is_some_and(|now| targets.get(*d) != Some(&now))).map(|(d, a)| (d.clone(), *a)).collect()
+    }
+
+    /// Hỏi lại người ở máy này về những thiết bị đã đổi. Máy kia thử lại liên tục, nên mỗi máy chỉ có một câu hỏi.
+    fn ask_again(&self, t: &Trusted) {
+        // Đọc lại trong lúc giữ khoá: câu trả lời có thể vừa tới, và không được hỏi thêm lần nữa.
+        let state = self.state.lock().unwrap();
+        let Some(t) = state.trusted.iter().find(|x| x.id == t.id) else { return };
+        let devices = self.changed(&t.devices, &t.targets);
+        if devices.is_empty() {
+            return;
+        }
+        let no = {
+            let mut pending = self.pending.lock().unwrap();
+            if pending.values().any(|(_, a)| matches!(a, Answer::Again(id) if *id == t.id)) {
+                return;
+            }
+            let no = self.number();
+            let request = Pending { no, name: t.name.clone(), key: t.id[..10].into(), devices: devices.clone(), again: true };
+            pending.insert(no, (request, Answer::Again(t.id.clone())));
+            no
+        };
+        self.log.send(LogEvent::Note(tr!(
+            "Máy {} cần được cho phép lại để dùng: {}. Yêu cầu số {no}, chờ đồng ý",
+            "Machine {} has to be allowed again to use: {}. Request {no}, waiting for approval",
+            "机器 {} 需要重新允许才能使用：{}。请求 {no}，等待同意",
+            t.name,
+            describe(&devices)
+        )));
+    }
+
+    /// Không cho thì bỏ hẳn quyền đó, để khỏi bị hỏi mãi.
+    fn answer_again(&self, id: &str, p: &Pending, yes: bool) -> bool {
+        {
+            let mut s = self.state.lock().unwrap();
+            let Some(t) = s.trusted.iter_mut().find(|t| t.id == id) else { return false };
+            if yes {
+                t.targets.extend(self.targets(&p.devices));
+            } else {
+                t.devices.retain(|d, _| !p.devices.contains_key(d));
+                t.targets.retain(|d, _| !p.devices.contains_key(d));
+            }
+            s.trusted.retain(|t| !t.devices.is_empty());
+        }
+        if let Err(e) = self.save() {
+            self.log.send(LogEvent::Error(e.to_string()));
+        }
+        true
     }
 
     /// Thiết bị còn được chia sẻ trong số những thiết bị một máy được phép dùng.
@@ -513,11 +618,18 @@ async fn serve(inner: Arc<Inner>, incoming: Incoming) {
         Request::Pair { secret, name } => pair(&inner, &conn, &mut tx, id, secret, clean_name(&name)).await,
         Request::Password { password, name } => enter(&inner, id, password, clean_name(&name)).await,
         Request::Devices => match inner.trusted(&id) {
-            Some(t) => inner.devices_reply(&t.devices),
+            Some(t) => {
+                inner.ask_again(&t);
+                inner.devices_reply(&t)
+            }
             None => Reply::Refused { why: Refusal::NotTrusted },
         },
         Request::Open { device, instance, view } => match inner.trusted(&id) {
             None => Reply::Refused { why: Refusal::NotTrusted },
+            Some(t) if inner.changed(&t.devices, &t.targets).contains_key(&device) => {
+                inner.ask_again(&t);
+                Reply::Refused { why: Refusal::Changed }
+            }
             Some(t) => match (t.devices.get(&device), inner.devices.get(&device)) {
                 (Some(access), Some(handle)) => {
                     let access = if view { Access::View } else { *access };
@@ -529,6 +641,10 @@ async fn serve(inner: Arc<Inner>, incoming: Incoming) {
         },
         Request::Usb { device, ask } => match inner.trusted(&id) {
             None => Reply::Refused { why: Refusal::NotTrusted },
+            Some(t) if inner.changed(&t.devices, &t.targets).contains_key(&device) => {
+                inner.ask_again(&t);
+                Reply::Refused { why: Refusal::Changed }
+            }
             Some(t) => match (t.devices.get(&device), inner.usb.get(&device)) {
                 (Some(Access::Control), Some(usb)) if ask => {
                     usb.ask(&t.name).await;
@@ -546,7 +662,7 @@ async fn serve(inner: Arc<Inner>, incoming: Incoming) {
         Request::Definition { device } => match inner.trusted(&id) {
             None => Reply::Refused { why: Refusal::NotTrusted },
             Some(t) => {
-                let handle = inner.devices.get(&device).filter(|_| t.devices.contains_key(&device));
+                let handle = inner.devices.get(&device).filter(|_| inner.same(&t.devices, &t.targets).contains_key(&device));
                 match handle.and_then(|h| h.definition.as_ref()) {
                     Some(d) => {
                         body = d.clone().into_bytes();
@@ -588,8 +704,8 @@ async fn pair(inner: &Inner, conn: &Connection, tx: &mut SendStream, id: Endpoin
     let devices = inner.devices_for(&issued.devices);
     let no = inner.number();
     let (answer_tx, answer) = oneshot::channel();
-    let request = Pending { no, name: name.clone(), key: short(&id), devices: devices.clone() };
-    inner.pending.lock().unwrap().insert(no, (request, answer_tx));
+    let request = Pending { no, name: name.clone(), key: short(&id), devices: devices.clone(), again: false };
+    inner.pending.lock().unwrap().insert(no, (request, Answer::New(answer_tx)));
     inner.log.send(LogEvent::Note(tr!(
         "Máy {name} (khoá {}) xin dùng: {}. Yêu cầu số {no}, chờ đồng ý",
         "Machine {name} (key {}) asks to use: {}. Request {no}, waiting for approval",
@@ -606,27 +722,32 @@ async fn pair(inner: &Inner, conn: &Connection, tx: &mut SendStream, id: Endpoin
         inner.log.send(LogEvent::Note(tr!("Không cho {name} vào", "{name} was not admitted", "未允许 {name} 接入")));
         return refused(Refusal::Denied);
     }
-    let rights = trust(&mut inner.state.lock().unwrap(), &id, &name, devices, false);
+    let trusted = inner.trust(&mut inner.state.lock().unwrap(), &id, &name, devices, false);
     if let Err(e) = inner.save() {
         inner.log.send(LogEvent::Error(e.to_string()));
     }
     inner.log.send(LogEvent::Note(tr!("Đã tin máy {name}", "{name} is now trusted", "已信任机器 {name}")));
-    inner.devices_reply(&rights)
+    inner.devices_reply(&trusted)
 }
 
-/// Thêm máy vào danh sách tin cậy, và trả về mọi quyền của nó.
-fn trust(s: &mut State, id: &EndpointId, name: &str, devices: Rights, fixed: bool) -> Rights {
-    let key = id.to_string();
-    match s.trusted.iter_mut().find(|t| t.id == key) {
-        // Mời thêm thiết bị cho máy đã quen; mã mới thay quyền cũ của cùng thiết bị.
-        Some(t) => {
-            t.name = name.into();
-            t.devices.extend(devices);
-            t.devices.clone()
-        }
-        None => {
-            s.trusted.push(Trusted { id: key, name: name.into(), devices: devices.clone(), added: now(), fixed });
-            devices
+impl Inner {
+    /// Thêm máy vào danh sách tin cậy, với thiết bị đang mang những tên này.
+    fn trust(&self, s: &mut State, id: &EndpointId, name: &str, devices: Rights, fixed: bool) -> Trusted {
+        let key = id.to_string();
+        let targets = self.targets(&devices);
+        match s.trusted.iter_mut().find(|t| t.id == key) {
+            // Mời thêm thiết bị cho máy đã quen; mã mới thay quyền cũ của cùng thiết bị.
+            Some(t) => {
+                t.name = name.into();
+                t.devices.extend(devices);
+                t.targets.extend(targets);
+                t.clone()
+            }
+            None => {
+                let t = Trusted { id: key, name: name.into(), devices, added: now(), fixed, targets };
+                s.trusted.push(t.clone());
+                t
+            }
         }
     }
 }
@@ -649,16 +770,16 @@ async fn enter(inner: &Inner, id: EndpointId, password: String, name: String) ->
         return wrong();
     }
     inner.tries.lock().unwrap().give_back();
-    let rights = {
+    let trusted = {
         let mut s = inner.state.lock().unwrap();
         // Mã có thể vừa bị tắt hoặc đổi mật khẩu trong lúc băm.
-        let Some(devices) = s.fixed.as_ref().filter(|f| f.password == hash).map(|f| inner.devices_for(&f.devices)) else {
+        let Some(devices) = s.fixed.as_ref().filter(|f| f.password == hash).map(|f| inner.same(&f.devices, &f.targets)) else {
             return refused(Refusal::BadPassword);
         };
         if devices.is_empty() {
             return refused(Refusal::NoDevice);
         }
-        trust(&mut s, &id, &name, devices, true)
+        inner.trust(&mut s, &id, &name, devices, true)
     };
     if let Err(e) = inner.save() {
         inner.log.send(LogEvent::Error(e.to_string()));
@@ -668,9 +789,9 @@ async fn enter(inner: &Inner, id: EndpointId, password: String, name: String) ->
         "Machine {name} (key {}) came in with the fixed code and can use: {}",
         "机器 {name}（密钥 {}）已通过固定码接入，可使用：{}",
         short(&id),
-        describe(&rights)
+        describe(&trusted.devices)
     )));
-    inner.devices_reply(&rights)
+    inner.devices_reply(&trusted)
 }
 
 struct Who {

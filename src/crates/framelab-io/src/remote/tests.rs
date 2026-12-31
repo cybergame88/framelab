@@ -252,6 +252,66 @@ async fn a_fixed_code_admits_by_password() {
     a.stop().await;
 }
 
+/// Quyền đi theo thiết bị chứ không theo tên: đặt lại tên cũ cho thiết bị khác thì phải được cho phép lại.
+#[tokio::test(flavor = "multi_thread")]
+async fn rights_follow_the_device_not_its_name() {
+    let (da, dc, dx) = (Dir::new(), Dir::new(), Dir::new());
+    let (one, two) = (TcpListener::bind("127.0.0.1:0").await.unwrap(), TcpListener::bind("127.0.0.1:0").await.unwrap());
+    let (c, x) = (Arc::new(Client::open(&dc.0).unwrap()), Arc::new(Client::open(&dx.0).unwrap()));
+    let a = agent(&da, NO_RELAY, &one, 0).await;
+    let m = pair(&c, &a, Access::Control).await;
+    a.set_fixed(Some("Kho so 5, tu ben trai"), rights(Access::View)).unwrap();
+    let code = a.fixed().await.unwrap();
+    a.stop().await;
+
+    // Cùng thiết bị sau khi mở lại: không hỏi gì.
+    let a = agent(&da, NO_RELAY, &one, 0).await;
+    let mut peer = Peer::open(&c, &m);
+    peer.opened().await;
+    assert!(a.status().pending.is_empty());
+    peer.task.abort();
+    a.stop().await;
+
+    // Cùng tên, thiết bị khác.
+    let a = agent(&da, NO_RELAY, &two, 0).await;
+    let mut peer = Peer::open(&c, &m);
+    let p = pending(&a).await;
+    assert!(p.again && p.devices == rights(Access::Control) && p.key == c.key());
+    sleep(Duration::from_millis(600)).await;
+    assert_eq!(a.status().pending.len(), 1, "thử lại nhiều lần vẫn chỉ hỏi một lần");
+    assert!(!peer.status().connected);
+    assert!(timeout(Duration::from_millis(100), two.accept()).await.is_err(), "thiết bị mới chưa bị đụng tới");
+    assert!(c.definition(&m.id, "em27").await.is_err());
+    // Mã cố định cũng không mở được thiết bị mới.
+    assert_eq!((a.status().fixed, a.status().fixed_changed), (Some(Rights::new()), vec!["em27".to_string()]));
+    assert_eq!(x.pair(&code, Some("Kho so 5, tu ben trai"), || {}).await.unwrap_err(), Refusal::NoDevice.text());
+
+    // Cho phép lại thì tự nối, và lần mở sau không hỏi nữa.
+    assert!(a.answer(p.no, true));
+    peer.opened().await;
+    peer.task.abort();
+    a.stop().await;
+    let a = agent(&da, NO_RELAY, &two, 0).await;
+    let mut peer = Peer::open(&c, &m);
+    peer.opened().await;
+    peer.task.abort();
+    a.stop().await;
+
+    // Quyền do bản cũ lưu không có dấu nhận dạng: cũng phải hỏi. Từ chối thì mất quyền, không hỏi lại.
+    let file = da.0.join("state.json");
+    let mut state: serde_json::Value = serde_json::from_slice(&std::fs::read(&file).unwrap()).unwrap();
+    assert!(state["trusted"][0].as_object_mut().unwrap().remove("targets").is_some());
+    std::fs::write(&file, state.to_string()).unwrap();
+    let a = agent(&da, NO_RELAY, &two, 0).await;
+    let peer = Peer::open(&c, &m);
+    let p = pending(&a).await;
+    assert!(a.answer(p.no, false));
+    sleep(Duration::from_millis(500)).await;
+    assert!(a.status().pending.is_empty() && a.trusted().is_empty() && !peer.status().connected);
+    peer.task.abort();
+    a.stop().await;
+}
+
 /// Phần giả lập đi theo thiết bị được chia sẻ, chỉ tới máy được tin, và không mang theo thứ thuộc về máy này.
 #[tokio::test(flavor = "multi_thread")]
 async fn the_simulated_part_goes_along() {

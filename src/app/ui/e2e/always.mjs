@@ -86,6 +86,22 @@ try {
   };
   await until(again, "A dùng lại được mà không ai bấm gì", 30000);
 
+  step = "đổi thiết bị thì hỏi lại";
+  assert.deepEqual(b.problems, []);
+  await b.close();
+  const saved = join(data, "share", "share.json");
+  // Cùng tên, địa chỉ khác (vẫn tới thiết bị đó, để thấy nó chạy lại sau khi cho phép).
+  writeFileSync(saved, readFileSync(saved, "utf8").replace("127.0.0.1:9727", "localhost:9727"));
+  b = await launch(null, { data });
+  await nav(b);
+  await b.page.getByRole("alert").getByText(/^Cho phép lại .* dùng: em27 \(điều khiển\)\?$/).waitFor({ timeout: 20000 });
+  await b.page.getByText(/Thiết bị đã đổi từ lúc đặt mã/).waitFor();
+  await until(async () => (await a.page.locator(".rows").innerText()).includes("cho phép lại"), "lý do trong log của A");
+  assert.ok(!(await again()));
+  await b.shot("allow-again");
+  await button(b, "Cho phép").click();
+  await until(again, "dùng lại được sau khi cho phép", 30000);
+
   step = "thu hồi thì tắt mã";
   await nav(b);
   await b.page.getByRole("textbox", { name: "Mã cố định" }).waitFor();

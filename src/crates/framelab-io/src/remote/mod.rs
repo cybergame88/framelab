@@ -111,6 +111,8 @@ pub enum Refusal {
     /// Mật khẩu của mã cố định sai, hoặc máy đó đã tắt mã.
     BadPassword,
     TooManyTries,
+    /// Tên này đã chuyển sang thiết bị khác từ lúc được cho phép.
+    Changed,
     Denied,
     NoDevice,
     /// Máy khác đang giữ thiết bị USB.
@@ -128,6 +130,7 @@ impl Refusal {
             Refusal::BadInvite => ts!("mã mời sai, đã dùng hoặc hết hạn", "the invite code is wrong, already used or expired", "邀请码错误、已使用或已过期"),
             Refusal::BadPassword => ts!("mật khẩu sai, hoặc máy đó đã tắt mã cố định", "the password is wrong, or that machine has turned its fixed code off", "密码错误，或对方机器已关闭固定码"),
             Refusal::TooManyTries => ts!("máy đó vừa nhận quá nhiều mật khẩu sai. Chờ vài phút rồi thử lại", "that machine has just received too many wrong passwords. Wait a few minutes, then try again", "对方机器刚收到过多错误密码。请等待几分钟后再试"),
+            Refusal::Changed => ts!("đang chờ người ở máy đó cho phép lại, vì thiết bị đã đổi hoặc FrameLab ở đó vừa được cập nhật", "waiting for the person at that machine to allow it again, because the device changed or FrameLab there was updated", "正在等待对方机器的使用者重新允许，因为设备已更改或对方的 FrameLab 刚更新"),
             Refusal::Denied => ts!("người ở máy đó không đồng ý", "the person at that machine declined", "对方机器的使用者已拒绝"),
             Refusal::NoDevice => ts!("máy đó không chia sẻ thiết bị này cho máy này", "that machine does not share this device with this one", "对方机器未向本机共享此设备"),
             Refusal::InUse => ts!("một máy khác đang dùng thiết bị này", "another machine is using this device", "另一台机器正在使用此设备"),

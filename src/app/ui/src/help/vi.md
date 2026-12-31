@@ -749,6 +749,7 @@ Cổng COM ảo chỉ mở khi máy kia đã kết nối, và đóng khi mất m
 
 - Mỗi mã chỉ dùng được một lần, kể cả loại {{Không giới hạn}}. Máy khác cần mã khác.
 - Có mã vẫn chưa vào được: người ở máy có thiết bị phải đồng ý.
+- Quyền đi theo đúng cổng COM, địa chỉ hoặc thiết bị USB lúc bạn cho phép. Đặt lại tên đó cho thiết bị khác thì FrameLab hỏi {{Cho phép lại {0} dùng: {1}?|PC-2|em27}} trước. Sau khi cập nhật từ bản cũ, mỗi máy được hỏi lại một lần.
 - Mã mời mang theo baud, parity và số cổng của thiết bị, không mang địa chỉ IP nội bộ của thiết bị.
 - {{Thu hồi}} ngắt ngay và máy đó không vào lại được.
 

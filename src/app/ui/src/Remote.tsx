@@ -299,8 +299,8 @@ function Requests() {
   const pending = useStore((s) => s.share?.pending) ?? [];
   return pending.map((p) => (
     <div className="card asking" key={p.no} role="alert">
-      <p><strong>{tr("{0} xin dùng: {1}", p.name, rightsText(p.devices))}</strong></p>
-      <p>{tr("Khoá của máy đó: {0}. Hỏi người kia để chắc là đúng máy.", p.key)}</p>
+      <p><strong>{p.again ? tr("Cho phép lại {0} dùng: {1}?", p.name, rightsText(p.devices)) : tr("{0} xin dùng: {1}", p.name, rightsText(p.devices))}</strong></p>
+      {p.again ? <p>{tr("Máy này đã được tin từ trước, nhưng tên đó nay là thiết bị khác, hoặc quyền do bản FrameLab cũ lưu. Từ chối thì máy đó mất quyền.")}</p> : <p>{tr("Khoá của máy đó: {0}. Hỏi người kia để chắc là đúng máy.", p.key)}</p>}
       <div className="line">
         <button type="button" className="go" onClick={() => call("answer_request", { no: p.no, yes: true })}>{tr("Cho phép")}</button>
         <button type="button" className="danger" onClick={() => call("answer_request", { no: p.no, yes: false })}>{tr("Từ chối")}</button>
@@ -358,6 +358,7 @@ const randomPassword = () => {
 /** Mã dùng lâu dài: máy biết mật khẩu vào được ngay, kể cả khi không ai ngồi ở máy này. */
 function FixedCode({ devices }: { devices: string[] }) {
   const fixed = useStore((s) => s.share?.fixed ?? null);
+  const changed = useStore((s) => s.share?.fixedChanged);
   const relay = useStore((s) => s.share?.relayConnected);
   const [editing, setEditing] = useState(false);
   const [chosen, setChosen] = useState<string[]>([]);
@@ -408,7 +409,8 @@ function FixedCode({ devices }: { devices: string[] }) {
         <button type="button" onClick={edit}>{tr("Đặt mã cố định…")}</button>
       ) : (
         <>
-          <p>{tr("Đang bật: {0}", rightsText(fixed))}</p>
+          {Object.keys(fixed).length > 0 && <p>{tr("Đang bật: {0}", rightsText(fixed))}</p>}
+          {!!changed?.length && <p className="errors">{tr("Thiết bị đã đổi từ lúc đặt mã nên không dùng được: {0}. Bấm Đổi… rồi Lưu mã cố định nếu vẫn muốn chia sẻ.", changed.join(", "))}</p>}
           {code ? <textarea className="mono" rows={4} readOnly aria-label={tr("Mã cố định")} value={code} onFocus={(e) => e.target.select()} /> : <p className="note">{tr("Đang tạo…")}</p>}
           <div className="line">
             <button type="button" className={copied ? "go soft" : ""} disabled={!code} onClick={async () => { await navigator.clipboard.writeText(code); setCopied(true); }}>{copied ? tr("Đã sao chép") : tr("Sao chép mã cố định")}</button>

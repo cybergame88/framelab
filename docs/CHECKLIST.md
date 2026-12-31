@@ -155,6 +155,7 @@ Có từ bản 0.7.0. Hướng đi: usbipd-win (người dùng tự cài) ở m�
 - [x] Mở FrameLab khi đăng nhập Windows mà không cần project
 - [x] Tự chia sẻ lại khi mở FrameLab; máy đã ghép nối tự nối lại (thử hai ứng dụng thật trên một máy)
 - [x] Mã cố định có mật khẩu: vào ngay không cần đồng ý, chỉ lưu dạng băm, giới hạn số lần thử, thu hồi thì tắt mã
+- [x] Quyền gắn với đúng thiết bị: tên chuyển sang thiết bị khác thì hỏi lại một lần, cả với mã cố định
 - [ ] Khởi động lại một máy thật, đăng nhập, và máy khác dùng được ngay
 - [ ] Mã cố định giữa hai máy qua relay, sau khi địa chỉ IP đổi
 

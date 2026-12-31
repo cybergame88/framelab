@@ -27,9 +27,9 @@ export type Setup = { baud?: number; dataBits?: number; parity?: "none" | "odd" 
 export type Machine = { id: string; name: string; relay: string; devices: Rights; setups: Record<string, Setup> };
 export type RemoteInfo = { key: string; machines: Machine[]; relayOnly: boolean; share: string; auto: boolean };
 export type ShareStatus = {
-  name: string; key: string; relayConnected: boolean | null; invites: number; fixed: Rights | null;
+  name: string; key: string; relayConnected: boolean | null; invites: number; fixed: Rights | null; fixedChanged: string[];
   devices: { name: string; open: boolean; controller: string | null; users: string[]; asking: string[]; usb: boolean }[];
-  pending: { no: number; name: string; key: string; devices: Rights }[];
+  pending: { no: number; name: string; key: string; devices: Rights; again: boolean }[];
   trusted: { id: string; name: string; devices: Rights; added: number; fixed: boolean }[];
 };
 /** Thiết bị USB ở máy khác đang cắm, hoặc đang chờ để cắm, vào Windows của máy này. */

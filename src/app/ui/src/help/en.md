@@ -749,6 +749,7 @@ The virtual COM port opens only while the other machine is connected, and closes
 
 - Each code works once only, including {{Không giới hạn}} ones. Another machine needs another code.
 - A code alone is not enough: the person at the machine with the device has to agree.
+- Permission belongs to the COM port, address or USB device you allowed. If you give its name to a different device, FrameLab first asks {{Cho phép lại {0} dùng: {1}?|PC-2|em27}}. After updating from an older version, it asks once for each machine.
 - The code carries the baud rate, parity and port number of the device, but not its internal IP address.
 - {{Thu hồi}} disconnects at once, and that machine cannot come back in.
 
