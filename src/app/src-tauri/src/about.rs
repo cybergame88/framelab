@@ -93,3 +93,22 @@ pub async fn open_folder(data: bool) -> Result<()> {
     }
     Command::new(framelab_io::system::windows().join("explorer.exe")).arg(&dir).spawn().map(drop).map_err(|e| e.to_string())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn notices_an_old_webview() {
+        let dir = std::env::temp_dir().join(format!("framelab-webview-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        assert!(!is_old(&dir, SystemTime::now()), "không có file thì không nhắc");
+        let file = std::fs::File::create(dir.join("msedgewebview2.exe")).unwrap();
+        let day = |n: u64| SystemTime::now() - Duration::from_secs(n * 24 * 3600);
+        for (age, old) in [(0, false), (170, false), (190, true)] {
+            file.set_modified(day(age)).unwrap();
+            assert_eq!(is_old(&dir, SystemTime::now()), old, "{age} ngày");
+        }
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+}

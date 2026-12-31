@@ -97,7 +97,7 @@ impl Remote {
         *agent = Some(started);
         if let Some(why) = exposed {
             log.send(framelab_core::LogEvent::Error(match why {
-                Exposed::Rule => framelab_core::ts!("Cổng 3240 của usbipd-win đang mở với mạng: máy khác có thể lấy thiết bị USB mà không qua FrameLab. Mở trang Từ xa để chặn", "Port 3240 of usbipd-win is open to the network: other machines can take the USB devices without FrameLab. Open the Remote page to block it", "usbipd-win 的 3240 端口对网络开放：其他机器可绕过 FrameLab 使用 USB 设备。请打开“远程”页面将其阻止"),
+                Exposed::Rule => framelab_core::ts!("Cổng 3240 của usbipd-win chưa được chặn: máy khác trong mạng có thể lấy thiết bị USB mà không qua FrameLab. Mở trang Từ xa để chặn", "Port 3240 of usbipd-win is not blocked: other machines on the network may be able to take the USB devices without FrameLab. Open the Remote page to block it", "usbipd-win 的 3240 端口尚未阻止：网络中的其他机器可能绕过 FrameLab 使用 USB 设备。请打开“远程”页面将其阻止"),
                 Exposed::Firewall => framelab_core::ts!("Tường lửa của Windows đang tắt, nên máy khác trong mạng có thể lấy thiết bị USB qua cổng 3240 mà không qua FrameLab. Hãy bật tường lửa", "The Windows firewall is off, so other machines on the network can take the USB devices through port 3240 without FrameLab. Turn the firewall on", "Windows 防火墙已关闭，网络中的其他机器可通过 3240 端口绕过 FrameLab 使用 USB 设备。请开启防火墙"),
             }.into()));
         }

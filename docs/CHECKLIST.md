@@ -160,6 +160,19 @@ Có từ bản 0.7.0. Hướng đi: usbipd-win (người dùng tự cài) ở m�
 - [ ] Khởi động lại một máy thật, đăng nhập, và máy khác dùng được ngay
 - [ ] Mã cố định giữa hai máy qua relay, sau khi địa chỉ IP đổi
 
+## An toàn khi dùng với máy và project của người khác
+
+- [x] Bàn phím, chuột, ổ đĩa, mạng và Bluetooth ở máy khác bị chặn trước khi Windows dùng được, tới khi người dùng đồng ý (thử với bàn phím giả qua driver thật)
+- [x] Nhắc trước lần đầu cắm một thiết bị USB ở máy khác
+- [x] Máy chưa ghép nối chỉ giữ được ít kết nối và bộ nhớ của máy chia sẻ
+- [x] Giới hạn số kết nối tới một thiết bị TCP; khung dài tới từng byte không làm chậm máy
+- [x] Từ chối ghi vào đường dẫn mạng; hỏi trước khi ghi ra ngoài thư mục project
+- [x] Phát hiện cổng 3240 của usbipd-win chưa được chặn hoặc tường lửa đang tắt (đã đọc đúng trạng thái trên một máy thật)
+- [ ] Thêm và bỏ quy tắc chặn cổng 3240 qua hộp thoại quyền quản trị, với usbipd-win thật
+- [ ] Chia sẻ webcam hoặc thiết bị truyền khối thật sau khi có phần đọc mô tả USB
+- [ ] Bàn phím, ổ đĩa thật ở máy khác bị hỏi đúng loại
+- [x] Nhắc tải lại gói đầy đủ khi WebView2 trong gói quá sáu tháng
+
 ## Cần quyết định
 
 - [x] Giấy phép mã nguồn: Apache-2.0
