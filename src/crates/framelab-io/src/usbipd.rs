@@ -2,6 +2,7 @@
 //!
 //! usbipd-win là chương trình riêng (GPL-3.0) do người dùng tự cài; ở đây chỉ gọi nó.
 
+use crate::firewall::{self, Exposed};
 use crate::{names, system};
 use framelab_core::{tr, ts};
 use serde::{Deserialize, Serialize};
@@ -31,7 +32,7 @@ pub fn installed_exe() -> PathBuf {
 }
 
 /// Loại thiết bị mà tách nhầm thì máy khó dùng tiếp hoặc mất dữ liệu.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Risk {
     Input,
@@ -84,6 +85,11 @@ impl Usbipd {
         self.exe.is_file()
     }
 
+    /// Máy khác trong mạng có lấy được thiết bị mà không qua FrameLab không. Bản giả của bài test thì không xét.
+    pub fn exposed(&self) -> Option<Exposed> {
+        (self.exe == installed_exe()).then(firewall::exposed)?
+    }
+
     /// Thiết bị đang cắm.
     pub async fn devices(&self) -> io::Result<Vec<UsbDevice>> {
         if !self.installed() {
@@ -123,6 +129,12 @@ fn parse(json: &[u8]) -> io::Result<Vec<UsbDevice>> {
     Ok(state.devices.into_iter().filter_map(device).collect())
 }
 
+/// Còn thiết bị nào được phép chia sẻ không, kể cả cái đang rút. `json` là kết quả của `usbipd state`.
+pub fn any_bound(json: &[u8]) -> io::Result<bool> {
+    let state: State = serde_json::from_slice(json).map_err(io::Error::other)?;
+    Ok(state.devices.iter().any(|d| d.persisted_guid.is_some()))
+}
+
 /// Busid như `1-4` hay `2-1.3`. Nó đi vào dòng lệnh, và có thể tới từ máy khác.
 pub fn is_bus(bus: &str) -> bool {
     let number = |s: &str| !s.is_empty() && s.len() <= 3 && s.bytes().all(|b| b.is_ascii_digit());
@@ -149,6 +161,11 @@ fn risk(instance: &str, name: &str) -> Option<Risk> {
     } else {
         None
     }
+}
+
+/// Loại mà Windows đã xếp cho thiết bị có VID và PID này.
+pub(crate) fn seen_by_windows(vid: u16, pid: u16) -> Vec<Risk> {
+    classes(&format!(r"USB\VID_{vid:04X}&PID_{pid:04X}\"))
 }
 
 /// Loại theo Windows của mọi phần trong thiết bị. Thiết bị khác cùng VID:PID cũng được tính, vì cùng loại.
@@ -215,6 +232,10 @@ mod tests {
         assert_eq!((d[0].bus.as_str(), d[0].id.as_str(), d[0].bound, d[0].risk), ("1-4", "1EAB:FFF1", true, None));
         assert_eq!((d[1].bus.as_str(), d[1].bound, d[1].risk), ("1-5.2", false, Some(Risk::Storage)));
         assert!(parse(b"{}").is_err());
+        assert!(any_bound(json).unwrap());
+        assert!(!any_bound(br#"{"Devices":[]}"#).unwrap());
+        // Chỉ còn cái đang rút.
+        assert!(any_bound(br#"{"Devices":[{"BusId":null,"Description":"x","InstanceId":"y","PersistedGuid":"z"}]}"#).unwrap());
     }
 
     #[test]

@@ -75,6 +75,9 @@ try {
   await button(a, "Ghép nối").click();
   await button(b, "Cho phép").click();
   await button(a, "Cắm vào máy này").click();
+  await a.page.getByText(/Chỉ cắm khi bạn tin người ở Máy B/).waitFor();
+  await a.shot("usb-first");
+  await button(a, "Tôi tin, cắm vào").click();
   await a.page.getByText(/^đang cắm, trực tiếp, /).waitFor({ timeout: 20000 });
   await b.page.getByText(/ đang giữ$/).waitFor();
   assert.match(measure(), /sai 0/);

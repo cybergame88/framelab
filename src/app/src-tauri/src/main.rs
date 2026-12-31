@@ -4,6 +4,7 @@
 
 mod about;
 mod admin;
+mod records;
 mod remote;
 mod runtime;
 mod shell;
@@ -17,6 +18,7 @@ use framelab_core::{Engine, Fault, load};
 use framelab_io::remote::Access;
 use framelab_io::remote::client::Machine;
 use framelab_io::remote::qr::{self, Qr};
+use framelab_io::firewall::Exposed;
 use framelab_io::usbipd::{UsbDevice, Usbipd, has_virtualbox};
 use framelab_io::{Command, manage, ports};
 use remote::Remote;
@@ -304,9 +306,24 @@ async fn change_ports(window: WebviewWindow, renumber: Vec<(String, u16)>, forge
     admin::change_ports(handle(&window), renumber, forget).await
 }
 
+/// Đường dẫn đầy đủ của file ghi khi nó nằm ngoài thư mục project và người dùng chưa đồng ý.
+#[tauri::command]
+fn record_outside(project: State<Project>, record: String) -> Option<PathBuf> {
+    let folder = project.0.lock().unwrap().as_ref()?.parent()?.to_path_buf();
+    records::outside(&folder, &record).filter(|p| !records::allowed(p))
+}
+
+#[tauri::command]
+fn allow_record(path: PathBuf) -> Result<()> {
+    records::allow(&path).map_err(|e| e.to_string())
+}
+
 /// `item` là JSON của riêng một thiết bị hoặc cầu nối, nên lỗi ở mục khác không cản trở.
 #[tauri::command]
-async fn start_item(runtime: State<'_, Arc<Runtime>>, kind: String, item: Json) -> Result<()> {
+async fn start_item(runtime: State<'_, Arc<Runtime>>, project: State<'_, Project>, kind: String, item: Json) -> Result<()> {
+    if let Some(path) = item["record"].as_str().and_then(|r| record_outside(project, r.into())) {
+        return Err(tr!("Chưa được phép ghi ra ngoài thư mục project: {}", "Recording outside the project folder has not been allowed: {}", "尚未允许录制到项目文件夹之外：{}", path.display()));
+    }
     let mut project = json!({ "schemaVersion": 1 });
     project[if kind == "bridge" { "bridges" } else { "devices" }] = json!([item]);
     let mut project = load(&project.to_string()).map_err(|e| e.join("\n"))?;
@@ -558,6 +575,8 @@ struct UsbInfo {
     virtualbox: bool,
     devices: Vec<UsbDevice>,
     problem: Option<String>,
+    /// Máy khác trong mạng lấy được thiết bị mà không qua FrameLab.
+    exposed: Option<Exposed>,
 }
 
 /// Thiết bị USB của máy này, để chọn cái chia sẻ.
@@ -567,15 +586,16 @@ async fn usb_devices() -> UsbInfo {
     let installed = usbipd.installed();
     let found = if installed { usbipd.devices().await } else { Ok(vec![]) };
     let (devices, problem) = found.map_or_else(|e| (vec![], Some(e.to_string())), |d| (d, None));
-    UsbInfo { installed, virtualbox: has_virtualbox(), devices, problem }
+    UsbInfo { installed, virtualbox: has_virtualbox(), devices, problem, exposed: installed.then(|| usbipd.exposed()).flatten() }
 }
 
-/// Cho phép chia sẻ những thiết bị này. Chỉ hỏi quyền quản trị khi có cái chưa được phép.
+/// Cho phép chia sẻ những thiết bị này và chặn cổng 3240. Chỉ hỏi quyền quản trị khi có việc cần làm.
 #[tauri::command]
 async fn allow_usb(window: WebviewWindow, instances: Vec<String>) -> Result<()> {
-    let devices = Usbipd::default().devices().await.map_err(|e| e.to_string())?;
+    let usbipd = Usbipd::default();
+    let devices = usbipd.devices().await.map_err(|e| e.to_string())?;
     let buses: Vec<_> = devices.into_iter().filter(|d| !d.bound && instances.contains(&d.instance)).map(|d| d.bus).collect();
-    if buses.is_empty() { Ok(()) } else { admin::usb_ports(handle(&window), true, buses).await }
+    if buses.is_empty() && usbipd.exposed() != Some(Exposed::Rule) { Ok(()) } else { admin::usb_ports(handle(&window), true, buses).await }
 }
 
 #[tauri::command]
@@ -595,6 +615,12 @@ async fn plug_usb(runtime: Rt<'_>, machine: String, device: String) -> Result<()
 #[tauri::command]
 async fn unplug_usb(runtime: Rt<'_>, machine: String, device: String) -> Result<()> {
     runtime.remote.client().await?.unplug_usb(&machine, &device).await.map_err(|e| e.to_string())
+}
+
+/// Đồng ý cho thiết bị đang chờ vì là bàn phím, chuột, ổ đĩa hoặc mạng.
+#[tauri::command]
+async fn agree_to_usb(runtime: Rt<'_>, machine: String, device: String) -> Result<()> {
+    runtime.remote.client().await?.agree_to_usb(&machine, &device).map_err(|e| e.to_string())
 }
 
 /// Xin máy đang giữ thiết bị nhường.
@@ -718,7 +744,10 @@ fn main() {
             release_usb,
             plug_usb,
             unplug_usb,
-            ask_usb
+            ask_usb,
+            agree_to_usb,
+            record_outside,
+            allow_record
         ])
         .build(tauri::generate_context!())
         .expect("không mở được cửa sổ FrameLab");

@@ -207,6 +207,7 @@ export function Connection({ index, device }: { index: number; device: Device })
       <section>
         <h2>{tr("Ghi lại")}</h2>
         <RecordForm value={device.record} onChange={(v) => editDevice(index, (d) => void (d.record = v), "record")} />
+        <Errors item={device.name} prefix="record" />
       </section>
     </div>
   );

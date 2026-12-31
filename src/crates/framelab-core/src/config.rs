@@ -25,6 +25,16 @@ pub(crate) fn check_length(name: &str, n: Option<usize>) -> Result<(), String> {
     }
 }
 
+/// Windows gửi tên và mã băm mật khẩu của người dùng cho máy chủ của mọi đường dẫn mạng mà nó mở, nên project
+/// không được tự chỉ ra đường dẫn như vậy. Gồm cả `\\?\`, `\\.\` và `\??\`, vì chúng cũng dẫn ra mạng được.
+pub(crate) fn check_record(path: Option<&str>) -> Result<(), String> {
+    let path = path.unwrap_or_default().trim_start().replace('/', r"\");
+    if path.starts_with(r"\\") || path.starts_with(r"\??") {
+        return Err(ts!("không ghi vào đường dẫn mạng được; chọn một thư mục trên máy này", "cannot record to a network path; choose a folder on this computer", "不能录制到网络路径；请选择本机上的文件夹").into());
+    }
+    Ok(())
+}
+
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Project {
@@ -244,6 +254,11 @@ impl Serial {
         }
         if self.port.trim().is_empty() {
             return Err(ts!("tên cổng không được rỗng", "the port name must not be empty", "端口名不能为空").into());
+        }
+        // `\\.\UNC\may\chung` là đường dẫn mạng chứ không phải cổng, xem `check_record`.
+        let name = self.port.strip_prefix(r"\\.\").unwrap_or(&self.port);
+        if name.contains(['\\', '/']) && (!name.starts_with("/dev/") || name.contains("..")) {
+            return Err(ts!("tên cổng không được là đường dẫn", "the port name must not be a path", "端口名不能是路径").into());
         }
         Ok(PortRef::Name(self.port.clone()))
     }

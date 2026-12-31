@@ -2,6 +2,7 @@
 
 use crate::Result;
 use framelab_io::LogSink;
+use framelab_io::firewall::Exposed;
 use framelab_io::remote::agent::{Agent, Config, Status};
 use framelab_io::remote::client::{Client, Machine, install};
 use framelab_io::remote::usb::UsbStatus;
@@ -26,6 +27,8 @@ pub struct Info {
     relay_only: bool,
     share: String,
     auto: bool,
+    /// Thiết bị USB (máy, thiết bị) đã từng cắm, nên không cần nhắc trước nữa.
+    known_usb: Vec<(String, String)>,
 }
 
 #[derive(Serialize)]
@@ -74,7 +77,7 @@ impl Remote {
     pub async fn info(&self) -> Result<Info> {
         let c = self.client().await?;
         let share = std::fs::read_to_string(share_file()).unwrap_or("{}".into());
-        Ok(Info { key: c.key(), machines: c.machines(), relay_only: c.relay_only(), share, auto: auto_file().is_file() })
+        Ok(Info { key: c.key(), machines: c.machines(), relay_only: c.relay_only(), share, auto: auto_file().is_file(), known_usb: c.known_usb() })
     }
 
     pub fn preview(code: &str) -> Result<InvitePreview> {
@@ -88,9 +91,16 @@ impl Remote {
             return Ok(());
         }
         let parsed = Config::parse(config)?;
-        let started = Agent::start(&data_dir("share"), parsed, log).await.map_err(|e| e.to_string())?;
+        let exposed = if parsed.usb.is_empty() { None } else { parsed.usbipd.exposed() };
+        let started = Agent::start(&data_dir("share"), parsed, log.clone()).await.map_err(|e| e.to_string())?;
         std::fs::write(share_file(), config).map_err(|e| e.to_string())?;
         *agent = Some(started);
+        if let Some(why) = exposed {
+            log.send(framelab_core::LogEvent::Error(match why {
+                Exposed::Rule => framelab_core::ts!("Cổng 3240 của usbipd-win đang mở với mạng: máy khác có thể lấy thiết bị USB mà không qua FrameLab. Mở trang Từ xa để chặn", "Port 3240 of usbipd-win is open to the network: other machines can take the USB devices without FrameLab. Open the Remote page to block it", "usbipd-win 的 3240 端口对网络开放：其他机器可绕过 FrameLab 使用 USB 设备。请打开“远程”页面将其阻止"),
+                Exposed::Firewall => framelab_core::ts!("Tường lửa của Windows đang tắt, nên máy khác trong mạng có thể lấy thiết bị USB qua cổng 3240 mà không qua FrameLab. Hãy bật tường lửa", "The Windows firewall is off, so other machines on the network can take the USB devices through port 3240 without FrameLab. Turn the firewall on", "Windows 防火墙已关闭，网络中的其他机器可通过 3240 端口绕过 FrameLab 使用 USB 设备。请开启防火墙"),
+            }.into()));
+        }
         Ok(())
     }
 

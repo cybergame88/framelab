@@ -170,7 +170,7 @@ function BridgePage({ index }: { index: number }) {
             editBridge(index, (b) => void (b.extra = [...(b.extra ?? []), { name: tr("Phần mềm {0}", n), transport: { type: "serial", port: "virtual" } }]));
           }}><Icon name="plus" /> {tr("Thêm phần mềm dùng chung")}</button>
         </section>
-        <section><h2>{tr("Ghi lại")}</h2><RecordForm value={bridge.record} onChange={(v) => editBridge(index, (b) => void (b.record = v), "record")} /></section>
+        <section><h2>{tr("Ghi lại")}</h2><RecordForm value={bridge.record} onChange={(v) => editBridge(index, (b) => void (b.record = v), "record")} /><Errors item={bridge.name} prefix="record" /></section>
       </div>
     </>
   );
@@ -220,6 +220,22 @@ function Guard() {
   );
 }
 
+function RecordAsk({ path, answer }: { path: string; answer: (yes: boolean) => void }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => dialog.current?.showModal(), []);
+  return (
+    <dialog ref={dialog} onCancel={(e) => { e.preventDefault(); answer(false); }}>
+      <h2>{tr("Ghi lưu lượng ra ngoài thư mục project?")}</h2>
+      <p>{tr("Project này ghi vào file dưới đây. Nếu project do người khác gửi và bạn không chọn file này, đừng cho phép.")}</p>
+      <p className="mono owned">{path}</p>
+      <div className="line">
+        <button type="button" className="warn" onClick={() => answer(true)}>{tr("Cho ghi vào file này")}</button>
+        <button type="button" onClick={() => answer(false)}>{tr("Không chạy")}</button>
+      </div>
+    </dialog>
+  );
+}
+
 function SideItem({ kind, index, name, view }: { kind: "device" | "bridge"; index: number; name: string; view: View }) {
   const status = useStore((s) => s.running[name]);
   const busy = useStore((s) => !!s.busy[name]);
@@ -244,13 +260,13 @@ export function App() {
     const keys = (e: KeyboardEvent) => {
       if (e.key === "F1") {
         e.preventDefault();
-        if (!get().closing) helpHere();
+        if (!get().closing && !get().recording) helpHere();
         return;
       }
       if (!e.ctrlKey || e.altKey) return;
       const k = e.key.toLowerCase();
       const run = k === "s" ? () => { (document.activeElement as HTMLElement)?.blur(); saveProject(e.shiftKey); } : k === "o" ? openProject : k === "n" ? newProject : k === "y" || (k === "z" && e.shiftKey) ? redo : k === "z" ? undo : null;
-      if (!run || get().closing) return;
+      if (!run || get().closing || get().recording) return;
       e.preventDefault();
       run();
     };
@@ -317,6 +333,7 @@ export function App() {
       <LogPanel />
       {s.toast && <div className={`toast ${s.toast.kind}`} role={s.toast.kind === "error" ? "alert" : "status"}><Icon name={s.toast.kind} /><span>{s.toast.text}</span><IconButton icon="remove" label={tr("Đóng thông báo")} onClick={() => set({ toast: null })} /></div>}
       {s.closing && <Guard />}
+      {s.recording && <RecordAsk key={s.recording.path} {...s.recording} />}
     </div>
   );
 }

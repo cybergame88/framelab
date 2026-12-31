@@ -117,3 +117,29 @@ fn huge_times_and_lengths_are_refused() {
         assert!(got.contains(want), "{want}\n  có: {got}");
     }
 }
+
+/// Mở một đường dẫn mạng là gửi tên và mã băm mật khẩu Windows cho máy chủ đó.
+#[test]
+fn network_paths_are_refused() {
+    let device = |port: &str, record: &str| {
+        let device = serde_json::json!({"name":"x","transport":{"type":"serial","port":port},"record":record,"framing":{"type":"raw"},"flow":{"initial":"a","states":{"a":{"on":[]}}}});
+        load(&serde_json::json!({"schemaVersion":1,"devices":[device]}).to_string()).map(drop).map_err(|e| e.join("\n"))
+    };
+    let bridge = |record: &str| {
+        let end = serde_json::json!({"type":"tcpClient","connect":"a:1"});
+        load(&serde_json::json!({"schemaVersion":1,"bridges":[{"name":"x","a":end,"b":end,"record":record}]}).to_string()).map(drop).map_err(|e| e.join("\n"))
+    };
+    for good in ["a.jsonl", r"ghi\a.jsonl", r"C:\ghi\a.jsonl", r"..\a.jsonl", "/tmp/a.jsonl"] {
+        assert_eq!((device("COM3", good), bridge(good)), (Ok(()), Ok(())), "{good}");
+    }
+    for bad in [r"\\may\chung\a", "//may/chung/a", r"\/may\chung\a", r" \\may\a", r"\\?\UNC\may\chung\a", r"\\.\pipe\a", r"\??\UNC\may\chung\a"] {
+        assert!(device("COM3", bad).unwrap_err().contains("record"), "{bad}");
+        assert!(bridge(bad).unwrap_err().contains("record"), "{bad}");
+    }
+    for good in ["COM3", r"\\.\COM12", "CNCA0", "/dev/ttyUSB0"] {
+        assert_eq!(device(good, "a"), Ok(()), "{good}");
+    }
+    for bad in [r"UNC\may\chung", "UNC/may/chung", r"\\may\chung", r"\\.\UNC\may\chung", "/dev/../UNC/may/chung"] {
+        assert!(device(bad, "a").unwrap_err().contains("transport"), "{bad}");
+    }
+}

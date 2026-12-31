@@ -624,6 +624,8 @@ Each line has the time, the device, a kind and the content; bytes are shown both
 
 Enter a file name in {{Ghi lưu lượng ra file}} on the page of a device or bridge, for example `record-1.jsonl`. The file is placed next to the project. To record a real device, put a [[bridge|bridge]] between the software and the device and record there.
 
+If the file is outside the project folder, FrameLab asks once before recording. Network paths such as `\\server\share` are refused.
+
 {{Xuất lưu lượng}} in the log creates the same kind of file, once you have filtered it down to one device.
 
 ## Create a simulated device from a recording
@@ -821,7 +823,8 @@ The machine with the device:
 The machine using the device:
 
 1. Install the driver on the {{Cổng ảo}} page if it is missing. Needs Windows 10 1903 or later. Older Windows, such as LTSB 2016, uses an older, experimental driver, installed on the same page. If the device has a COM port, sharing that COM port is more reliable.
-2. Pair, then click {{Cắm vào máy này}} under {{Máy đã ghép nối}}.
+2. Pair, then click {{Cắm vào máy này}} under {{Máy đã ghép nối}}. Only plug in devices from people you trust.
+   If the device is a keyboard, mouse, disk, network or Bluetooth adapter, FrameLab blocks it before Windows can use it and asks you. Barcode scanners that act as keyboards are asked about too. You agree only once for each device.
 3. Click {{Rút}} when done, so that other machines can use it.
 
 Only one machine holds the device at a time, and the machine it is plugged into loses it meanwhile. Another machine can click {{Xin nhường}}; the device moves over when the holder clicks {{Rút}}. If the network drops, the device is unplugged, and it plugs itself back in when the network returns. It also plugs back in when FrameLab is reopened, until you click {{Rút}}.
@@ -831,8 +834,8 @@ Only one machine holds the device at a time, and the machine it is plugged into 
 - **VirtualBox** shares a driver with usbipd-win. Shut down virtual machines first; USB in virtual machines may break until VirtualBox is reinstalled.
 - **Blue screen**: someone reported that the usbipd-win driver causes one on Windows 11. Save all work before the first use.
 - **Relay** connections are much slower. Cameras and disks may not work, and other devices may take several seconds to appear.
-- **Port 3240**: usbipd-win opens this port to the local network without asking. FrameLab closes it in the firewall when you allow sharing. If you use usbipd-win with WSL, turn the `usbipd` firewall rule back on.
-- {{Trả hẳn về Windows}} removes the sharing permission given to the device.
+- **Port 3240**: usbipd-win opens this port to the local network without asking. FrameLab blocks it with the firewall rule `FrameLab usbipd 3240`, checks it each time sharing starts, and removes the rule when every device has been returned to Windows. While it is blocked, WSL cannot use usbipd-win either. The Windows firewall must be on; if you use another firewall, block this port there yourself.
+- {{Trả hẳn về Windows}} removes the sharing permission given to the device. The permission stays after sharing stops, so click this when you no longer need it.
 
 ## RFC 2217 connections: hub4com, ser2net, serial-to-network converters
 
@@ -1169,7 +1172,11 @@ Checking for updates sends a request to GitHub, so GitHub sees your IP address. 
 
 With the {{Công cộng}} relay, servers of the iroh project help the two machines find each other. Those servers see the IP address and public key of the machine, but cannot read the data. To avoid them, set Relay to {{Riêng}} or {{Không dùng}}.
 
-The interface is shown with Microsoft WebView2. That part is published by Microsoft and may contact their servers by itself.
+The interface is shown with Microsoft WebView2. That part is published by Microsoft and may contact their servers by itself. The full package (-full) carries its own copy, which automatic updates do not replace. When that copy is more than six months old, FrameLab reminds you to download the full package again.
+
+## Projects from other people
+
+A project is only configuration and contains no program. When it runs, however, it opens ports, connects to addresses and writes files as described in it. Only run projects from people you trust, and look at the {{Sơ đồ}} page before clicking {{Chạy tất cả}}.
 
 ## When you share a device
 

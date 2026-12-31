@@ -5,7 +5,7 @@
 
 use framelab_core::{tr, ts};
 use framelab_io::manage::{self, Refusal};
-use framelab_io::{system, usbipd};
+use framelab_io::{firewall, system, usbipd};
 use sha2::{Digest, Sha256};
 use std::ffi::OsString;
 use std::fs::File;
@@ -94,6 +94,7 @@ pub fn run(args: impl Iterator<Item = String>) -> i32 {
         Some("ports") => ports(&args[1..]).err().map_or(0, |r| r as i32),
         Some("usb-bind") => usb("bind", &args[1..]),
         Some("usb-unbind") => usb("unbind", &args[1..]),
+        Some("usb-close") => if close_port() { 0 } else { NO_FIREWALL },
         _ => Refusal::Failed as i32,
     }
 }
@@ -112,6 +113,11 @@ fn usb(verb: &str, buses: &[String]) -> i32 {
         return NO_FIREWALL;
     }
     let done = buses.iter().all(|b| hidden(&exe).args([verb, "--busid", b]).status().is_ok_and(|s| s.success()));
+    // Không còn gì được chia sẻ thì bỏ quy tắc chặn. Không hỏi được thì cứ để chặn.
+    let state = || hidden(&exe).arg("state").output().ok().filter(|o| o.status.success());
+    if verb == "unbind" && done && state().is_some_and(|o| usbipd::any_bound(&o.stdout).is_ok_and(|any| !any)) {
+        netsh(&["delete", "rule", &format!("name={}", firewall::RULE)]);
+    }
     if done { 0 } else { NOT_BOUND }
 }
 
@@ -121,10 +127,21 @@ fn hidden(exe: &Path) -> Command {
     c
 }
 
-/// Tắt quy tắc `usbipd` của tường lửa, thứ cho cả mạng nội bộ nối vào cổng 3240. Không có quy tắc thì cũng là đã đóng.
+fn netsh(args: &[&str]) -> bool {
+    hidden(&system::system32().join("netsh.exe")).args(["advfirewall", "firewall"]).args(args).stdout(std::process::Stdio::null()).status().is_ok_and(|s| s.success())
+}
+
+/// Chặn cổng 3240 với mạng. Quy tắc `usbipd` cho cả mạng nội bộ nối vào, nên cũng tắt; nhưng cập nhật usbipd-win
+/// có thể bật nó lại, vì vậy cần thêm quy tắc chặn của riêng FrameLab.
 fn close_port() -> bool {
-    let netsh = |args: &[&str]| hidden(&system::system32().join("netsh.exe")).args(["advfirewall", "firewall"]).args(args).stdout(std::process::Stdio::null()).status().is_ok_and(|s| s.success());
-    !netsh(&["show", "rule", "name=usbipd"]) || netsh(&["set", "rule", "name=usbipd", "new", "enable=no"])
+    let opened = !netsh(&["show", "rule", "name=usbipd"]) || netsh(&["set", "rule", "name=usbipd", "new", "enable=no"]);
+    if firewall::exposed() != Some(firewall::Exposed::Rule) {
+        return opened;
+    }
+    let name = format!("name={}", firewall::RULE);
+    // Bỏ bản cũ đã bị tắt hoặc sửa, để không chồng thêm.
+    netsh(&["delete", "rule", &name]);
+    opened && netsh(&["add", "rule", &name, "dir=in", "action=block", "protocol=TCP", "localport=3240", "profile=any"])
 }
 
 fn install() -> i32 {
@@ -298,17 +315,18 @@ pub async fn change_ports(window: isize, renumber: Vec<(String, u16)>, forget: V
     }
 }
 
-/// Cho phép chia sẻ, hoặc trả hẳn thiết bị về Windows.
+/// Cho phép chia sẻ, hoặc trả hẳn thiết bị về Windows. `bind` mà không có thiết bị nào thì chỉ chặn cổng 3240.
 pub async fn usb_ports(window: isize, bind: bool, buses: Vec<String>) -> Result<(), String> {
     if !buses.iter().all(|b| usbipd::is_bus(b)) {
         return Err(Refusal::Failed.to_string());
     }
-    let mut args = vec![if bind { "usb-bind" } else { "usb-unbind" }.to_string()];
+    let job = if !bind { "usb-unbind" } else if buses.is_empty() { "usb-close" } else { "usb-bind" };
+    let mut args = vec![job.to_string()];
     args.extend(buses);
     match ask(window, args).await? {
         0 => Ok(()),
         NO_USBIPD => Err(ts!("Máy này chưa cài usbipd-win", "usbipd-win is not installed on this computer", "此电脑尚未安装 usbipd-win").into()),
-        NO_FIREWALL => Err(ts!("Không đóng được cổng 3240 trên tường lửa, nên chưa chia sẻ thiết bị nào", "Could not close port 3240 in the firewall, so no device was shared", "无法在防火墙中关闭 3240 端口，因此未共享任何设备").into()),
+        NO_FIREWALL => Err(ts!("Không chặn được cổng 3240 trên tường lửa, nên chưa chia sẻ thiết bị nào", "Could not block port 3240 in the firewall, so no device was shared", "无法在防火墙中关闭 3240 端口，因此未共享任何设备").into()),
         _ => Err(ts!("usbipd-win không thực hiện được. Thử rút thiết bị, cắm lại rồi làm lại", "usbipd-win could not do it. Unplug the device, plug it in again and retry", "usbipd-win 无法执行。请拔下设备重新插入后重试").into()),
     }
 }

@@ -5,7 +5,8 @@ use crate::link::{Control, Hub, Line, LinkEvent, Once, Out};
 use framelab_core::config::Remote;
 use framelab_core::{ConnId, LogEvent};
 use iroh::endpoint::Connection;
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
+use crate::usbipd::Risk;
 use std::sync::{Arc, Mutex, OnceLock, atomic::AtomicBool, atomic::Ordering::Relaxed};
 use tokio::sync::{Notify, mpsc};
 use tokio::time::{sleep, timeout};
@@ -35,6 +36,15 @@ struct State {
     relay_only: bool,
     /// Thiết bị USB đang cắm (máy, thiết bị), để lần mở sau cắm lại.
     usb: Vec<(String, String)>,
+    /// Thiết bị USB đã từng cắm, và những loại đáng lo mà người dùng đã đồng ý cho nó.
+    usb_kinds: Vec<UsbKinds>,
+}
+
+#[derive(Serialize, Deserialize)]
+struct UsbKinds {
+    machine: String,
+    device: String,
+    kinds: BTreeSet<Risk>,
 }
 
 pub struct Client {
@@ -91,6 +101,7 @@ impl Client {
             let mut s = self.state.lock().unwrap();
             s.machines.retain(|m| m.id != id);
             s.usb.retain(|(m, _)| m != id);
+            s.usb_kinds.retain(|k| k.machine != id);
         }
         self.save()
     }
@@ -109,6 +120,29 @@ impl Client {
             s.usb.retain(|k| *k != key);
             if on {
                 s.usb.push(key);
+            }
+        }
+        self.save()
+    }
+
+    /// Những thiết bị USB đã từng cắm (máy, thiết bị), nên không cần nhắc trước nữa.
+    pub fn known_usb(&self) -> Vec<(String, String)> {
+        self.state.lock().unwrap().usb_kinds.iter().map(|k| (k.machine.clone(), k.device.clone())).collect()
+    }
+
+    pub(super) fn usb_kinds(&self, (machine, device): &(String, String)) -> BTreeSet<Risk> {
+        let s = self.state.lock().unwrap();
+        s.usb_kinds.iter().find(|k| k.machine == *machine && k.device == *device).map(|k| k.kinds.clone()).unwrap_or_default()
+    }
+
+    /// Ghi là đã từng cắm, và đồng ý thêm những loại này.
+    pub(super) fn agree_usb(&self, (machine, device): &(String, String), kinds: BTreeSet<Risk>) -> io::Result<()> {
+        {
+            let mut s = self.state.lock().unwrap();
+            match s.usb_kinds.iter_mut().find(|k| k.machine == *machine && k.device == *device) {
+                Some(k) if kinds.is_subset(&k.kinds) => return Ok(()),
+                Some(k) => k.kinds.extend(kinds),
+                None => s.usb_kinds.push(UsbKinds { machine: machine.clone(), device: device.clone(), kinds }),
             }
         }
         self.save()

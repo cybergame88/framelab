@@ -25,7 +25,9 @@ export type RemoteStatus = {
 /** Cấu hình của thiết bị ở máy chia sẻ; thiếu mục nào thì là mặc định 8N1, thiếu hết là máy kia dùng bản cũ. */
 export type Setup = { baud?: number; dataBits?: number; parity?: "none" | "odd" | "even"; stopBits?: number; usbId?: string; tcpPort?: number; simulated?: boolean; usb?: boolean };
 export type Machine = { id: string; name: string; relay: string; devices: Rights; setups: Record<string, Setup> };
-export type RemoteInfo = { key: string; machines: Machine[]; relayOnly: boolean; share: string; auto: boolean };
+export type RemoteInfo = { key: string; machines: Machine[]; relayOnly: boolean; share: string; auto: boolean; knownUsb: [machine: string, device: string][] };
+/** Loại thiết bị USB phải được đồng ý mới cắm vào máy này. */
+export type Risk = "input" | "storage" | "network";
 export type ShareStatus = {
   name: string; key: string; relayConnected: boolean | null; invites: number; fixed: Rights | null; fixedChanged: string[];
   devices: { name: string; open: boolean; controller: string | null; users: string[]; asking: string[]; usb: boolean }[];
@@ -33,7 +35,7 @@ export type ShareStatus = {
   trusted: { id: string; name: string; devices: Rights; added: number; fixed: boolean }[];
 };
 /** Thiết bị USB ở máy khác đang cắm, hoặc đang chờ để cắm, vào Windows của máy này. */
-export type UsbStatus = { machine: string; device: string; plugged: boolean; direct: boolean | null; latencyMs: number | null; slow: boolean; problem: string | null; inUse: boolean; asking: string[] };
+export type UsbStatus = { machine: string; device: string; plugged: boolean; direct: boolean | null; latencyMs: number | null; slow: boolean; problem: string | null; inUse: boolean; asking: string[]; needs: Risk[] };
 export type Status = DeviceStatus | BridgeStatus;
 export type ReplayStatus = {
   address: string; sent: number; total: number; received: number; firstDifference: number | null; done: boolean;
@@ -71,11 +73,13 @@ type State = {
   tray: boolean;
   /** Tự mở khi đăng nhập Windows, kèm project được chạy luôn nếu có. */
   autostart: Autostart | null;
+  /** Đang hỏi có cho ghi lưu lượng ra ngoài thư mục project không. */
+  recording: { path: string; answer: (yes: boolean) => void } | null;
 };
 const empty: Project = { schemaVersion: 1, devices: [], bridges: [] };
 let state: State = {
   project: empty, path: null, saved: JSON.stringify(empty), past: [], future: [], view: { page: "topology" }, errors: [],
-  running: {}, replay: null, busy: {}, started: {}, rates: {}, remote: null, remoteError: null, share: null, usb: [], ports: [], toast: null, closing: false, lang: language(), theme: "system", back: null, update: { release: null, checking: false, checked: false, progress: null, ready: false, auto: localStorage.getItem("update") !== "0" }, tray: localStorage.getItem("tray") === "1", autostart: null,
+  running: {}, replay: null, busy: {}, started: {}, rates: {}, remote: null, remoteError: null, share: null, usb: [], ports: [], toast: null, closing: false, lang: language(), theme: "system", back: null, update: { release: null, checking: false, checked: false, progress: null, ready: false, auto: localStorage.getItem("update") !== "0" }, tray: localStorage.getItem("tray") === "1", autostart: null, recording: null,
 };
 const listeners = new Set<() => void>();
 export const get = () => state;
@@ -253,8 +257,23 @@ export async function saveProject(saveAs = false): Promise<boolean> {
 }
 
 const busy = (name: string, on: boolean) => set({ busy: { ...state.busy, [name]: on } });
+let recordAsked: Promise<unknown> = Promise.resolve();
+/** Project có thể do người khác gửi: file ghi nằm ngoài thư mục của nó thì hỏi một lần. Hỏi lần lượt khi chạy nhiều thứ. */
+function mayRecord(record: string): Promise<boolean> {
+  const next = recordAsked.then(async () => {
+    const path = await call<string | null>("record_outside", { record });
+    if (!path) return path !== undefined;
+    await call("show_window");
+    const yes = await new Promise<boolean>((answer) => set({ recording: { path, answer } }));
+    set({ recording: null });
+    return yes && (await call("allow_record", { path })) !== undefined;
+  });
+  recordAsked = next;
+  return next;
+}
 export async function startItem(kind: "device" | "bridge", item: Device | Bridge) {
   busy(item.name, true);
+  if (item.record && !(await mayRecord(item.record))) return busy(item.name, false);
   set({ started: { ...state.started, [item.name]: JSON.stringify(item) } });
   await call("start_item", { kind, item });
   busy(item.name, false);
@@ -341,8 +360,12 @@ export function setAutoUpdate(auto: boolean) {
   putUpdate({ auto });
 }
 async function watchUpdates() {
-  const about = await call<{ version: string; packaged: boolean }>("about");
+  const about = await call<{ version: string; packaged: boolean; webview_old: boolean }>("about");
   if (!about) return;
+  if (about.webview_old && Date.now() - Number(localStorage.getItem("webviewAsked")) > 7 * DAY) {
+    localStorage.setItem("webviewAsked", String(Date.now()));
+    toast("info", tr("WebView2 kèm trong gói đã hơn sáu tháng tuổi, thiếu các bản vá bảo mật. Xem cách thay ở trang Thông tin."), 15000);
+  }
   const before = localStorage.getItem("version");
   localStorage.setItem("version", about.version);
   if (before && before !== about.version) toast("ok", tr("FrameLab đã được cập nhật lên {0}.", about.version));

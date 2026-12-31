@@ -19,7 +19,9 @@ const USAGE: &str = "Cách dùng:
                                     đưa ra danh sách thiết bị USB, máy kia chọn, máy này đồng ý (cần quyền quản trị)
   usb-share use <mã> [--relay-only] [--low-latency]
                                     cắm thiết bị đó vào Windows của máy này, tự cắm lại khi mất
-  usb-share device [--port 3240]    máy chủ USB/IP với một thiết bị HID thử (busid 1-1), trả lại mọi gói nhận
+  usb-share device [--port 3240] [--as keyboard|hidden-keyboard]
+                                    máy chủ USB/IP với một thiết bị HID thử (busid 1-1), trả lại mọi gói nhận;
+                                    --as: giả bàn phím, không gửi phím nào, để thử việc chặn
   usb-share measure [--seconds 10]  đo thời gian đi về với thiết bị HID thử, qua Windows
   usb-share webcam [--name <phần tên>] [--seconds 10] [--list]
                                     đếm khung hình webcam gửi về, không xem và không lưu ảnh";
@@ -36,7 +38,14 @@ fn main() -> ExitCode {
             value("--seconds").and_then(|s| s.parse().ok()).unwrap_or(10),
             flag("--list"),
         ),
-        (Some("device"), _) => block(device::run(value("--port").and_then(|p| p.parse().ok()).unwrap_or(3240))),
+        (Some("device"), _) => {
+            let role = match value("--as").as_deref() {
+                Some("keyboard") => device::Role::Keyboard,
+                Some("hidden-keyboard") => device::Role::HiddenKeyboard,
+                _ => device::Role::Vendor,
+            };
+            block(device::run(value("--port").and_then(|p| p.parse().ok()).unwrap_or(3240), role))
+        }
         (Some(what @ ("share" | "offer")), bus) if what == "offer" || bus.is_some() => block(async {
             let offer = match bus {
                 Some(bus) if what == "share" => tunnel::Offer::One(bus.clone()),

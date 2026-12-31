@@ -19,7 +19,9 @@ Chỉ phiên bản mới nhất được sửa lỗi bảo mật.
 | Tự cập nhật | Thông tin bản mới có chữ ký ed25519, gói tải về được so mã SHA-256. Sai thì không cài |
 | Plugins | Chỉ là cấu hình, không có mã chạy. Tải qua HTTPS từ repo này và so mã SHA-256 với danh mục. Không chọn được địa chỉ mạng, không ghi được file |
 | Cổng COM ảo | USB/IP chạy qua `127.0.0.1`. Phần mềm trên cùng máy có thể kết nối tới |
-| Thiết bị USB được chia sẻ | Máy khác phải ghép nối và được cho phép. usbipd-win mở cổng 3240 cho mạng nội bộ mà không hỏi; FrameLab đóng cổng này trên tường lửa khi bạn cho phép chia sẻ. Chương trình trên cùng máy vẫn nối tới được |
+| Thiết bị USB được chia sẻ | Máy khác phải ghép nối và được cho phép. usbipd-win mở cổng 3240 cho mạng nội bộ mà không hỏi; FrameLab chặn cổng này bằng một quy tắc tường lửa và kiểm tra lại mỗi lần chia sẻ. Chương trình trên cùng máy vẫn nối tới được |
+| Thiết bị USB dùng từ máy khác | FrameLab đọc mô tả USB trước khi chuyển cho Windows. Bàn phím, chuột, ổ đĩa, mạng và Bluetooth bị chặn tới khi bạn đồng ý. Thiết bị chỉ lộ loại qua driver của hãng thì được phát hiện sau khi cắm, nên vẫn chỉ cắm thiết bị của người bạn tin |
+| Project | Chỉ là cấu hình, nhưng mở cổng, kết nối và ghi file khi chạy. Không ghi được vào đường dẫn mạng; ghi ngoài thư mục project thì hỏi trước trong ứng dụng, còn bản dòng lệnh không hỏi. Chỉ chạy project của người bạn tin |
 | Cài driver, đổi hoặc xoá số COM | Windows hỏi quyền quản trị cho từng lần. FrameLab chỉ đụng tới cổng do nó tạo |
 
 ## Dữ liệu nhạy cảm

@@ -624,6 +624,8 @@ Mỗi dòng có thời gian, thiết bị, loại và nội dung; byte hiện c�
 
 Điền tên file ở {{Ghi lưu lượng ra file}} trong trang thiết bị hoặc cầu nối, ví dụ `ghi-1.jsonl`. File nằm cạnh project. Để ghi thiết bị thật, đặt một [[bridge|cầu nối]] giữa phần mềm và thiết bị rồi ghi ở đó.
 
+File nằm ngoài thư mục project thì FrameLab hỏi một lần trước khi ghi. Không ghi được vào đường dẫn mạng như `\\may\chung`.
+
 {{Xuất lưu lượng}} trong nhật ký cũng tạo ra file cùng dạng, sau khi bạn lọc còn một thiết bị.
 
 ## Tạo thiết bị giả lập từ bản ghi
@@ -821,7 +823,8 @@ Máy có thiết bị:
 Máy dùng thiết bị:
 
 1. Cài driver ở trang {{Cổng ảo}} nếu chưa có. Cần Windows 10 1903 trở lên. Windows cũ hơn, như LTSB 2016, dùng driver cũ đang thử nghiệm, cũng cài ở trang đó. Nếu thiết bị có cổng COM, chia sẻ cổng COM là cách ổn định hơn.
-2. Ghép nối, rồi bấm {{Cắm vào máy này}} ở {{Máy đã ghép nối}}.
+2. Ghép nối, rồi bấm {{Cắm vào máy này}} ở {{Máy đã ghép nối}}. Chỉ cắm thiết bị của người bạn tin.
+   Nếu thiết bị là bàn phím, chuột, ổ đĩa, card mạng hoặc Bluetooth, FrameLab chặn trước khi Windows dùng được nó và hỏi bạn. Máy quét mã vạch kiểu bàn phím cũng bị hỏi. Bạn chỉ phải đồng ý một lần cho mỗi thiết bị.
 3. Bấm {{Rút}} khi xong, để máy khác dùng được.
 
 Mỗi lúc chỉ một máy giữ thiết bị, và máy có thiết bị tạm mất nó. Máy khác bấm {{Xin nhường}}, thiết bị tự chuyển sang khi máy đang giữ bấm {{Rút}}. Mất mạng thì thiết bị bị rút, có mạng lại thì tự cắm. Mở lại FrameLab cũng tự cắm lại, tới khi bạn bấm {{Rút}}.
@@ -831,8 +834,8 @@ Mỗi lúc chỉ một máy giữ thiết bị, và máy có thiết bị tạm 
 - **VirtualBox** dùng chung driver với usbipd-win. Tắt hẳn máy ảo trước; USB trong máy ảo có thể hỏng và phải cài lại VirtualBox.
 - **Màn hình xanh**: có người báo driver của usbipd-win gây lỗi này trên Windows 11. Lưu mọi việc trước lần đầu.
 - **Relay** chậm hơn nhiều. Camera và ổ đĩa có thể không chạy, thiết bị khác có thể mất vài giây mới hiện ra.
-- **Cổng 3240**: usbipd-win mở cổng này cho cả mạng nội bộ mà không hỏi. FrameLab đóng nó trên tường lửa khi bạn cho phép chia sẻ. Nếu dùng usbipd-win cho WSL, bật lại quy tắc `usbipd` trong tường lửa.
-- {{Trả hẳn về Windows}} bỏ quyền chia sẻ đã cấp cho thiết bị.
+- **Cổng 3240**: usbipd-win mở cổng này cho cả mạng nội bộ mà không hỏi. FrameLab chặn nó bằng quy tắc tường lửa `FrameLab usbipd 3240`, kiểm tra lại mỗi lần chia sẻ, và bỏ quy tắc này khi mọi thiết bị đã được trả về Windows. Trong lúc bị chặn, WSL cũng không dùng được usbipd-win. Tường lửa của Windows phải đang bật; phần mềm tường lửa khác thì bạn tự chặn cổng này.
+- {{Trả hẳn về Windows}} bỏ quyền chia sẻ đã cấp cho thiết bị. Dừng chia sẻ thì quyền đó vẫn còn, nên hãy bấm nút này khi không dùng nữa.
 
 ## Kết nối RFC 2217: hub4com, ser2net, bộ chuyển serial sang mạng
 
@@ -1169,7 +1172,11 @@ Việc hỏi bản mới gửi yêu cầu tới GitHub, nên GitHub thấy đị
 
 Với relay {{Công cộng}}, máy chủ của dự án iroh giúp hai máy tìm thấy nhau. Máy chủ đó thấy địa chỉ IP và khoá công khai của máy, nhưng không đọc được dữ liệu. Muốn tránh, đặt Relay thành {{Riêng}} hoặc {{Không dùng}}.
 
-Giao diện hiện bằng WebView2 của Microsoft. Phần này do Microsoft phát hành và có thể tự liên hệ máy chủ của họ.
+Giao diện hiện bằng WebView2 của Microsoft. Phần này do Microsoft phát hành và có thể tự liên hệ máy chủ của họ. Gói đầy đủ (-full) mang theo một bản riêng, và tự cập nhật không thay bản đó. Khi nó quá sáu tháng tuổi, FrameLab nhắc bạn tải lại gói đầy đủ.
+
+## Project của người khác
+
+Project chỉ là cấu hình, không chứa chương trình. Nhưng khi chạy, nó mở cổng, kết nối tới địa chỉ và ghi file theo những gì được khai trong đó. Chỉ chạy project của người bạn tin, và xem trang {{Sơ đồ}} trước khi bấm {{Chạy tất cả}}.
 
 ## Khi chia sẻ thiết bị
 

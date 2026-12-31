@@ -4,8 +4,9 @@ use crate::Result;
 use framelab_core::tr;
 use framelab_io::remote::data_dir;
 use serde::Serialize;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::Command;
+use std::time::{Duration, SystemTime};
 use windows_registry::LOCAL_MACHINE;
 
 const NOTICES: &str = "THIRD-PARTY-NOTICES.txt";
@@ -19,6 +20,8 @@ pub struct About {
     webview: Option<String>,
     /// Đang dùng WebView2 trong gói đầy đủ thay vì bản của Windows.
     bundled: bool,
+    /// Bản WebView2 trong gói đã cũ, nên thiếu các bản vá bảo mật. Tự cập nhật chỉ thay FrameLab, không thay nó.
+    webview_old: bool,
     /// Chạy từ gói phát hành, nên thay file được khi có bản mới.
     packaged: bool,
     data: PathBuf,
@@ -49,15 +52,26 @@ fn windows() -> String {
     format!("{name} {} ({build}{update})", text("DisplayVersion"))
 }
 
+/// Microsoft vá WebView2 mỗi tháng nhiều lần. Sáu tháng là mức đủ hiếm để không làm phiền.
+const OLD: Duration = Duration::from_secs(180 * 24 * 3600);
+
+/// Tuổi theo ngày của file do Microsoft ghi; giải nén vẫn giữ ngày này.
+fn is_old(runtime: &Path, now: SystemTime) -> bool {
+    let made = std::fs::metadata(runtime.join("msedgewebview2.exe")).and_then(|m| m.modified());
+    made.is_ok_and(|made| now.duration_since(made).is_ok_and(|age| age > OLD))
+}
+
 #[tauri::command]
 pub async fn about() -> About {
+    let runtime = std::env::var_os("WEBVIEW2_BROWSER_EXECUTABLE_FOLDER").map(PathBuf::from);
     About {
         version: env!("CARGO_PKG_VERSION"),
         author: env!("CARGO_PKG_AUTHORS"),
         repository: env!("CARGO_PKG_REPOSITORY"),
         windows: windows(),
         webview: tauri::webview_version().ok(),
-        bundled: std::env::var_os("WEBVIEW2_BROWSER_EXECUTABLE_FOLDER").is_some(),
+        bundled: runtime.is_some(),
+        webview_old: runtime.is_some_and(|r| is_old(&r, SystemTime::now())),
         packaged: program_dir().join(NOTICES).is_file(),
         data: data(),
         program: program_dir(),

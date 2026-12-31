@@ -10,6 +10,7 @@ mod pace;
 pub mod qr;
 mod setup;
 pub mod usb;
+mod usbguard;
 #[cfg(test)]
 mod tests;
 

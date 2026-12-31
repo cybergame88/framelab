@@ -20,9 +20,39 @@ const REPORT_DESCRIPTOR: [u8; 27] = [
     0x06, 0x00, 0xFF, 0x09, 0x01, 0xA1, 0x01, 0x15, 0x00, 0x26, 0xFF, 0x00, 0x75, 0x08, 0x95, REPORT as u8, 0x09, 0x01, 0x81, 0x02, 0x95,
     REPORT as u8, 0x09, 0x01, 0x91, 0x02, 0xC0,
 ];
-const HID: [u8; 9] = [9, 0x21, 0x11, 0x01, 0, 1, 0x22, REPORT_DESCRIPTOR.len() as u8, 0];
+/// Bàn phím ba phím, không bao giờ gửi phím nào.
+const KEYBOARD: [u8; 21] = [0x05, 1, 0x09, 6, 0xA1, 1, 0x05, 7, 0x19, 4, 0x29, 6, 0x15, 0, 0x25, 1, 0x75, 8, 0x95, 3, 0x81];
 
-pub async fn run(port: u16) -> io::Result<()> {
+/// Để thử việc chặn bàn phím giả: mỗi loại một PID, vì Windows nhớ loại theo VID:PID.
+#[derive(Clone, Copy, PartialEq)]
+pub enum Role {
+    Vendor,
+    /// Khai là bàn phím ngay trong phần mô tả cấu hình.
+    Keyboard,
+    /// Chỉ khai trong mô tả HID, đọc sau khi thiết bị đã được cấu hình.
+    HiddenKeyboard,
+}
+
+static ROLE: std::sync::OnceLock<Role> = std::sync::OnceLock::new();
+
+fn role() -> Role {
+    *ROLE.get().unwrap_or(&Role::Vendor)
+}
+
+fn pid() -> u16 {
+    PID + role() as u16
+}
+
+fn report() -> Vec<u8> {
+    if role() == Role::Vendor { REPORT_DESCRIPTOR.to_vec() } else { [&KEYBOARD[..], &[0, 0xC0]].concat() }
+}
+
+fn hid() -> [u8; 9] {
+    [9, 0x21, 0x11, 0x01, 0, 1, 0x22, report().len() as u8, 0]
+}
+
+pub async fn run(port: u16, role: Role) -> io::Result<()> {
+    let _ = ROLE.set(role);
     let listener = TcpListener::bind(("127.0.0.1", port)).await?;
     say(format!("thiết bị thử ở 127.0.0.1:{port}, busid 1-1"));
     loop {
@@ -105,8 +135,8 @@ fn control(s: [u8; 8]) -> (i32, Vec<u8>) {
             Some(d) => d,
             None => return (STALL, vec![]),
         },
-        (0x81, 0x06) if s[3] == 0x22 => REPORT_DESCRIPTOR.to_vec(),
-        (0x81, 0x06) if s[3] == 0x21 => HID.to_vec(),
+        (0x81, 0x06) if s[3] == 0x22 => report(),
+        (0x81, 0x06) if s[3] == 0x21 => hid().to_vec(),
         (0x80..=0x82, 0x00) => vec![0, 0],
         (0x80, 0x08) => vec![1],
         (0x81, 0x0A) => vec![0],
@@ -119,13 +149,13 @@ fn control(s: [u8; 8]) -> (i32, Vec<u8>) {
 }
 
 fn descriptor(kind: u8, index: u8) -> Option<Vec<u8>> {
-    let ([v0, v1], [p0, p1]) = (VID.to_le_bytes(), PID.to_le_bytes());
+    let ([v0, v1], [p0, p1]) = (VID.to_le_bytes(), pid().to_le_bytes());
     Some(match (kind, index) {
         (1, _) => vec![18, 1, 0x00, 0x02, 0, 0, 0, 64, v0, v1, p0, p1, 0x01, 0x00, 1, 2, 3, 1],
         (2, 0) => {
             let mut d = vec![9, 2, 41, 0, 1, 1, 0, 0x80, 50];
-            d.extend([9, 4, 0, 0, 2, 3, 0, 0, 0]);
-            d.extend(HID);
+            d.extend(if role() == Role::Keyboard { [9, 4, 0, 0, 2, 3, 1, 1, 0] } else { [9, 4, 0, 0, 2, 3, 0, 0, 0] });
+            d.extend(hid());
             d.extend([7, 5, 0x81, 3, REPORT as u8, 0, 1]);
             d.extend([7, 5, 0x01, 3, REPORT as u8, 0, 1]);
             d
@@ -150,7 +180,7 @@ fn record() -> Vec<u8> {
     r[295] = 1;
     r[299] = 2; // full speed
     r[300..302].copy_from_slice(&VID.to_be_bytes());
-    r[302..304].copy_from_slice(&PID.to_be_bytes());
+    r[302..304].copy_from_slice(&pid().to_be_bytes());
     r[304..306].copy_from_slice(&1u16.to_be_bytes());
     r[306..312].copy_from_slice(&[0, 0, 0, 1, 1, 1]);
     r

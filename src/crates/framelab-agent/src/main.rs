@@ -170,16 +170,16 @@ async fn list_usb() -> Result<(), String> {
     println!("\n{}", ts!(
         "Trước khi chia sẻ, chạy một lần bằng quyền quản trị:
   usbipd bind --busid <busid>
-  netsh advfirewall firewall set rule name=usbipd new enable=no
-Lệnh thứ hai đóng cổng 3240: nếu không, máy khác trong mạng dùng được thiết bị mà không cần ghép nối.",
+  netsh advfirewall firewall add rule name=\"FrameLab usbipd 3240\" dir=in action=block protocol=TCP localport=3240
+Lệnh thứ hai chặn cổng 3240: nếu không, máy khác trong mạng dùng được thiết bị mà không cần ghép nối.",
         "Before sharing, run once as administrator:
   usbipd bind --busid <busid>
-  netsh advfirewall firewall set rule name=usbipd new enable=no
-The second command closes port 3240: otherwise other computers on the network can use the device without pairing.",
+  netsh advfirewall firewall add rule name=\"FrameLab usbipd 3240\" dir=in action=block protocol=TCP localport=3240
+The second command blocks port 3240: otherwise other computers on the network can use the device without pairing.",
         "共享之前，请以管理员身份运行一次：
   usbipd bind --busid <busid>
-  netsh advfirewall firewall set rule name=usbipd new enable=no
-第二条命令用于关闭 3240 端口：否则网络中的其他电脑无需配对即可使用该设备。"
+  netsh advfirewall firewall add rule name=\"FrameLab usbipd 3240\" dir=in action=block protocol=TCP localport=3240
+第二条命令用于阻止 3240 端口：否则网络中的其他电脑无需配对即可使用该设备。"
     ));
     if has_virtualbox() {
         println!("{}", ts!("Máy này có VirtualBox, dùng chung driver với usbipd-win: USB trong máy ảo có thể hỏng.", "VirtualBox is installed here and shares a driver with usbipd-win: USB in virtual machines may stop working.", "此电脑装有 VirtualBox，它与 usbipd-win 共用驱动：虚拟机中的 USB 可能失效。"));
@@ -237,6 +237,9 @@ async fn run(dir: &Path, path: &Path) -> Result<(), String> {
     let config = Config::parse(text.trim_start_matches('\u{feff}')).map_err(|e| format!("{}: {e}", path.display()))?;
     if config.devices.is_empty() && config.usb.is_empty() {
         println!("{}", tr!("Chưa chia sẻ thiết bị nào. Thêm vào {} theo mẫu:\n{EXAMPLE}", "No device is shared yet. Add to {} like this:\n{EXAMPLE}", "尚未共享任何设备。按以下示例添加到 {}：\n{EXAMPLE}", path.display()));
+    }
+    if !config.usb.is_empty() && config.usbipd.exposed().is_some() {
+        eprintln!("{}", ts!("CẨN THẬN: cổng 3240 của usbipd-win đang mở với mạng, máy khác lấy được thiết bị USB mà không cần ghép nối. Chạy `framelab-agent usb` để xem cách chặn, và bật tường lửa của Windows.", "CAREFUL: port 3240 of usbipd-win is open to the network, so other machines can take the USB devices without pairing. Run `framelab-agent usb` to see how to block it, and turn the Windows firewall on.", "注意：usbipd-win 的 3240 端口对网络开放，其他机器无需配对即可使用 USB 设备。运行 `framelab-agent usb` 查看阻止方法，并开启 Windows 防火墙。"));
     }
     let (sink, log) = LogSink::new(1024);
     print_log(log);

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { uniqueName, type Device, type Transport } from "./model";
 import { PortNote } from "./Connection";
 import { Finder, portText, readPorts } from "./Finder";
-import { addSimulated, setAutostart, call, findRemote, get, getPort, set, simulatedName, loadRemote, openRemote, setupText, toast, useStore, type Access, type Machine, type Rights, type Setup } from "./store";
+import { addSimulated, setAutostart, call, findRemote, get, getPort, set, simulatedName, loadRemote, openRemote, setupText, toast, useStore, type Access, type Machine, type Risk, type Rights, type Setup } from "./store";
 import { QrCamera, QrImage, readQrImage } from "./Qr";
 import { Baud, Icon, Part, Check, IconButton, Num, Row, Select, Text, tone } from "./ui";
 
@@ -99,7 +99,44 @@ function Pairing() {
   );
 }
 
-function UsbUse({ machine, device }: { machine: string; device: string }) {
+/** Một thiết bị USB ở máy khác. Lần cắm đầu tiên thì nhắc trước. */
+function UsbRow({ machine: m, device }: { machine: Machine; device: string }) {
+  const s = useStore((s) => s.usb).find((u) => u.machine === m.id && u.device === device);
+  const known = useStore((s) => s.remote?.knownUsb.some(([id, d]) => id === m.id && d === device));
+  const [warning, setWarning] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const act = async (command: string) => {
+    setBusy(true);
+    await call(command, { machine: m.id, device });
+    setBusy(false);
+    setWarning(false);
+    await loadRemote();
+  };
+  return (
+    <div>
+      <div className="line"><span>{device}</span><span className="note">{tr("thiết bị USB")}</span><span className="spring" /><UsbUse machine={m.id} device={device} first={known || warning ? undefined : () => setWarning(true)} hidden={warning && !s} /></div>
+      {warning && !s && (
+        <div role="group" aria-label={tr("Trước khi cắm {0}", device)}>
+          <p>{tr("Cắm thiết bị này cũng như cắm một USB lạ vào máy của bạn. Chỉ cắm khi bạn tin người ở {0}. Nếu nó là bàn phím, chuột, ổ đĩa hoặc mạng, FrameLab sẽ chặn lại và hỏi bạn trước.", m.name)}</p>
+          <div className="line">
+            <button type="button" className={tone("go", busy)} disabled={busy} onClick={() => act("plug_usb")}>{tr("Tôi tin, cắm vào")}</button>
+            <button type="button" disabled={busy} onClick={() => setWarning(false)}>{tr("Thôi")}</button>
+          </div>
+        </div>
+      )}
+      {s && s.needs.length > 0 && (
+        <div role="alert">
+          {s.needs.map((r) => <p className="errors" key={r}>{needText(r)}</p>)}
+          <div className="line"><button type="button" className={tone("warn", busy)} disabled={busy} onClick={() => act("agree_to_usb")}>{tr("Đồng ý và cắm lại")}</button></div>
+        </div>
+      )}
+      <UsbNote machine={m.id} device={device} />
+    </div>
+  );
+}
+const needText = (r: Risk) => (r === "input" ? tr("Đã chặn: thiết bị này là bàn phím, chuột hoặc màn cảm ứng. Nếu cho cắm, máy kia gõ phím và bấm chuột được trên máy này.") : r === "storage" ? tr("Đã chặn: thiết bị này là ổ đĩa hoặc đầu đọc thẻ. File trên đó có thể chứa mã độc.") : tr("Đã chặn: thiết bị này là card mạng hoặc Bluetooth. Nó có thể đổi đường mạng của máy này."));
+
+function UsbUse({ machine, device, first, hidden }: { machine: string; device: string; first?: () => void; hidden: boolean }) {
   const s = useStore((s) => s.usb).find((u) => u.machine === machine && u.device === device);
   const [busy, setBusy] = useState(false);
   const act = async (command: string) => {
@@ -108,10 +145,11 @@ function UsbUse({ machine, device }: { machine: string; device: string }) {
     if (command === "ask_usb" && done !== undefined) toast("ok", tr("Đã xin nhường {0}. Máy đó rút thì thiết bị tự cắm vào máy này.", device));
     setBusy(false);
   };
-  if (!s) return <button type="button" className={tone("go", busy)} disabled={busy} onClick={() => act("plug_usb")}>{tr("Cắm vào máy này")}</button>;
+  if (hidden) return null;
+  if (!s) return <button type="button" className={tone("go", busy)} disabled={busy} onClick={first ?? (() => act("plug_usb"))}>{tr("Cắm vào máy này")}</button>;
   return (
     <>
-      <span className="note">{s.plugged ? [tr("đang cắm"), s.direct === null ? "" : s.direct ? tr("trực tiếp") : tr("qua relay"), s.latencyMs === null ? "" : `${s.latencyMs.toFixed(1)} ms`].filter(Boolean).join(", ") : s.problem ? "" : tr("đang cắm vào Windows…")}</span>
+      <span className="note">{s.plugged ? [tr("đang cắm"), s.direct === null ? "" : s.direct ? tr("trực tiếp") : tr("qua relay"), s.latencyMs === null ? "" : `${s.latencyMs.toFixed(1)} ms`].filter(Boolean).join(", ") : s.problem ? "" : s.needs.length ? tr("đang chờ bạn đồng ý") : tr("đang cắm vào Windows…")}</span>
       {s.inUse && <button type="button" disabled={busy} onClick={() => act("ask_usb")}>{tr("Xin nhường")}</button>}
       <button type="button" className={tone("halt", busy)} disabled={busy} onClick={() => act("unplug_usb")}>{s.plugged ? tr("Rút") : tr("Thôi chờ")}</button>
     </>
@@ -150,10 +188,7 @@ function MachineCard({ machine: m }: { machine: Machine }) {
         <IconButton icon="remove" label={tr("Bỏ máy {0}", m.name)} onClick={async () => { await call("forget_machine", { id: m.id }); await loadRemote(); }} />
       </div>
       {Object.entries(m.devices).map(([d, a]) => m.setups[d]?.usb ? (
-        <div key={d}>
-          <div className="line"><span>{d}</span><span className="note">{tr("thiết bị USB")}</span><span className="spring" /><UsbUse machine={m.id} device={d} /></div>
-          <UsbNote machine={m.id} device={d} />
-        </div>
+        <UsbRow key={d} machine={m} device={d} />
       ) : (
         <div className="line" key={d}>
           <span>{d}</span><span className="note">{[accessName(a), setupText(m.setups[d])].filter(Boolean).join(", ")}</span><span className="spring" />
@@ -169,7 +204,7 @@ function MachineCard({ machine: m }: { machine: Machine }) {
 const snapshot = ({ transport: _, record: __, ...rest }: Device): Partial<Device> => structuredClone(rest);
 
 type UsbDevice = { bus: string; name: string; label: string; driver: string; parts: string[]; id: string; instance: string; bound: boolean; risk: "input" | "storage" | "network" | null };
-type UsbInfo = { installed: boolean; virtualbox: boolean; devices: UsbDevice[]; problem: string | null };
+type UsbInfo = { installed: boolean; virtualbox: boolean; devices: UsbDevice[]; problem: string | null; exposed: "rule" | "firewall" | null };
 /** Theo cách phía Rust kiểm tra tên. */
 const usbText = (d: UsbDevice, all: UsbDevice[]) => {
   const parts = d.parts.length ? ` (${d.parts.join(", ")})` : "";
@@ -184,6 +219,24 @@ const usbDetail = (d: UsbDevice) => {
 const usbName = (d: UsbDevice, taken: string[]) => uniqueName([...d.name.replace(/[^\p{L}\p{N} \-_.()]/gu, " ").replace(/ +/g, " ")].slice(0, 36).join("").trim() || "USB", taken);
 const riskText = (r: UsbDevice["risk"]) => (r === "input" ? tr("Có thể là bàn phím hoặc chuột. Khi máy khác dùng, máy này mất nó.") : r === "storage" ? tr("Có thể là ổ đĩa hoặc đầu đọc thẻ. Đóng hết file trên đó trước, nếu không có thể mất dữ liệu.") : r === "network" ? tr("Có thể là mạng hoặc Bluetooth. Khi máy khác dùng, máy này mất kết nối đó.") : "");
 
+/** Cổng 3240 của usbipd-win không được chặn, nên máy khác lấy được thiết bị mà không cần ghép nối. */
+function UsbExposed({ exposed, onFixed }: { exposed: UsbInfo["exposed"]; onFixed: () => void }) {
+  const [busy, setBusy] = useState(false);
+  if (exposed === "firewall") return <p className="errors">{tr("Tường lửa của Windows đang tắt ở ít nhất một loại mạng. Máy khác trong mạng có thể lấy thiết bị USB qua cổng 3240 của usbipd-win mà không cần ghép nối. Hãy bật tường lửa.")}</p>;
+  if (exposed !== "rule") return null;
+  const fix = async () => {
+    setBusy(true);
+    if ((await call("allow_usb", { instances: [] })) !== undefined) onFixed();
+    setBusy(false);
+  };
+  return (
+    <>
+      <p className="errors">{tr("Cổng 3240 của usbipd-win chưa được chặn. Máy khác trong mạng có thể lấy thiết bị USB mà không cần ghép nối.")}</p>
+      <div className="line"><button type="button" className={tone("warn", busy)} disabled={busy} onClick={fix}>{tr("Chặn cổng 3240")}</button></div>
+    </>
+  );
+}
+
 function UsbShare({ config, put }: { config: ShareConfig; put: (c: Partial<ShareConfig>) => void }) {
   const [info, setInfo] = useState<UsbInfo>();
   const [busy, setBusy] = useState(false);
@@ -194,6 +247,7 @@ function UsbShare({ config, put }: { config: ShareConfig; put: (c: Partial<Share
   const found = (instance: string) => info.devices.find((d) => d.instance === instance);
   const free = info.devices.filter((d) => !config.usb.some((u) => u.instance === d.instance));
   const taken = [...config.devices, ...config.usb].map((d) => d.name);
+  const bound = info.devices.some((d) => d.bound);
   const add = (instance: string) => {
     const d = found(instance);
     if (d && free.includes(d)) put({ usb: [...config.usb, { name: usbName(d, taken), instance }] });
@@ -213,6 +267,7 @@ function UsbShare({ config, put }: { config: ShareConfig; put: (c: Partial<Share
       )}
       {info.installed && info.virtualbox && <p className="errors">{tr("Máy này có VirtualBox, dùng chung driver với usbipd-win. Tắt hẳn máy ảo trước khi chia sẻ thiết bị USB.")}</p>}
       {info.problem && <p className="errors">{info.problem}</p>}
+      {bound && <UsbExposed exposed={info.exposed} onFixed={read} />}
       {config.usb.map((u, i) => {
         const d = found(u.instance);
         return (
@@ -234,7 +289,8 @@ function UsbShare({ config, put }: { config: ShareConfig; put: (c: Partial<Share
         <button type="button" onClick={read}>{info.installed ? tr("Tìm lại") : tr("Kiểm tra lại")}</button>
       </div>
       {info.installed && <Finder list={items} onFound={add} />}
-      {config.usb.some((u) => found(u.instance)?.bound === false) && <p className="note">{tr("Khi bắt đầu chia sẻ, Windows sẽ hỏi quyền quản trị một lần. FrameLab cũng đóng cổng 3240 của usbipd-win với mạng; nếu bạn dùng usbipd-win cho WSL thì phải mở lại.")}</p>}
+      {config.usb.some((u) => found(u.instance)?.bound) && <p className="note">{tr("Thiết bị đã được phép chia sẻ thì usbipd-win giữ quyền đó cả khi FrameLab dừng chia sẻ. Không dùng nữa thì bấm “Trả hẳn về Windows”.")}</p>}
+      {config.usb.some((u) => found(u.instance)?.bound === false) && <p className="note">{tr("Khi bắt đầu chia sẻ, Windows sẽ hỏi quyền quản trị một lần. FrameLab cũng chặn cổng 3240 của usbipd-win với mạng, nên WSL không dùng được usbipd-win; trả hết thiết bị về Windows thì FrameLab bỏ chặn.")}</p>}
     </Part>
   );
 }
@@ -439,6 +495,10 @@ function AlwaysOn() {
 
 function ShareRunning() {
   const s = useStore((s) => s.share)!;
+  const [exposed, setExposed] = useState<UsbInfo["exposed"]>(null);
+  const usb = s.devices.some((d) => d.usb);
+  const check = useCallback(async () => setExposed((await call<UsbInfo>("usb_devices"))?.exposed ?? null), []);
+  useEffect(() => void (usb && check()), [usb, check]);
   return (
     <>
       <dl className="facts">
@@ -450,6 +510,7 @@ function ShareRunning() {
           </>}</dd></div>
         ))}
       </dl>
+      {usb && <UsbExposed exposed={exposed} onFixed={check} />}
     </>
   );
 }
@@ -503,7 +564,12 @@ export function Remote() {
     // Gửi bản mới nhất nếu thiết bị đó đã được sửa sau khi chọn.
     const latest = (d: Share) => { const now = get().project.devices?.find((x) => x.name === d.definition?.name); return now ? { ...d, definition: snapshot(now) } : d; };
     if (!share && config!.usb.length && (await call("allow_usb", { instances: config!.usb.map((u) => u.instance) })) === undefined) return setBusy(false);
-    await (share ? call("stop_share") : call("start_share", { config: JSON.stringify({ ...config!, devices: config!.devices.map(latest) }, null, 2) }));
+    const stopped = !!share;
+    const done = await (share ? call("stop_share") : call("start_share", { config: JSON.stringify({ ...config!, devices: config!.devices.map(latest) }, null, 2) }));
+    if (stopped && done !== undefined && config!.usb.length) {
+      const now = await call<UsbInfo>("usb_devices");
+      if (now?.devices.some((d) => d.bound && config!.usb.some((u) => u.instance === d.instance))) toast("info", tr("Đã dừng chia sẻ, nhưng usbipd-win vẫn giữ quyền dùng thiết bị USB. Không dùng nữa thì bấm “Trả hẳn về Windows”."), 15000);
+    }
     setBusy(false);
   };
   if (error) return <div className="page"><p className="errors">{tr("Chưa dùng được kết nối từ xa: {0}", error)}</p></div>;

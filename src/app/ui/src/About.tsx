@@ -4,7 +4,7 @@ import { call, checkUpdate, get, installUpdate, openHelp, setAutoUpdate, useStor
 import type { Com0com } from "./Ports";
 import { Check, tone } from "./ui";
 
-type Info = { version: string; author: string; repository: string; windows: string; webview: string | null; bundled: boolean; packaged: boolean; data: string; program: string };
+type Info = { version: string; author: string; repository: string; windows: string; webview: string | null; bundled: boolean; webview_old: boolean; packaged: boolean; data: string; program: string };
 type Driver = { com0com: Com0com | null } & ({ state: "ready"; version: string } | { state: "missing" } | { state: "broken"; why: string } | { state: "unsupported"; why: string });
 
 /** Phần đầu của THIRD-PARTY-NOTICES.txt: mỗi thành phần một dòng "tên bản | giấy phép | địa chỉ". */
@@ -133,6 +133,13 @@ export function About() {
           <div><dt>{tr("Thư mục chương trình")}</dt><dd className="mono">{info.program}</dd></div>
           <div><dt>{tr("Thư mục dữ liệu")}</dt><dd className="mono">{info.data}</dd></div>
         </dl>
+        {info.webview_old && (
+          <>
+            <p className="errors">{tr("WebView2 kèm trong gói đã hơn sáu tháng tuổi, thiếu các bản vá bảo mật của Microsoft. Tự cập nhật không thay phần này.")}</p>
+            <p>{tr("Tải gói đầy đủ (tên có -full) rồi giải nén vào một thư mục mới. Cài đặt và các máy đã ghép nối vẫn còn. Nếu đang bật “Mở FrameLab khi đăng nhập Windows” thì tắt rồi bật lại ở bản mới.")}</p>
+            <div className="line"><button type="button" onClick={() => call("open_page", { page: "releases" })}>{tr("Mở trang tải")}</button></div>
+          </>
+        )}
         <div className="line">
           <button type="button" className={copied ? "go soft" : ""} onClick={copy}>{copied ? tr("Đã sao chép") : tr("Sao chép thông tin máy")}</button>
           <button type="button" onClick={() => call("open_folder", { data: false })}>{tr("Mở thư mục chương trình")}</button>

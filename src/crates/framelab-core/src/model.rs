@@ -3,7 +3,7 @@
 use crate::{tr, ts};
 use crate::codec::{BitPart, Checksum, Condition, Field, Kind as FieldKind, Num};
 use crate::command::{self, CommandSet, parse_range};
-use crate::config::{self as raw, FieldKind as RawKind, Scope, Transport, check_length, check_time};
+use crate::config::{self as raw, FieldKind as RawKind, Scope, Transport, check_length, check_record, check_time};
 use crate::modbus::{Modbus, Register};
 use crate::frame::{Framing, Kind as FrameKind};
 use crate::value::{Operand, Value, parse_hex};
@@ -138,6 +138,9 @@ pub fn load(json: &str) -> Result<Project, Vec<String>> {
                 errors.push(format!("{path} > {side}: {e}"));
             }
         }
+        if let Err(e) = check_record(b.record.as_deref()) {
+            errors.push(format!("{path} > record: {e}"));
+        }
         let mut ends = HashSet::from(["a", "b"]);
         for (i, x) in b.extra.iter().enumerate() {
             let mut bad = |e: String| errors.push(format!("{path} > extra[{i}]: {e}"));
@@ -216,6 +219,7 @@ impl Compiler {
             }
         }
         let flow = self.flow(d.flow, &scoped);
+        self.check("record", check_record(d.record.as_deref()));
         Some(Device {
             name: d.name,
             transport: d.transport,

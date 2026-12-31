@@ -1,21 +1,23 @@
 //! Dùng cả thiết bị USB ở máy khác: luồng USB/IP của usbipd-win đi qua phiên P2P tới usbip-win2.
 //!
 //! Bên chia sẻ tự xin thiết bị từ usbipd-win rồi mới trả lời, nên bên dùng biết rõ lý do bị từ chối
-//! trước khi gọi driver. Sau câu trả lời, luồng chỉ còn là byte USB/IP thô.
+//! trước khi gọi driver. Sau câu trả lời, luồng chỉ còn là byte USB/IP thô; bên dùng đọc nó để chặn thiết bị
+//! giả dạng, xem `usbguard`.
 
 use super::agent::Shares;
 use super::client::Client;
+use super::usbguard::{Blocked, Guard};
 use super::*;
 use crate::LogSink;
 use crate::link::Once;
-use crate::usbipd::{Usbipd, is_bus};
+use crate::usbipd::{Risk, Usbipd, is_bus, seen_by_windows};
 use crate::vport::{self, usbip};
 use framelab_core::LogEvent;
 use iroh::endpoint::Connection;
 use std::sync::{Arc, Mutex};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpStream};
-use tokio::sync::watch;
+use tokio::sync::{Notify, watch};
 use tokio::task::JoinHandle;
 use tokio::time::{sleep, timeout};
 
@@ -194,10 +196,13 @@ pub struct UsbStatus {
     pub in_use: bool,
     /// Những máy xin dùng thiết bị mà máy này đang giữ.
     pub asking: Vec<String>,
+    /// Đã rút ra vì thuộc những loại này, và đang chờ người dùng đồng ý.
+    pub needs: Vec<Risk>,
 }
 
 pub(super) struct Plug {
     status: Arc<Mutex<UsbStatus>>,
+    agreed: Arc<Notify>,
     stop: watch::Sender<bool>,
     task: JoinHandle<()>,
 }
@@ -267,10 +272,22 @@ impl Client {
             }
             let status = Arc::new(Mutex::new(UsbStatus { machine: key.0.clone(), device: key.1.clone(), ..Default::default() }));
             let (stop, stopped) = watch::channel(false);
-            let task = tokio::spawn(run(self.clone(), key.clone(), status.clone(), stopped, log));
-            plugs.insert(key.clone(), Plug { status, stop, task });
+            let agreed = Arc::new(Notify::new());
+            let task = tokio::spawn(run(self.clone(), key.clone(), status.clone(), agreed.clone(), stopped, log));
+            plugs.insert(key.clone(), Plug { status, agreed, stop, task });
         }
+        self.agree_usb(&key, Default::default())?;
         self.remember_usb(key, true)
+    }
+
+    /// Đồng ý cho thiết bị đang chờ là bàn phím, chuột, ổ đĩa hoặc mạng, rồi cắm lại.
+    pub fn agree_to_usb(&self, machine: &str, device: &str) -> io::Result<()> {
+        let key = (machine.to_string(), device.to_string());
+        let found = self.plugs.lock().unwrap().get(&key).map(|p| (p.status.lock().unwrap().needs.clone(), p.agreed.clone()));
+        let Some((needs, agreed)) = found else { return Ok(()) };
+        self.agree_usb(&key, needs.into_iter().collect())?;
+        agreed.notify_one();
+        Ok(())
     }
 
     /// Rút và chờ Windows gỡ xong.
@@ -305,7 +322,8 @@ impl Plug {
     }
 }
 
-async fn run(client: Arc<Client>, (machine, device): (String, String), status: Arc<Mutex<UsbStatus>>, mut stop: watch::Receiver<bool>, log: LogSink) {
+async fn run(client: Arc<Client>, key: (String, String), status: Arc<Mutex<UsbStatus>>, agreed: Arc<Notify>, mut stop: watch::Receiver<bool>, log: LogSink) {
+    let (machine, device) = &key;
     let mut once = Once::default();
     let blank = status.lock().unwrap().clone();
     loop {
@@ -313,7 +331,7 @@ async fn run(client: Arc<Client>, (machine, device): (String, String), status: A
             // Chưa có driver thì đừng mượn, để máy kia còn dùng thiết bị.
             b = async {
                 vport::installed().map_err(|e| (None, e.to_string()))?;
-                client.borrow_usb(&machine, &device).await
+                client.borrow_usb(machine, device).await
             } => b,
             _ = stop.wait_for(|s| *s) => return,
         };
@@ -321,8 +339,23 @@ async fn run(client: Arc<Client>, (machine, device): (String, String), status: A
             Ok(b) => {
                 once.clear();
                 let conn = b.conn.clone();
-                let end = plugged(b, &device, &status, &mut stop, &log).await;
+                let guard = Guard::new(client.usb_kinds(&key));
+                let end = plugged(b, device, &guard, &status, &mut stop, &log).await;
                 conn.close(0u32.into(), b"");
+                let end = match end.map_err(io::Error::downcast::<Blocked>) {
+                    Err(Ok(Blocked(kinds))) => {
+                        log.send(LogEvent::Error(tr!("Đã rút {device}: thiết bị này là loại cần bạn đồng ý. Trả lời ở trang Từ xa", "{device} was unplugged: this kind of device needs your approval. Answer on the Remote page", "已拔出 {device}：此类设备需要您同意。请在“远程”页面答复")));
+                        *status.lock().unwrap() = UsbStatus { needs: kinds.into_iter().collect(), ..blank.clone() };
+                        tokio::select! {
+                            _ = agreed.notified() => {}
+                            _ = stop.wait_for(|s| *s) => return,
+                        }
+                        *status.lock().unwrap() = blank.clone();
+                        continue;
+                    }
+                    Err(Err(e)) => Err(e),
+                    Ok(()) => Ok(()),
+                };
                 end.map_err(|e| (None, e.to_string()))
             }
             Err(e) => Err(e),
@@ -341,7 +374,7 @@ async fn run(client: Arc<Client>, (machine, device): (String, String), status: A
     }
 }
 
-async fn plugged(b: Borrowed, device: &str, status: &Mutex<UsbStatus>, stop: &mut watch::Receiver<bool>, log: &LogSink) -> io::Result<()> {
+async fn plugged(b: Borrowed, device: &str, guard: &Guard, status: &Mutex<UsbStatus>, stop: &mut watch::Receiver<bool>, log: &LogSink) -> io::Result<()> {
     let Borrowed { conn, mut tx, mut rx, bus, answer } = b;
     let listener = TcpListener::bind("127.0.0.1:0").await?;
     let wanted = bus.clone();
@@ -399,19 +432,29 @@ async fn plugged(b: Borrowed, device: &str, status: &Mutex<UsbStatus>, stop: &mu
         sleep(DETACH_TIME).await;
         Ok(())
     };
+    // Lớp thứ hai: có thiết bị chỉ lộ loại của nó khi Windows chọn driver theo VID và PID.
+    let windows = async {
+        for tick in 0u32.. {
+            sleep(Duration::from_secs(if tick < 30 { 1 } else { 15 })).await;
+            guard.check(guard.ids().into_iter().flat_map(|(vid, pid)| seen_by_windows(vid, pid)))?;
+        }
+        Ok(())
+    };
     let end = tokio::select! {
-        _ = splice(&mut tcp, &mut tx, &mut rx) => Ok(()),
+        r = guard.carry(tcp.split(), (&mut rx, &mut tx)) => r,
+        r = windows => r,
         r = attached => r,
         _ = watch => Ok(()),
     };
+    let _ = tx.finish();
     // Driver tự gỡ thiết bị khi TCP đóng.
     drop(tcp);
     let was = std::mem::take(&mut status.lock().unwrap().plugged);
     if was {
         log.send(LogEvent::Disconnected(format!("{device} (USB)")));
-    } else if end.is_ok() {
+    } else if !driver.is_finished() {
         // Mất kết nối trong lúc cắm: chờ lệnh cắm xong để không chồng lên lần sau.
-        if let Ok(Ok(Err(e))) = timeout(Duration::from_secs(20), driver).await {
+        if let (Ok(()), Ok(Ok(Err(e)))) = (&end, timeout(Duration::from_secs(20), driver).await) {
             return Err(e);
         }
     }

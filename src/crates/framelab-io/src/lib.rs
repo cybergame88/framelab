@@ -4,6 +4,7 @@ mod bridge;
 mod capture;
 #[cfg(windows)]
 mod com0com;
+pub mod firewall;
 mod learn;
 mod link;
 #[cfg(windows)]
