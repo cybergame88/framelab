@@ -151,6 +151,7 @@ Có từ bản 0.7.0. Hướng đi: usbipd-win (người dùng tự cài) ở m�
 ## Luôn sẵn sàng
 
 - [x] Báo khi đường mạng quá chậm trong nhiều giây: thông báo, nhật ký, trang cầu nối, sơ đồ (thử bằng cách hạ mức báo)
+- [x] Dùng bản thử trên hai máy thật (người dùng thử, 2026-12-31)
 - [ ] Báo đúng lúc trên đường mạng chậm thật, cả với thiết bị USB
 - [x] Mở FrameLab khi đăng nhập Windows mà không cần project
 - [x] Tự chia sẻ lại khi mở FrameLab; máy đã ghép nối tự nối lại (thử hai ứng dụng thật trên một máy)

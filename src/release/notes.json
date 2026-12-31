@@ -1,18 +1,21 @@
 {
-  "version": "0.7.3",
+  "version": "0.8.0",
   "vi": [
-    "Windows 10 cũ hơn 1903, như LTSB 2016: com0com 3.0.0.0 có sẵn trong gói, cài bằng một nút ở trang Cổng ảo, không phải tải gì.",
-    "Trên các máy đó, cổng COM ảo dùng com0com, còn driver usbip-win cũ chỉ lo thiết bị USB của máy khác. Trước đây cài usbip-win làm FrameLab bỏ qua com0com. Nếu bạn đã tạo cổng bằng usbip-win, hãy tạo lại sau khi cài com0com; số COM có thể khác.",
-    "Windows 10 1903 trở lên không đổi, vẫn dùng usbip-win2."
+    "Mã cố định: đặt một mã và mật khẩu để máy được chia sẻ vào dùng bất cứ lúc nào, không cần ai bấm đồng ý. Tắt sẵn; mật khẩu từ 10 ký tự, và thu hồi một máy thì mã cũng tắt. Cả hai máy cần FrameLab 0.8.0.",
+    "Mục “Luôn sẵn sàng” ở trang Từ xa: mở FrameLab khi đăng nhập Windows và tự chia sẻ lại các thiết bị lần trước. FrameLab chỉ chạy sau khi có người đăng nhập, và máy không được ngủ.",
+    "Báo khi đường mạng chậm liên tục trong vài giây, ở trang cầu nối, sơ đồ, nhật ký và thiết bị USB.",
+    "Bảo mật: quyền dùng gắn với đúng cổng COM, địa chỉ TCP hoặc thiết bị USB đã cho phép. Nếu tên đó chuyển sang thiết bị khác, FrameLab chặn và hỏi lại. Sau khi cập nhật, mỗi máy đã ghép nối cần được bấm Cho phép lại một lần; không cần mã mời mới."
   ],
   "en": [
-    "Windows 10 older than 1903, such as LTSB 2016: com0com 3.0.0.0 is included in the package and installed with one button on the Virtual ports page. Nothing has to be downloaded.",
-    "On those computers virtual COM ports use com0com, and the older usbip-win driver only handles USB devices of other machines. Until now, installing usbip-win made FrameLab ignore com0com. If you created ports with usbip-win, create them again after installing com0com; the COM numbers may change.",
-    "Nothing changes on Windows 10 1903 or later, which still uses usbip-win2."
+    "Fixed code: set a code and a password so that the machines you share with can connect at any time, without anyone approving. Off by default; the password needs at least 10 characters, and revoking a machine also turns the code off. Both machines need FrameLab 0.8.0.",
+    "“Always available” on the Remote page: open FrameLab at sign-in to Windows and resume sharing the same devices. FrameLab only runs after someone signs in, and the computer must not go to sleep.",
+    "A warning when the network stays slow for several seconds, on the bridge page, in the topology, in the log and for USB devices.",
+    "Security: permission is tied to the exact COM port, TCP address or USB device that was allowed. If the name moves to another device, FrameLab blocks it and asks again. After updating, each paired machine has to be allowed once more; no new invitation is needed."
   ],
   "zh": [
-    "早于 1903 的 Windows 10（如 LTSB 2016）：安装包已附带 com0com 3.0.0.0，在“虚拟串口”页点击一个按钮即可安装，无需下载。",
-    "在这些电脑上，虚拟串口使用 com0com，旧版 usbip-win 驱动只负责其他机器的 USB 设备。此前安装 usbip-win 后 FrameLab 会忽略 com0com。如果您曾用 usbip-win 创建端口，请在安装 com0com 后重新创建；串口号可能改变。",
-    "Windows 10 1903 或更高版本没有变化，仍使用 usbip-win2。"
+    "固定码：设置一个固定码和密码，被共享的机器可随时连接，无需有人批准。默认关闭；密码至少 10 个字符，撤销任一机器也会关闭固定码。两台机器都需要 FrameLab 0.8.0。",
+    "“远程”页新增“始终可用”：登录 Windows 时打开 FrameLab，并自动恢复共享上次的设备。FrameLab 只在有人登录后运行，且电脑不能进入睡眠。",
+    "网络持续数秒较慢时发出提示，显示在桥接页、拓扑图、日志和 USB 设备处。",
+    "安全：权限与当时允许的串口、TCP 地址或 USB 设备绑定。如果该名称改指其他设备，FrameLab 会阻止并重新询问。更新后，每台已配对的机器需要重新允许一次，无需新的邀请码。"
   ]
 }

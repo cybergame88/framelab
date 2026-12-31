@@ -2,6 +2,13 @@
 
 **Tiếng Việt** | [English](docs/en/CHANGELOG.md) | [简体中文](docs/zh-CN/CHANGELOG.md)
 
+## 0.8.0 (2026-12-31)
+
+- Mã cố định: đặt một mã và mật khẩu để máy được chia sẻ vào dùng bất cứ lúc nào, không cần ai bấm đồng ý. Tắt sẵn; mật khẩu từ 10 ký tự, và thu hồi một máy thì mã cũng tắt. Cả hai máy cần FrameLab 0.8.0.
+- Mục “Luôn sẵn sàng” ở trang Từ xa: mở FrameLab khi đăng nhập Windows và tự chia sẻ lại các thiết bị lần trước. FrameLab chỉ chạy sau khi có người đăng nhập, và máy không được ngủ.
+- Báo khi đường mạng chậm liên tục trong vài giây, ở trang cầu nối, sơ đồ, nhật ký và thiết bị USB.
+- Bảo mật: quyền dùng gắn với đúng cổng COM, địa chỉ TCP hoặc thiết bị USB đã cho phép. Nếu tên đó chuyển sang thiết bị khác, FrameLab chặn và hỏi lại. Sau khi cập nhật, mỗi máy đã ghép nối cần được bấm Cho phép lại một lần; không cần mã mời mới.
+
 ## 0.7.3 (2026-12-30)
 
 - Windows 10 cũ hơn 1903, như LTSB 2016: com0com 3.0.0.0 có sẵn trong gói, cài bằng một nút ở trang Cổng ảo, không phải tải gì.

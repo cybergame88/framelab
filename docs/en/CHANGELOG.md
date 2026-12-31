@@ -2,6 +2,13 @@
 
 [Tiếng Việt](../../CHANGELOG.md) | **English** | [简体中文](../zh-CN/CHANGELOG.md)
 
+## 0.8.0 (2026-12-31)
+
+- Fixed code: set a code and a password so that the machines you share with can connect at any time, without anyone approving. Off by default; the password needs at least 10 characters, and revoking a machine also turns the code off. Both machines need FrameLab 0.8.0.
+- “Always available” on the Remote page: open FrameLab at sign-in to Windows and resume sharing the same devices. FrameLab only runs after someone signs in, and the computer must not go to sleep.
+- A warning when the network stays slow for several seconds, on the bridge page, in the topology, in the log and for USB devices.
+- Security: permission is tied to the exact COM port, TCP address or USB device that was allowed. If the name moves to another device, FrameLab blocks it and asks again. After updating, each paired machine has to be allowed once more; no new invitation is needed.
+
 ## 0.7.3 (2026-12-30)
 
 - Windows 10 older than 1903, such as LTSB 2016: com0com 3.0.0.0 is included in the package and installed with one button on the Virtual ports page. Nothing has to be downloaded.
