@@ -186,6 +186,8 @@ pub struct UsbStatus {
     pub plugged: bool,
     pub direct: Option<bool>,
     pub latency_ms: Option<f64>,
+    /// Trễ quá mức trong nhiều giây.
+    pub slow: bool,
     /// Lý do chưa dùng được, vẫn đang thử lại.
     pub problem: Option<String>,
     /// Máy khác đang giữ.
@@ -362,6 +364,7 @@ async fn plugged(b: Borrowed, device: &str, status: &Mutex<UsbStatus>, stop: &mu
     drop(listener);
 
     let watch = async {
+        let mut pace = pace::Pace::new(pace::USB_MS);
         loop {
             tokio::select! {
                 Ok(mut s) = conn.accept_uni() => {
@@ -372,10 +375,9 @@ async fn plugged(b: Borrowed, device: &str, status: &Mutex<UsbStatus>, stop: &mu
                     }
                 }
                 _ = sleep(Duration::from_millis(500)) => {
-                    if let Some(p) = conn.paths().iter().find(|p| p.is_selected()) {
+                    if let Some(m) = pace.measure(&conn, device, log) {
                         let mut s = status.lock().unwrap();
-                        s.direct = Some(!p.is_relay());
-                        s.latency_ms = Some(p.rtt().as_secs_f64() * 1000.0);
+                        (s.direct, s.latency_ms, s.slow) = (Some(m.direct), Some(m.ms), m.slow);
                     }
                 }
             }

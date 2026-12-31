@@ -726,7 +726,7 @@ Máy B, có thiết bị | Máy A, có phần mềm
 4. Gửi mã hoặc ảnh mã QR qua kênh bạn tin tưởng.
 5. Khi có yêu cầu, so khoá của máy kia rồi bấm {{Cho phép}}.
 
-Mở lại FrameLab thì phải bật chia sẻ lại. Đóng FrameLab là ngừng chia sẻ.
+Đóng FrameLab là ngừng chia sẻ. Mở lại thì phải bật chia sẻ lại, trừ khi bạn chọn {{Tự chia sẻ lại khi mở FrameLab}}.
 
 ```shot share
 Khung {{Chia sẻ thiết bị ở máy này}} trước khi bật
@@ -752,6 +752,31 @@ Cổng COM ảo chỉ mở khi máy kia đã kết nối, và đóng khi mất m
 - Mã mời mang theo baud, parity và số cổng của thiết bị, không mang địa chỉ IP nội bộ của thiết bị.
 - {{Thu hồi}} ngắt ngay và máy đó không vào lại được.
 
+## Dùng bất cứ lúc nào
+
+Máy đã được cho phép một lần thì được tin lâu dài. Để nó dùng thiết bị mà không ai phải bấm gì ở máy này:
+
+1. Ở {{Luôn sẵn sàng}}, chọn {{Tự chia sẻ lại khi mở FrameLab}} và {{Mở FrameLab khi đăng nhập Windows}}.
+2. Tắt chế độ ngủ của máy có thiết bị. Sau khi khởi động, phải có người đăng nhập Windows thì FrameLab mới chạy.
+
+Nếu bạn biết trước những máy sẽ dùng, làm vậy là đủ và an toàn nhất: mời từng máy bằng mã mời thường.
+
+## Mã cố định
+
+Chỉ cần khi có máy mới phải vào lúc không có ai ở máy có thiết bị. Mã dùng được nhiều lần và không hỏi bạn đồng ý.
+
+1. Khi đang chia sẻ, bấm {{Đặt mã cố định…}}, chọn thiết bị và quyền.
+2. Đặt mật khẩu từ 10 ký tự, hoặc bấm {{Tạo mật khẩu ngẫu nhiên}}. Ghi lại mật khẩu, vì FrameLab không hiện lại được.
+3. Gửi mã và mật khẩu qua hai kênh khác nhau.
+
+> Ai có cả mã và mật khẩu đều dùng được thiết bị. Chỉ đưa vào mã này những thiết bị không gây nguy hiểm khi điều khiển từ xa, và chọn {{chỉ xem}} nếu đủ dùng.
+
+- Nhập sai quá 5 lần thì mỗi phút chỉ thử được một lần. Máy đã vào không bị ảnh hưởng.
+- Máy vào bằng mã này có ghi {{vào bằng mã cố định}} ở {{Máy được tin}}. Thỉnh thoảng hãy xem lại danh sách.
+- {{Thu hồi}} một máy thì mã cố định cũng tắt, vì máy đó có thể biết mật khẩu. Các máy khác vẫn dùng được.
+- Đổi mật khẩu hoặc tắt mã không ngắt những máy đã vào.
+- Máy nhập mã cần FrameLab từ bản có tính năng này. Khi tắt relay, mã chỉ dùng được tới khi địa chỉ IP của máy đổi.
+
 ## Ai đang điều khiển
 
 Mỗi lúc chỉ một máy điều khiển thiết bị, những máy khác chỉ xem. Bấm {{Xin quyền điều khiển}} để xin, và người đang điều khiển bấm {{Giao quyền cho {0}|PC-2}}.
@@ -772,6 +797,8 @@ Trang cầu nối ghi {{trực tiếp}} hoặc {{qua relay}} kèm độ trễ. K
 - {{Công cộng}}: relay của dự án iroh, hợp với thử nghiệm.
 - {{Riêng}}: relay do bạn tự chạy, nên có khi dùng lâu dài.
 - {{Không dùng}}: chỉ kết nối trong cùng mạng LAN hoặc VPN.
+
+FrameLab báo khi đường mạng quá chậm trong vài giây liền: trễ trên 150 ms với cổng COM và TCP, trên 50 ms với cả thiết bị USB. Lúc đó thử để hai máy cùng mạng hoặc cùng VPN, dùng cáp thay Wi-Fi, và tránh đi qua relay.
 
 > Mỗi lệnh phải đi một vòng qua mạng. Nếu phần mềm báo hết thời gian chờ, hãy tăng thời gian chờ của nó. Với giao thức như Modbus RTU, đặt {{Gom khung (ms)}} ở máy có thiết bị.
 
@@ -984,7 +1011,8 @@ Mỗi project là một file `.json` chứa mọi thiết bị và cầu nối. 
 ## Chạy nền
 
 - {{Đóng cửa sổ thì chạy tiếp ở khay}}: bấm dấu X thì FrameLab ẩn xuống khay cạnh đồng hồ, thiết bị vẫn chạy. Bấm vào biểu tượng để mở lại; bấm chuột phải để thoát hẳn.
-- {{Chạy project này khi mở máy}}: khi bạn đăng nhập Windows, FrameLab mở ẩn và chạy mọi thứ trong project đang mở. Lưu project trước. Chỉ một project được đặt như vậy.
+- {{Mở FrameLab khi đăng nhập Windows}}: FrameLab mở ẩn ở khay, không cần project. Hợp với máy chỉ để chia sẻ thiết bị, xem [[remote|Từ xa]].
+- {{Chạy project này khi mở máy}}: như trên, và chạy luôn mọi thứ trong project đang mở. Lưu project trước. Chỉ một project được đặt như vậy.
 
 ## Cập nhật
 
@@ -1071,7 +1099,7 @@ Xem {{Nhật ký}} theo thứ tự này:
 ## Cổng COM ảo không xuất hiện
 
 - Mở trang {{Cổng ảo}} để xem tình trạng driver và cách sửa.
-- Windows cũ hơn Windows 10 1903 không dùng được driver usbip-win2. Hãy dùng TCP, hoặc hai bộ chuyển USB-COM nối chéo TX với RX: FrameLab mở một cổng, phần mềm mở cổng kia. Gói cũng kèm một driver cũ đang thử nghiệm, xem [[ports|Cổng COM ảo và driver]].
+- Windows cũ hơn Windows 10 1903 không dùng được driver usbip-win2. Hãy cài com0com có sẵn trong gói ở trang {{Cổng ảo}}, xem [[ports|Cổng COM ảo và driver]]. Nếu Windows chặn nó, dùng TCP, hoặc hai bộ chuyển USB-COM nối chéo TX với RX: FrameLab mở một cổng, phần mềm mở cổng kia.
 - Trang {{Cổng ảo}} báo Code 52: Windows chặn driver com0com, thường do Secure Boot đang bật.
 - Cổng chỉ có mặt khi thiết bị đang chạy. Có phần mềm chỉ đọc danh sách cổng lúc mở, nên hãy chạy thiết bị trước.
 

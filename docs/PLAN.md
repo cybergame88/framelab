@@ -248,11 +248,12 @@ P2P vẫn cần máy chủ hỗ trợ để hai máy tìm thấy nhau và để 
 - Mã mời mang theo cấu hình kết nối của từng thiết bị: baud, bit dữ liệu, parity, bit dừng, VID:PID (chỉ khi thiết bị dùng `usbser`), hoặc số cổng TCP. Địa chỉ IP nội bộ của thiết bị TCP không được gửi. Ghép nối xong, bên nhận tự tạo cầu nối với đầu phần mềm theo cấu hình đó. Bản cũ không gửi cấu hình thì dùng mặc định 9600 8N1.
 - Thiết bị thật giữ cấu hình của bên mời tới khi phần mềm mở cổng COM ảo. Phần mềm đặt thông số khác thì thiết bị vẫn đổi theo, kèm cảnh báo trong nhật ký.
 - Mã mời có hạn 10 phút, 1 giờ, 1 ngày hoặc không giới hạn. Loại nào cũng chỉ dùng một lần, huỷ được và cần xác nhận.
+- **Mã cố định** (tắt sẵn) dành cho máy phải vào khi không có ai đồng ý: chuỗi mã chỉ chứa địa chỉ, mật khẩu do người dùng đặt và gửi riêng. Không dùng mã ngắn tự đặt làm địa chỉ, vì tìm máy theo mã ngắn cần một máy chủ danh bạ và ai cũng dò được. Số lần thử đếm chung cho mọi máy, vì kẻ dò tạo khoá mới được bất cứ lúc nào.
 - Cổng COM ảo chỉ mở khi đầu ở xa đã kết nối, và đóng khi mất kết nối.
 - Khung bị ngắt quãng trên đường truyền có thể được gom lại trước khi chuyển.
 - Khoá và danh sách máy tin cậy nằm trong `%APPDATA%\FrameLab`, riêng cho từng chương trình; đổi chỗ bằng biến môi trường `FRAMELAB_DATA`.
 - Tắt relay thì mã mời chứa thẳng địa chỉ IP; IP đổi thì phải tạo mã mời mới.
-- Mở lại ứng dụng thì phải tự bật lại chia sẻ.
+- Mở lại ứng dụng thì phải tự bật lại chia sẻ, trừ khi đã chọn tự chia sẻ lại. Ứng dụng chỉ chạy sau khi có người đăng nhập Windows; chạy trước đăng nhập cần một dịch vụ Windows, chưa làm.
 
 **Ghi rồi giả lập:** lưu lượng đi qua cầu nối được ghi lại và giải mã. Từ bản ghi có thể tạo sẵn bản tin và các cặp hỏi đáp cho thiết bị giả lập, để làm việc tiếp khi không còn thiết bị.
 

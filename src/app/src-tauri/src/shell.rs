@@ -127,26 +127,33 @@ fn run_name() -> String {
     if std::env::var_os("FRAMELAB_DATA").is_some() { identity() } else { "FrameLab".into() }
 }
 
-fn run_line(project: &str) -> io::Result<String> {
-    Ok(format!("\"{}\" {TRAY_FLAG} \"{project}\"", std::env::current_exe()?.display()))
+fn run_line(project: Option<&str>) -> io::Result<String> {
+    let project = project.map(|p| format!(" \"{p}\"")).unwrap_or_default();
+    Ok(format!("\"{}\" {TRAY_FLAG}{project}", std::env::current_exe()?.display()))
 }
 
-/// Project đang được đặt để chạy khi đăng nhập Windows.
-pub fn autostart() -> Option<String> {
+#[derive(serde::Serialize)]
+pub struct Autostart {
+    /// Project được chạy luôn; None là chỉ mở FrameLab.
+    project: Option<String>,
+}
+
+/// None là không mở khi đăng nhập Windows.
+pub fn autostart() -> Option<Autostart> {
     let line = windows_registry::CURRENT_USER.open(RUN).ok()?.get_string(run_name()).ok()?;
     let (_, project) = line.split_once(TRAY_FLAG)?;
-    let project = project.trim().trim_matches('"').to_string();
+    let project = Some(project.trim().trim_matches('"').to_string()).filter(|p| !p.is_empty());
     // Ứng dụng đã bị chuyển chỗ thì mục cũ không còn tác dụng.
-    (line == run_line(&project).ok()?).then_some(project)
+    (line == run_line(project.as_deref()).ok()?).then_some(Autostart { project })
 }
 
-pub fn set_autostart(project: Option<&str>) -> Result<(), String> {
+pub fn set_autostart(on: bool, project: Option<&str>) -> Result<(), String> {
     let key = windows_registry::CURRENT_USER.create(RUN).map_err(|e| e.to_string())?;
-    match project {
-        Some(p) => key.set_string(run_name(), run_line(p).map_err(|e| e.to_string())?).map_err(|e| e.to_string()),
-        None => match key.remove_value(run_name()) {
-            Err(e) if autostart().is_some() => Err(e.to_string()),
-            _ => Ok(()),
-        },
+    if on {
+        return key.set_string(run_name(), run_line(project).map_err(|e| e.to_string())?).map_err(|e| e.to_string());
+    }
+    match key.remove_value(run_name()) {
+        Err(e) if autostart().is_some() => Err(e.to_string()),
+        _ => Ok(()),
     }
 }

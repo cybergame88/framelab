@@ -5,6 +5,8 @@
 
 pub mod agent;
 pub mod client;
+mod password;
+mod pace;
 pub mod qr;
 mod setup;
 pub mod usb;
@@ -69,6 +71,8 @@ pub fn describe(rights: &Rights) -> String {
 enum Request {
     /// Dùng mã mời.
     Pair { secret: String, name: String },
+    /// Dùng mã cố định: vào ngay, không chờ ai đồng ý.
+    Password { password: String, name: String },
     Devices,
     /// `instance` nhận ra lần nối lại của cùng một đầu nối.
     Open { device: String, instance: u64, view: bool },
@@ -104,6 +108,9 @@ enum Reply {
 pub enum Refusal {
     NotTrusted,
     BadInvite,
+    /// Mật khẩu của mã cố định sai, hoặc máy đó đã tắt mã.
+    BadPassword,
+    TooManyTries,
     Denied,
     NoDevice,
     /// Máy khác đang giữ thiết bị USB.
@@ -119,6 +126,8 @@ impl Refusal {
         match self {
             Refusal::NotTrusted => ts!("máy đó không tin máy này: chưa ghép nối hoặc đã bị thu hồi", "that machine does not trust this one: not paired, or access was revoked", "对方机器不信任本机：尚未配对或权限已被撤销"),
             Refusal::BadInvite => ts!("mã mời sai, đã dùng hoặc hết hạn", "the invite code is wrong, already used or expired", "邀请码错误、已使用或已过期"),
+            Refusal::BadPassword => ts!("mật khẩu sai, hoặc máy đó đã tắt mã cố định", "the password is wrong, or that machine has turned its fixed code off", "密码错误，或对方机器已关闭固定码"),
+            Refusal::TooManyTries => ts!("máy đó vừa nhận quá nhiều mật khẩu sai. Chờ vài phút rồi thử lại", "that machine has just received too many wrong passwords. Wait a few minutes, then try again", "对方机器刚收到过多错误密码。请等待几分钟后再试"),
             Refusal::Denied => ts!("người ở máy đó không đồng ý", "the person at that machine declined", "对方机器的使用者已拒绝"),
             Refusal::NoDevice => ts!("máy đó không chia sẻ thiết bị này cho máy này", "that machine does not share this device with this one", "对方机器未向本机共享此设备"),
             Refusal::InUse => ts!("một máy khác đang dùng thiết bị này", "another machine is using this device", "另一台机器正在使用此设备"),
@@ -224,6 +233,9 @@ pub struct Invite {
     /// Giây Unix, hoặc `NEVER`.
     #[serde(rename = "e")]
     pub expires: u64,
+    /// Mã cố định: `secret` trống, phải nhập thêm mật khẩu mà người chia sẻ đặt.
+    #[serde(rename = "p", default, skip_serializing_if = "std::ops::Not::not")]
+    pub password: bool,
 }
 
 const INVITE_PREFIX: &str = "FRAMELAB1-";

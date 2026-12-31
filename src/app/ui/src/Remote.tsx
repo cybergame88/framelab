@@ -4,14 +4,14 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { uniqueName, type Device, type Transport } from "./model";
 import { PortNote } from "./Connection";
 import { Finder, portText, readPorts } from "./Finder";
-import { addSimulated, call, findRemote, get, getPort, set, simulatedName, loadRemote, openRemote, setupText, toast, useStore, type Access, type Machine, type Rights, type Setup } from "./store";
+import { addSimulated, setAutostart, call, findRemote, get, getPort, set, simulatedName, loadRemote, openRemote, setupText, toast, useStore, type Access, type Machine, type Rights, type Setup } from "./store";
 import { QrCamera, QrImage, readQrImage } from "./Qr";
 import { Baud, Icon, Part, Check, IconButton, Num, Row, Select, Text, tone } from "./ui";
 
 const accessName = (a: Access) => (a === "control" ? tr("điều khiển") : tr("chỉ xem"));
 const rightsText = (r: Rights, setups: Record<string, Setup> = {}) => Object.entries(r).map(([d, a]) => `${d} (${[accessName(a), setupText(setups[d])].filter(Boolean).join(", ")})`).join(", ");
 
-type Preview = { name: string; devices: Rights; setups: Record<string, Setup>; expires: number | null };
+type Preview = { name: string; devices: Rights; setups: Record<string, Setup>; expires: number | null; password: boolean };
 /** `definition`: thiết bị giả lập gửi kèm, chụp lại từ project lúc bật chia sẻ. */
 type Share = { name: string; transport: Transport; gapMs?: number; definition?: Partial<Device> };
 type ShareConfig = { name: string; relay: string; devices: Share[]; usb: { name: string; instance: string }[] };
@@ -24,6 +24,7 @@ function Pairing() {
   const [code, setCode] = useState(keptCode);
   const [preview, setPreview] = useState<Preview | null>(null);
   const [problem, setProblem] = useState("");
+  const [password, setPassword] = useState("");
   const [waiting, setWaiting] = useState(false);
   const [camera, setCamera] = useState(false);
   const [imageProblem, setImageProblem] = useState("");
@@ -58,11 +59,12 @@ function Pairing() {
   }, [waiting]);
   const pair = async () => {
     setWaiting(true);
-    const m = await call<Machine>("pair", { code });
+    const m = await call<Machine>("pair", { code, password: preview?.password ? password : null });
     setWaiting(false);
     await loadRemote();
     if (!m) return;
     setCode("");
+    setPassword("");
     keptCode = "";
     const invited = Object.keys(preview?.devices ?? {}).filter((d) => d in m.devices);
     const usb = invited.filter((d) => m.setups[d]?.usb);
@@ -88,10 +90,11 @@ function Pairing() {
         <>
           <p>{tr("Máy {0} mời bạn dùng: {1}.", preview.name, rightsText(preview.devices, preview.setups))}</p>
           {preview.expires !== null && preview.expires * 1000 < Date.now() && <p className="errors">{tr("Mã này đã hết hạn.")}</p>}
-          <p className="note">{waiting ? tr("Đang chờ người ở máy kia đồng ý. Đọc cho họ khoá của máy này để so: {0}", remote?.key ?? "") : tr("Người ở máy kia sẽ được hỏi trước khi bạn vào được.")}</p>
+          {preview.password && <Row label={tr("Mật khẩu")} hint={tr("Do người chia sẻ đặt và gửi riêng cho bạn.")}><input type="password" autoComplete="off" aria-label={tr("Mật khẩu")} disabled={waiting} value={password} onChange={(e) => setPassword(e.target.value)} /></Row>}
+          <p className="note">{preview.password ? tr("Đúng mật khẩu thì vào được ngay, và lần sau không phải nhập lại.") : waiting ? tr("Đang chờ người ở máy kia đồng ý. Đọc cho họ khoá của máy này để so: {0}", remote?.key ?? "") : tr("Người ở máy kia sẽ được hỏi trước khi bạn vào được.")}</p>
         </>
       )}
-      <button type="button" className={tone("primary", waiting)} disabled={!preview || waiting} onClick={pair}>{waiting ? tr("Đang chờ đồng ý…") : tr("Ghép nối")}</button>
+      <button type="button" className={tone("primary", waiting)} disabled={!preview || waiting || (preview.password && !password.trim())} onClick={pair}>{waiting ? preview?.password ? tr("Đang nối…") : tr("Đang chờ đồng ý…") : tr("Ghép nối")}</button>
     </>
   );
 }
@@ -121,7 +124,7 @@ function UsbNote({ machine, device }: { machine: string; device: string }) {
   if (s?.problem) return <p className={s.inUse ? "note" : "errors"}>{tr("Chưa cắm được, đang thử lại: {0}", s.problem)}</p>;
   if (s?.plugged && s.direct === false) return <p className="errors">{tr("Đang đi qua relay, chậm hơn nhiều. Camera và ổ đĩa có thể không chạy.")}</p>;
   // Mỗi lần đọc ổ đĩa cần vài lượt đi về, nên trễ cao thì mở ổ mất vài phút.
-  if (s?.plugged && !s.asking.length && (s.latencyMs ?? 0) > 50) return <p className="note">{tr("Độ trễ cao. Ổ đĩa có thể mất vài phút mới mở được, camera có thể không chạy.")}</p>;
+  if (s?.plugged && !s.asking.length && s.slow) return <p className="note">{tr("Độ trễ cao. Ổ đĩa có thể mất vài phút mới mở được, camera có thể không chạy.")}</p>;
   if (s?.asking.length) return <p><strong>{tr("{0} xin dùng thiết bị này. Bấm Rút để nhường.", s.asking.join(", "))}</strong></p>;
   return null;
 }
@@ -344,6 +347,94 @@ function Invite({ devices }: { devices: string[] }) {
   );
 }
 
+/** 16 ký tự ngẫu nhiên, bỏ những chữ dễ đọc nhầm. */
+const randomPassword = () => {
+  const letters = "abcdefghjkmnpqrstuvwxyz23456789"; // 31 ký tự
+  const picked: string[] = [];
+  while (picked.length < 16) for (const b of crypto.getRandomValues(new Uint8Array(32))) if (b < 248 && picked.length < 16) picked.push(letters[b % 31]);
+  return picked.join("").replace(/(.{4})(?=.)/g, "$1-");
+};
+
+/** Mã dùng lâu dài: máy biết mật khẩu vào được ngay, kể cả khi không ai ngồi ở máy này. */
+function FixedCode({ devices }: { devices: string[] }) {
+  const fixed = useStore((s) => s.share?.fixed ?? null);
+  const relay = useStore((s) => s.share?.relayConnected);
+  const [editing, setEditing] = useState(false);
+  const [chosen, setChosen] = useState<string[]>([]);
+  const [access, setAccess] = useState<Access>("control");
+  const [password, setPassword] = useState("");
+  const [code, setCode] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const rights = JSON.stringify(fixed);
+  useEffect(() => {
+    setCode("");
+    setCopied(false);
+    if (rights === "null") return;
+    let live = true;
+    void call<string | null>("fixed_code").then((c) => live && setCode(c ?? ""));
+    return () => void (live = false);
+  }, [rights, relay]);
+  const edit = () => {
+    const kept = Object.entries(fixed ?? {}).filter(([d]) => devices.includes(d));
+    setChosen(kept.length ? kept.map(([d]) => d) : devices.slice(0, 1));
+    setAccess(kept[0]?.[1] ?? "control");
+    setPassword("");
+    setEditing(true);
+  };
+  const save = async () => {
+    setBusy(true);
+    const done = await call("set_fixed_code", { password: password.trim() || null, devices: chosen, access });
+    setBusy(false);
+    if (done !== undefined) setEditing(false);
+  };
+  return (
+    <Part title={tr("Mã cố định")}>
+      <p className="note">{tr("Dùng được nhiều lần, kể cả khi không có ai ở máy này. Ai có cả mã và mật khẩu đều vào được mà bạn không phải cho phép.")}</p>
+      {editing ? (
+        <>
+          <div className="line">{devices.map((d) => <Check key={d} checked={chosen.includes(d)} onChange={(on) => setChosen(on ? [...chosen, d] : chosen.filter((c) => c !== d))}>{d}</Check>)}</div>
+          <Row label={tr("Quyền")}><Select label={tr("Quyền của mã cố định")} value={access} options={[["control", tr("điều khiển")], ["view", tr("chỉ xem")]]} onChange={(a) => setAccess(a as Access)} /></Row>
+          <Row label={tr("Mật khẩu")} hint={fixed ? tr("Để trống thì giữ mật khẩu cũ. FrameLab không lưu mật khẩu nên không hiện lại được.") : tr("Từ 10 ký tự. Hãy ghi lại: FrameLab không lưu mật khẩu nên không hiện lại được.")}>
+            <input type="text" className="mono" autoComplete="off" spellCheck={false} aria-label={tr("Đặt mật khẩu")} value={password} onChange={(e) => setPassword(e.target.value)} />
+          </Row>
+          <div className="line">
+            <button type="button" onClick={() => setPassword(randomPassword())}>{tr("Tạo mật khẩu ngẫu nhiên")}</button>
+            <button type="button" className={tone("primary", busy)} disabled={busy || !chosen.length || (!fixed && !password.trim())} onClick={save}>{fixed ? tr("Lưu mã cố định") : tr("Bật mã cố định")}</button>
+            <button type="button" disabled={busy} onClick={() => setEditing(false)}>{tr("Thôi")}</button>
+          </div>
+        </>
+      ) : !fixed ? (
+        <button type="button" onClick={edit}>{tr("Đặt mã cố định…")}</button>
+      ) : (
+        <>
+          <p>{tr("Đang bật: {0}", rightsText(fixed))}</p>
+          {code ? <textarea className="mono" rows={4} readOnly aria-label={tr("Mã cố định")} value={code} onFocus={(e) => e.target.select()} /> : <p className="note">{tr("Đang tạo…")}</p>}
+          <div className="line">
+            <button type="button" className={copied ? "go soft" : ""} disabled={!code} onClick={async () => { await navigator.clipboard.writeText(code); setCopied(true); }}>{copied ? tr("Đã sao chép") : tr("Sao chép mã cố định")}</button>
+            <button type="button" onClick={edit}>{tr("Đổi…")}</button>
+            <button type="button" className="danger" onClick={() => call("clear_fixed_code")}>{tr("Tắt mã cố định")}</button>
+          </div>
+          <p className="note">{tr("Mật khẩu không nằm trong mã. Gửi nó qua một kênh khác. Tắt mã hoặc đổi mật khẩu không ngắt những máy đã vào; muốn ngắt thì bấm Thu hồi.")}</p>
+        </>
+      )}
+    </Part>
+  );
+}
+
+/** Để máy khác dùng được mà không cần ai mở FrameLab bằng tay. */
+function AlwaysOn() {
+  const remote = useStore((s) => s.remote);
+  const autostart = useStore((s) => s.autostart);
+  return (
+    <Part title={tr("Luôn sẵn sàng")}>
+      <Check checked={!!remote?.auto} onChange={async (on) => { await call("set_auto_share", { on }); await loadRemote(); }}>{tr("Tự chia sẻ lại khi mở FrameLab")}</Check>
+      <Check checked={!!autostart} onChange={(on) => setAutostart(on)}>{tr("Mở FrameLab khi đăng nhập Windows")}</Check>
+      <p className="note">{tr("Bật cả hai thì các máy đã được tin dùng được thiết bị sau khi máy này khởi động và có người đăng nhập Windows. Máy đang ngủ thì không dùng được.")}</p>
+    </Part>
+  );
+}
+
 function ShareRunning() {
   const s = useStore((s) => s.share)!;
   return (
@@ -363,15 +454,19 @@ function ShareRunning() {
 
 function Trusted() {
   const s = useStore((s) => s.share)!;
+  const revoke = async (id: string) => {
+    const had = !!s.fixed;
+    if ((await call("revoke_machine", { id })) !== undefined && had) toast("info", tr("Đã thu hồi và tắt mã cố định, vì máy đó có thể biết mật khẩu. Các máy khác vẫn dùng được; đặt mật khẩu mới nếu cần mời thêm."), 15000);
+  };
   return (
     <Part title={tr("Máy được tin")}>
-      {!s.trusted.length && <p className="note">{tr("Chưa có. Máy khác vào danh sách này sau khi bạn cho phép.")}</p>}
+      {!s.trusted.length && <p className="note">{tr("Chưa có. Máy khác vào danh sách này sau khi bạn cho phép, hoặc khi vào bằng mã cố định.")}</p>}
       <ul className="cards">
         {s.trusted.map((t) => (
           <li className="card" key={t.id}>
             <div className="line">
-              <strong>{t.name}</strong><span className="note mono">{t.id.slice(0, 10)}</span><span className="spring" />
-              <button type="button" className="danger" onClick={() => call("revoke_machine", { id: t.id })}>{tr("Thu hồi")}</button>
+              <strong>{t.name}</strong><span className="note mono">{t.id.slice(0, 10)}</span>{t.fixed && <span className="note">{tr("vào bằng mã cố định")}</span>}<span className="spring" />
+              <button type="button" className="danger" onClick={() => revoke(t.id)}>{tr("Thu hồi")}</button>
             </div>
             <span>{rightsText(t.devices)}</span>
             <span className="note">{tr("từ {0}", new Date(t.added * 1000).toLocaleString(language() === "zh" ? "zh-CN" : language()))}</span>
@@ -429,8 +524,9 @@ export function Remote() {
         <Requests />
         {share ? <ShareRunning /> : <ShareSetup config={config} put={put} />}
         <button type="button" className={tone(share ? "halt" : "go", busy)} disabled={busy || (!share && !config.devices.length && !config.usb.length)} onClick={toggle}>{share ? (busy ? tr("Đang dừng…") : tr("Dừng chia sẻ")) : busy ? tr("Đang mở…") : tr("Bắt đầu chia sẻ")}</button>
-        {!share && <p className="note">{tr("Khi mở lại FrameLab, bạn cần bật chia sẻ lại.")}</p>}
+        <AlwaysOn />
         {share && <Invite devices={share.devices.map((d) => d.name)} />}
+        {share && <FixedCode devices={share.devices.map((d) => d.name)} />}
         {share && <Trusted />}
       </section>
     </div>

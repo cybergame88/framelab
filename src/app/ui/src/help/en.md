@@ -726,7 +726,7 @@ Machine B, has the device | Machine A, has the software
 4. Send the code or its QR image over a channel you trust.
 5. When a request comes in, compare the key of the other machine, then click {{Cho phép}}.
 
-After reopening FrameLab you have to turn sharing on again. Closing FrameLab stops sharing.
+Closing FrameLab stops sharing. After reopening it you have to turn sharing on again, unless you choose {{Tự chia sẻ lại khi mở FrameLab}}.
 
 ```shot share
 The {{Chia sẻ thiết bị ở máy này}} panel before sharing starts
@@ -752,6 +752,31 @@ The virtual COM port opens only while the other machine is connected, and closes
 - The code carries the baud rate, parity and port number of the device, but not its internal IP address.
 - {{Thu hồi}} disconnects at once, and that machine cannot come back in.
 
+## Available at any time
+
+A machine that was allowed once stays trusted. To let it use the devices without anyone clicking at this machine:
+
+1. Under {{Luôn sẵn sàng}}, choose {{Tự chia sẻ lại khi mở FrameLab}} and {{Mở FrameLab khi đăng nhập Windows}}.
+2. Turn off sleep on the machine with the device. After a restart, someone has to sign in to Windows before FrameLab runs.
+
+If you know in advance which machines will use the devices, this is enough and the safest way: invite each one with a normal invite code.
+
+## Fixed code
+
+Needed only when a new machine has to get in while nobody is at the machine with the device. The code works many times and does not ask for your approval.
+
+1. While sharing, click {{Đặt mã cố định…}} and choose the devices and access.
+2. Set a password of at least 10 characters, or click {{Tạo mật khẩu ngẫu nhiên}}. Write it down, because FrameLab cannot show it again.
+3. Send the code and the password through two different channels.
+
+> Anyone with both the code and the password can use the devices. Include only devices that are safe to control from a distance, and choose {{chỉ xem}} if that is enough.
+
+- After 5 wrong passwords, only one try per minute is accepted. Machines that already came in are not affected.
+- Machines that used this code show {{vào bằng mã cố định}} under {{Máy được tin}}. Review the list from time to time.
+- {{Thu hồi}} on any machine also turns the fixed code off, because that machine may know the password. The others keep working.
+- Changing the password or turning the code off does not disconnect machines that already came in.
+- The machine entering the code needs a FrameLab version with this feature. With the relay off, the code works only until the IP address of the machine changes.
+
 ## Who is in control
 
 Only one machine controls a device at a time; the others watch. Click {{Xin quyền điều khiển}} to ask, and the person in control clicks {{Giao quyền cho {0}|PC-2}}.
@@ -772,6 +797,8 @@ The bridge page shows {{trực tiếp}} or {{qua relay}} and the delay. When the
 - {{Công cộng}}: the relay of the iroh project, fine for trying things out.
 - {{Riêng}}: a relay you run yourself, recommended for long-term use.
 - {{Không dùng}}: connect only within the same LAN or VPN.
+
+FrameLab tells you when the network stays too slow for several seconds: more than 150 ms delay for COM ports and TCP, more than 50 ms for whole USB devices. Then try putting both machines on the same network or VPN, use a cable instead of Wi-Fi, and avoid the relay.
 
 > Every command makes a round trip over the network. If your software reports timeouts, raise its timeout. For protocols like Modbus RTU, set {{Gom khung (ms)}} on the machine with the device.
 
@@ -984,7 +1011,8 @@ A project is a `.json` file with all devices and bridges. It is plain text, so i
 ## Running in the background
 
 - {{Đóng cửa sổ thì chạy tiếp ở khay}}: the X button hides FrameLab in the tray next to the clock and the devices keep running. Click the icon to open it again; right-click to quit.
-- {{Chạy project này khi mở máy}}: when you sign in to Windows, FrameLab opens hidden and runs everything in the project that is open now. Save the project first. Only one project can be set this way.
+- {{Mở FrameLab khi đăng nhập Windows}}: FrameLab opens hidden in the tray, no project needed. Good for a machine that only shares devices, see [[remote|Remote]].
+- {{Chạy project này khi mở máy}}: the same, and also runs everything in the project that is open now. Save the project first. Only one project can be set this way.
 
 ## Updates
 
@@ -1071,7 +1099,7 @@ Check the {{Nhật ký}} in this order:
 ## The virtual COM port does not appear
 
 - Open the {{Cổng ảo}} page to see the state of the driver and how to fix it.
-- Windows older than Windows 10 1903 cannot use the usbip-win2 driver. Use TCP, or two USB-to-COM adapters with TX and RX crossed: FrameLab opens one port, the software opens the other. The package also includes an older, experimental driver, see [[ports|Virtual COM ports and the driver]].
+- Windows older than Windows 10 1903 cannot use the usbip-win2 driver. Install com0com, included in the package, on the {{Cổng ảo}} page, see [[ports|Virtual COM ports and the driver]]. If Windows blocks it, use TCP, or two USB-to-COM adapters with TX and RX crossed: FrameLab opens one port, the software opens the other.
 - The {{Cổng ảo}} page reports Code 52: Windows blocks the com0com driver, usually because Secure Boot is on.
 - The port exists only while the device is running. Some software reads the list of ports only when it starts, so run the device first.
 

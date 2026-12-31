@@ -14,6 +14,7 @@ Chỉ phiên bản mới nhất được sửa lỗi bảo mật.
 |---|---|
 | TCP server, TCP client, RFC 2217 | **Không mã hoá, không mật khẩu.** Mặc định chỉ nghe ở `127.0.0.1`. Chỉ mở ra mạng mà bạn tin tưởng |
 | Thiết bị ở máy khác | Mã hoá hai đầu bằng QUIC. Máy được nhận diện bằng khoá riêng, phải có mã mời dùng một lần và được người ở máy có thiết bị đồng ý |
+| Mã cố định (tắt sẵn) | Máy có mã và mật khẩu vào được mà không cần ai đồng ý. Mật khẩu từ 10 ký tự, chỉ gửi trong kết nối đã mã hoá tới đúng khoá của máy đó, và lưu dạng băm Argon2id. Sai 5 lần thì mỗi phút chỉ thử được một lần. Thu hồi một máy là tắt luôn mã |
 | Relay | Chỉ chuyển tiếp dữ liệu đã mã hoá. Thấy địa chỉ IP và khoá công khai của hai máy |
 | Tự cập nhật | Thông tin bản mới có chữ ký ed25519, gói tải về được so mã SHA-256. Sai thì không cài |
 | Plugins | Chỉ là cấu hình, không có mã chạy. Tải qua HTTPS từ repo này và so mã SHA-256 với danh mục. Không chọn được địa chỉ mạng, không ghi được file |

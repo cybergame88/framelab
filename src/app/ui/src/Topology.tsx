@@ -100,7 +100,7 @@ function Map() {
       const state = !live ? "off" : !live.plugged ? "cut" : live.waiting ? "off" : live.connected ? "live" : "ready";
       const detail = !live ? "" : !live.plugged ? tr("đã rút") : live.waiting ? tr("chờ máy ở xa") : live.connected ? rate(live.rate) : tr("chờ kết nối");
       const r = live?.remote;
-      const label = r?.connected && r.direct !== null ? `${r.direct ? tr("trực tiếp") : tr("qua relay")} ${r.latencyMs === null ? "" : `${Math.round(r.latencyMs)} ms`}`
+      const label = r?.connected && r.direct !== null ? `${r.direct ? tr("trực tiếp") : tr("qua relay")} ${r.latencyMs === null ? "" : `${Math.round(r.latencyMs)} ms`}${r.slow ? `, ${tr("quá chậm")}` : ""}`
         : live?.address && !live.waiting && t.type === "serial" ? live.address : transportLabel(t);
       wires.push({ id, type: "wire", source: outer === SOFTWARE ? SOFTWARE : item, target: outer === SOFTWARE ? item : outer, selectable: false, data: { label: !who ? label : t.type === "tcpServer" ? `${who}TCP ${t.listen.slice(t.listen.lastIndexOf(":"))}` : who + label, detail, state, lost: live?.lost ?? 0, bend, view } });
     };

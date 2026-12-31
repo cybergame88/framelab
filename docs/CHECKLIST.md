@@ -148,6 +148,16 @@ Có từ bản 0.7.0. Hướng đi: usbipd-win (người dùng tự cài) ở m�
 - [ ] Danh sách thiết bị đã thử
 - [ ] **Nghiệm thu:** dùng một thiết bị USB thật ở mạng khác bằng phần mềm của hãng
 
+## Luôn sẵn sàng
+
+- [x] Báo khi đường mạng quá chậm trong nhiều giây: thông báo, nhật ký, trang cầu nối, sơ đồ (thử bằng cách hạ mức báo)
+- [ ] Báo đúng lúc trên đường mạng chậm thật, cả với thiết bị USB
+- [x] Mở FrameLab khi đăng nhập Windows mà không cần project
+- [x] Tự chia sẻ lại khi mở FrameLab; máy đã ghép nối tự nối lại (thử hai ứng dụng thật trên một máy)
+- [x] Mã cố định có mật khẩu: vào ngay không cần đồng ý, chỉ lưu dạng băm, giới hạn số lần thử, thu hồi thì tắt mã
+- [ ] Khởi động lại một máy thật, đăng nhập, và máy khác dùng được ngay
+- [ ] Mã cố định giữa hai máy qua relay, sau khi địa chỉ IP đổi
+
 ## Cần quyết định
 
 - [x] Giấy phép mã nguồn: Apache-2.0

@@ -111,7 +111,7 @@ impl LogSink {
         self.dropped.swap(0, Ordering::Relaxed)
     }
 
-    fn send(&self, e: LogEvent) {
+    pub fn send(&self, e: LogEvent) {
         if self.tx.try_send((self.started.elapsed(), e)).is_err() {
             self.dropped.fetch_add(1, Ordering::Relaxed);
         }

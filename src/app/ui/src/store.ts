@@ -19,21 +19,21 @@ export type Access = "view" | "control";
 export type Rights = Record<string, Access>;
 /** Tình trạng một đầu cầu nối tới máy khác. */
 export type RemoteStatus = {
-  machine: string; device: string; connected: boolean; open: boolean; direct: boolean | null; latencyMs: number | null;
+  machine: string; device: string; connected: boolean; open: boolean; direct: boolean | null; latencyMs: number | null; slow: boolean;
   allowed: boolean; control: boolean; controller: string | null; asking: string[];
 };
 /** Cấu hình của thiết bị ở máy chia sẻ; thiếu mục nào thì là mặc định 8N1, thiếu hết là máy kia dùng bản cũ. */
 export type Setup = { baud?: number; dataBits?: number; parity?: "none" | "odd" | "even"; stopBits?: number; usbId?: string; tcpPort?: number; simulated?: boolean; usb?: boolean };
 export type Machine = { id: string; name: string; relay: string; devices: Rights; setups: Record<string, Setup> };
-export type RemoteInfo = { key: string; machines: Machine[]; relayOnly: boolean; share: string };
+export type RemoteInfo = { key: string; machines: Machine[]; relayOnly: boolean; share: string; auto: boolean };
 export type ShareStatus = {
-  name: string; key: string; relayConnected: boolean | null; invites: number;
+  name: string; key: string; relayConnected: boolean | null; invites: number; fixed: Rights | null;
   devices: { name: string; open: boolean; controller: string | null; users: string[]; asking: string[]; usb: boolean }[];
   pending: { no: number; name: string; key: string; devices: Rights }[];
-  trusted: { id: string; name: string; devices: Rights; added: number }[];
+  trusted: { id: string; name: string; devices: Rights; added: number; fixed: boolean }[];
 };
 /** Thiết bị USB ở máy khác đang cắm, hoặc đang chờ để cắm, vào Windows của máy này. */
-export type UsbStatus = { machine: string; device: string; plugged: boolean; direct: boolean | null; latencyMs: number | null; problem: string | null; inUse: boolean; asking: string[] };
+export type UsbStatus = { machine: string; device: string; plugged: boolean; direct: boolean | null; latencyMs: number | null; slow: boolean; problem: string | null; inUse: boolean; asking: string[] };
 export type Status = DeviceStatus | BridgeStatus;
 export type ReplayStatus = {
   address: string; sent: number; total: number; received: number; firstDifference: number | null; done: boolean;
@@ -53,6 +53,8 @@ export type Release = { version: string; notes: Record<string, string[]> };
 /** `progress`: phần trăm đã tải, null khi không cài. `checked`: đã hỏi và biết chắc kết quả. `ready`: đã thay file, chỉ còn mở lại. */
 export type Update = { release: Release | null; checking: boolean; checked: boolean; progress: number | null; ready: boolean; auto: boolean };
 
+export type Autostart = { project: string | null };
+
 type State = {
   project: Project; path: string | null; saved: string; past: Project[]; future: Project[]; view: View; errors: string[];
   running: Record<string, Status>; replay: ReplayStatus | null; busy: Record<string, boolean>;
@@ -67,8 +69,8 @@ type State = {
   back: View | null;
   /** Đóng cửa sổ thì chạy tiếp ở khay. */
   tray: boolean;
-  /** Project được đặt để chạy khi đăng nhập Windows. */
-  autostart: string | null;
+  /** Tự mở khi đăng nhập Windows, kèm project được chạy luôn nếu có. */
+  autostart: Autostart | null;
 };
 const empty: Project = { schemaVersion: 1, devices: [], bridges: [] };
 let state: State = {
@@ -358,10 +360,10 @@ export async function setTray(on: boolean) {
   localStorage.setItem("tray", on ? "1" : "0");
   set({ tray: on });
 }
-/** Chạy project đang mở khi đăng nhập Windows. Lúc đó cửa sổ ẩn, nên cần có khay. */
-export async function setAutostart(on: boolean) {
-  await call("set_autostart", { project: on ? state.path : null });
-  set({ autostart: (await call<string | null>("autostart")) ?? null });
+/** Mở FrameLab khi đăng nhập Windows, chạy luôn `project` nếu có. Lúc đó cửa sổ ẩn, nên cần có khay. */
+export async function setAutostart(on: boolean, project: string | null = null) {
+  await call("set_autostart", { on, project });
+  set({ autostart: (await call<Autostart | null>("autostart")) ?? null });
   if (on && !state.tray) await setTray(true);
 }
 
@@ -384,6 +386,13 @@ let fired: Record<string, Fired[]> = {};
 const none: Fired[] = [];
 export const useFired = (item: string) => useSyncExternalStore(subscribeLog, () => fired[item] ?? none);
 
+/** Những đường mạng đang quá chậm: tên hiện ra và độ trễ. */
+const slowPaths = (items: Status[], usb: UsbStatus[]) =>
+  new Map([
+    ...items.flatMap((s) => (s.kind === "bridge" ? s.sides.flatMap((x) => (x.remote?.slow ? [x.remote] : [])) : [])).map((r) => [`${r.machine}/${r.device}`, r.latencyMs] as const),
+    ...usb.filter((u) => u.slow).map((u) => [u.device, u.latencyMs] as const),
+  ]);
+
 export async function connect() {
   const theme = localStorage.getItem("theme");
   setTheme(theme === "light" || theme === "dark" ? theme : "system");
@@ -398,6 +407,9 @@ export async function connect() {
   const totals: Record<string, { t: number; v: number[] }[]> = {};
   await listen<{ items: Status[]; replay: ReplayStatus | null; share: ShareStatus | null; usb: UsbStatus[] }>("status", ({ payload }) => {
     const t = performance.now();
+    const before = slowPaths(Object.values(state.running), state.usb);
+    for (const [place, ms] of slowPaths(payload.items, payload.usb))
+      if (!before.has(place)) toast("info", tr("Đường mạng tới {0} quá chậm, trễ {1} ms. Phần mềm có thể báo hết thời gian chờ.", place, Math.round(ms ?? 0)), 15000);
     const running: Record<string, Status> = {};
     const rates: State["rates"] = {};
     for (const s of payload.items) {
@@ -422,7 +434,8 @@ export async function connect() {
     });
   });
   if (state.tray) await call("set_tray", { on: true });
-  set({ autostart: (await call<string | null>("autostart")) ?? null });
+  set({ autostart: (await call<Autostart | null>("autostart")) ?? null });
+  void call("resume_share");
   const opened = await call<Opened | null>("startup");
   if (opened) load(opened);
   void watchUpdates();

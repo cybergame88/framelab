@@ -3,6 +3,7 @@
 //! Chỉ mở những thiết bị có trong cấu hình, và chỉ cho máy nằm trong danh sách tin cậy. Máy mới vào
 //! danh sách bằng mã mời dùng một lần, sau khi người ở máy này đồng ý.
 
+use super::password::{Hash, Tries};
 use super::usb::{Lent, SharedUsb};
 use super::*;
 use crate::usbipd::Usbipd;
@@ -118,6 +119,16 @@ pub struct Trusted {
     pub devices: Rights,
     /// Giây Unix
     pub added: u64,
+    /// Vào bằng mã cố định, không ai bấm đồng ý.
+    #[serde(default)]
+    pub fixed: bool,
+}
+
+/// Mã cố định: máy nào biết mật khẩu thì vào được ngay.
+#[derive(Clone, Serialize, Deserialize)]
+struct Fixed {
+    password: Hash,
+    devices: Rights,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -134,6 +145,8 @@ struct State {
     port: u16,
     trusted: Vec<Trusted>,
     invites: Vec<Issued>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    fixed: Option<Fixed>,
 }
 
 /// Yêu cầu ghép nối đang chờ người ở máy này trả lời.
@@ -170,6 +183,8 @@ pub struct Status {
     pub trusted: Vec<Trusted>,
     /// Số mã mời còn dùng được.
     pub invites: usize,
+    /// Thiết bị và quyền của mã cố định, khi đang bật.
+    pub fixed: Option<Rights>,
 }
 
 /// Thiết bị USB được chia sẻ, theo tên.
@@ -187,6 +202,7 @@ struct Inner {
     pending: Mutex<BTreeMap<u64, (Pending, oneshot::Sender<bool>)>>,
     connections: Mutex<HashMap<u64, (EndpointId, Connection)>>,
     next: std::sync::atomic::AtomicU64,
+    tries: Mutex<Tries>,
     log: LogSink,
     _identity: Identity,
 }
@@ -247,6 +263,7 @@ impl Agent {
             pending: Mutex::default(),
             connections: Mutex::default(),
             next: Default::default(),
+            tries: Mutex::new(Tries::new(std::time::Instant::now())),
             log,
             _identity: identity,
         });
@@ -275,19 +292,8 @@ impl Agent {
 
     /// Tạo mã mời dùng một lần. `valid` là None thì mã không hết hạn, chỉ mất khi đã dùng hoặc bị huỷ.
     pub async fn invite(&self, devices: Rights, valid: Option<Duration>) -> Result<String, String> {
-        if devices.is_empty() {
-            return Err(ts!("Chưa chọn thiết bị để chia sẻ", "No device selected to share", "尚未选择要共享的设备").into());
-        }
-        if let Some(d) = devices.keys().find(|d| !self.inner.shares(d)) {
-            return Err(tr!("Không có thiết bị chia sẻ tên '{d}'", "There is no shared device named '{d}'", "没有名为 '{d}' 的共享设备"));
-        }
-        if let Some(d) = devices.iter().find(|(d, a)| **a == Access::View && self.inner.usb.contains_key(*d)) {
-            return Err(tr!("Thiết bị USB '{}' không có quyền chỉ xem: máy dùng nó giữ cả thiết bị. Chọn quyền điều khiển", "The USB device '{}' cannot be shared view-only: the machine using it holds the whole device. Choose control", "USB 设备 '{}' 不支持仅查看：使用它的机器会占用整个设备。请选择控制权限", d.0));
-        }
-        if self.inner.relay != NO_RELAY {
-            // Mã mời cần có địa chỉ relay; không nối được thì vẫn dùng được trong mạng LAN.
-            let _ = timeout(Duration::from_secs(8), self.inner.endpoint.online()).await;
-        }
+        self.check_rights(&devices)?;
+        self.online().await;
         let mut raw = [0; 16];
         raw.copy_from_slice(&SecretKey::generate().to_bytes()[..16]);
         let secret = BASE32_NOPAD.encode(&raw);
@@ -298,6 +304,56 @@ impl Agent {
             s.invites.push(Issued { secret: secret.clone(), devices: devices.clone(), expires });
         }
         self.inner.save().map_err(|e| e.to_string())?;
+        Ok(self.code(secret, devices, expires, false))
+    }
+
+    /// Bật hoặc đổi mã cố định. `password` là None thì giữ mật khẩu cũ. Máy đã vào từ trước giữ nguyên quyền.
+    pub fn set_fixed(&self, password: Option<&str>, devices: Rights) -> Result<(), String> {
+        self.check_rights(&devices)?;
+        let new = password.map(Hash::new).transpose()?;
+        {
+            let mut s = self.inner.state.lock().unwrap();
+            let password = new.or_else(|| s.fixed.as_ref().map(|f| f.password.clone()));
+            let password = password.ok_or(ts!("Chưa đặt mật khẩu", "No password set", "尚未设置密码"))?;
+            s.fixed = Some(Fixed { password, devices });
+        }
+        self.inner.save().map_err(|e| e.to_string())
+    }
+
+    pub fn clear_fixed(&self) -> io::Result<()> {
+        self.inner.state.lock().unwrap().fixed = None;
+        self.inner.save()
+    }
+
+    /// Chuỗi mã cố định, không chứa mật khẩu. Địa chỉ IP bên trong có thể đổi, nhưng chuỗi cũ vẫn tìm ra máy qua relay.
+    pub async fn fixed(&self) -> Option<String> {
+        self.inner.state.lock().unwrap().fixed.as_ref()?;
+        self.online().await;
+        let devices = self.inner.state.lock().unwrap().fixed.as_ref()?.devices.clone();
+        Some(self.code(String::new(), self.inner.devices_for(&devices), NEVER, true))
+    }
+
+    fn check_rights(&self, devices: &Rights) -> Result<(), String> {
+        if devices.is_empty() {
+            return Err(ts!("Chưa chọn thiết bị để chia sẻ", "No device selected to share", "尚未选择要共享的设备").into());
+        }
+        if let Some(d) = devices.keys().find(|d| !self.inner.shares(d)) {
+            return Err(tr!("Không có thiết bị chia sẻ tên '{d}'", "There is no shared device named '{d}'", "没有名为 '{d}' 的共享设备"));
+        }
+        if let Some(d) = devices.iter().find(|(d, a)| **a == Access::View && self.inner.usb.contains_key(*d)) {
+            return Err(tr!("Thiết bị USB '{}' không có quyền chỉ xem: máy dùng nó giữ cả thiết bị. Chọn quyền điều khiển", "The USB device '{}' cannot be shared view-only: the machine using it holds the whole device. Choose control", "USB 设备 '{}' 不支持仅查看：使用它的机器会占用整个设备。请选择控制权限", d.0));
+        }
+        Ok(())
+    }
+
+    /// Mã mời cần có địa chỉ relay; không nối được thì vẫn dùng được trong mạng LAN.
+    async fn online(&self) {
+        if self.inner.relay != NO_RELAY {
+            let _ = timeout(Duration::from_secs(8), self.inner.endpoint.online()).await;
+        }
+    }
+
+    fn code(&self, secret: String, devices: Rights, expires: u64, password: bool) -> String {
         let invite = Invite {
             addr: self.inner.endpoint.addr(),
             relay: self.inner.relay.clone(),
@@ -306,8 +362,9 @@ impl Agent {
             setups: self.inner.setups(&devices),
             devices,
             expires,
+            password,
         };
-        Ok(invite.encode())
+        invite.encode()
     }
 
     /// Huỷ mọi mã mời chưa dùng.
@@ -325,11 +382,13 @@ impl Agent {
         self.inner.state.lock().unwrap().trusted.clone()
     }
 
-    /// Bỏ một máy khỏi danh sách tin cậy và cắt ngay các phiên của nó.
+    /// Bỏ một máy khỏi danh sách tin cậy và cắt ngay các phiên của nó. Mã cố định cũng tắt theo: máy đó có thể
+    /// biết mật khẩu, và đổi khoá là vào lại được. Các máy khác đã được tin nên không cần mật khẩu nữa.
     pub fn revoke(&self, id: &str) -> io::Result<bool> {
         let found = {
             let mut s = self.inner.state.lock().unwrap();
             let before = s.trusted.len();
+            s.fixed = None;
             s.trusted.retain(|t| t.id != id);
             s.trusted.len() != before
         };
@@ -356,6 +415,7 @@ impl Agent {
             pending: i.pending.lock().unwrap().values().map(|(p, _)| p.clone()).collect(),
             trusted: state.trusted.clone(),
             invites: state.invites.iter().filter(|i| i.expires > now()).count(),
+            fixed: state.fixed.as_ref().map(|f| f.devices.clone()),
         }
     }
 }
@@ -371,6 +431,7 @@ pub fn offline_revoke(dir: &Path, id: &str) -> io::Result<()> {
     let path = dir.join("state.json");
     let mut state: State = read_json(&path)?;
     state.trusted.retain(|t| t.id != id);
+    state.fixed = None;
     write_json(&path, &state)
 }
 
@@ -450,6 +511,7 @@ async fn serve(inner: Arc<Inner>, incoming: Incoming) {
     let mut body = Vec::new();
     let reply = match request {
         Request::Pair { secret, name } => pair(&inner, &conn, &mut tx, id, secret, clean_name(&name)).await,
+        Request::Password { password, name } => enter(&inner, id, password, clean_name(&name)).await,
         Request::Devices => match inner.trusted(&id) {
             Some(t) => inner.devices_reply(&t.devices),
             None => Reply::Refused { why: Refusal::NotTrusted },
@@ -544,26 +606,70 @@ async fn pair(inner: &Inner, conn: &Connection, tx: &mut SendStream, id: Endpoin
         inner.log.send(LogEvent::Note(tr!("Không cho {name} vào", "{name} was not admitted", "未允许 {name} 接入")));
         return refused(Refusal::Denied);
     }
-    let rights = {
-        let mut s = inner.state.lock().unwrap();
-        let key = id.to_string();
-        match s.trusted.iter_mut().find(|t| t.id == key) {
-            // Mời thêm thiết bị cho máy đã quen; mã mới thay quyền cũ của cùng thiết bị.
-            Some(t) => {
-                t.name = name.clone();
-                t.devices.extend(devices);
-                t.devices.clone()
-            }
-            None => {
-                s.trusted.push(Trusted { id: key, name: name.clone(), devices: devices.clone(), added: now() });
-                devices
-            }
-        }
-    };
+    let rights = trust(&mut inner.state.lock().unwrap(), &id, &name, devices, false);
     if let Err(e) = inner.save() {
         inner.log.send(LogEvent::Error(e.to_string()));
     }
     inner.log.send(LogEvent::Note(tr!("Đã tin máy {name}", "{name} is now trusted", "已信任机器 {name}")));
+    inner.devices_reply(&rights)
+}
+
+/// Thêm máy vào danh sách tin cậy, và trả về mọi quyền của nó.
+fn trust(s: &mut State, id: &EndpointId, name: &str, devices: Rights, fixed: bool) -> Rights {
+    let key = id.to_string();
+    match s.trusted.iter_mut().find(|t| t.id == key) {
+        // Mời thêm thiết bị cho máy đã quen; mã mới thay quyền cũ của cùng thiết bị.
+        Some(t) => {
+            t.name = name.into();
+            t.devices.extend(devices);
+            t.devices.clone()
+        }
+        None => {
+            s.trusted.push(Trusted { id: key, name: name.into(), devices: devices.clone(), added: now(), fixed });
+            devices
+        }
+    }
+}
+
+/// Vào bằng mã cố định.
+async fn enter(inner: &Inner, id: EndpointId, password: String, name: String) -> Reply {
+    let refused = |why| Reply::Refused { why };
+    let wrong = || {
+        inner.log.send(LogEvent::Error(tr!("{name} ({}) dùng sai mật khẩu của mã cố định", "{name} ({}) used a wrong password for the fixed code", "{name}（{}）输入了错误的固定码密码", short(&id))));
+        refused(Refusal::BadPassword)
+    };
+    let Some(hash) = inner.state.lock().unwrap().fixed.as_ref().map(|f| f.password.clone()) else {
+        return refused(Refusal::BadPassword);
+    };
+    if !inner.tries.lock().unwrap().take(std::time::Instant::now()) {
+        return refused(Refusal::TooManyTries);
+    }
+    let checked = hash.clone();
+    if !tokio::task::spawn_blocking(move || checked.matches(&password)).await.unwrap_or(false) {
+        return wrong();
+    }
+    inner.tries.lock().unwrap().give_back();
+    let rights = {
+        let mut s = inner.state.lock().unwrap();
+        // Mã có thể vừa bị tắt hoặc đổi mật khẩu trong lúc băm.
+        let Some(devices) = s.fixed.as_ref().filter(|f| f.password == hash).map(|f| inner.devices_for(&f.devices)) else {
+            return refused(Refusal::BadPassword);
+        };
+        if devices.is_empty() {
+            return refused(Refusal::NoDevice);
+        }
+        trust(&mut s, &id, &name, devices, true)
+    };
+    if let Err(e) = inner.save() {
+        inner.log.send(LogEvent::Error(e.to_string()));
+    }
+    inner.log.send(LogEvent::Note(tr!(
+        "Máy {name} (khoá {}) đã vào bằng mã cố định, dùng được: {}",
+        "Machine {name} (key {}) came in with the fixed code and can use: {}",
+        "机器 {name}（密钥 {}）已通过固定码接入，可使用：{}",
+        short(&id),
+        describe(&rights)
+    )));
     inner.devices_reply(&rights)
 }
 

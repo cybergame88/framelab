@@ -98,6 +98,7 @@ function RemoteFacts({ name, side, remote: r }: { name: string; side: number; re
         <div><dt>{tr("Điều khiển")}</dt><dd>{r.control ? tr("máy này") : r.controller ? tr("{0}, máy này chỉ xem", r.controller) : tr("chưa ai, máy này chỉ xem")}</dd></div>
         {r.asking.length > 0 && <div><dt>{tr("Đang xin quyền")}</dt><dd>{r.asking.join(", ")}</dd></div>}
       </dl>
+      {r.slow && <p className="errors">{r.direct === false ? tr("Đường mạng quá chậm vì đi qua relay. Hãy tăng thời gian chờ của phần mềm, hoặc để hai máy cùng mạng hay cùng VPN.") : tr("Đường mạng quá chậm. Hãy tăng thời gian chờ của phần mềm, và kiểm tra Wi-Fi, VPN ở cả hai máy.")}</p>}
       {r.control ? <button type="button" className={r.asking.length ? "warn" : ""} onClick={() => give(false)}>{r.asking.length ? tr("Giao quyền cho {0}", r.asking[0]) : tr("Thôi điều khiển")}</button>
         : r.allowed && <button type="button" className="primary" onClick={() => give(true)}>{r.controller ? tr("Xin quyền điều khiển") : tr("Điều khiển")}</button>}
     </>
@@ -298,7 +299,8 @@ export function App() {
           <Select label={tr("Ngôn ngữ")} value={s.lang} options={languages} onChange={(l) => setLanguage(l as Lang)} />
           <Select label={tr("Nền")} value={s.theme} options={[["system", tr("Nền theo hệ thống")], ["light", tr("Nền sáng")], ["dark", tr("Nền tối")]]} onChange={(t) => setTheme(t as Theme)} />
           <Check checked={s.tray} onChange={setTray}>{tr("Đóng cửa sổ thì chạy tiếp ở khay")}</Check>
-          <span title={s.path ? undefined : tr("Lưu project trước")}><Check checked={!!s.path && s.autostart === s.path} disabled={!s.path} onChange={setAutostart}>{tr("Chạy project này khi mở máy")}</Check></span>
+          <Check checked={!!s.autostart} onChange={(on) => setAutostart(on)}>{tr("Mở FrameLab khi đăng nhập Windows")}</Check>
+          <span title={s.path ? undefined : tr("Lưu project trước")}><Check checked={!!s.path && s.autostart?.project === s.path} disabled={!s.path} onChange={(on) => setAutostart(true, on ? s.path : null)}>{tr("Chạy project này khi mở máy")}</Check></span>
         </div>
       </nav>
       <main>

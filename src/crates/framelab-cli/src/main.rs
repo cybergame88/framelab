@@ -153,8 +153,14 @@ fn learn_file(from: &str, to: &str) -> Result<(), String> {
 async fn pair(client: &Client, code: &str) -> Result<(), String> {
     let invite = Invite::decode(code)?;
     println!("Máy {} mời dùng: {}", invite.name, describe(&invite.devices));
-    println!("Khoá của máy này: {}. Người ở máy kia cần thấy đúng khoá đó trước khi đồng ý.", client.key());
-    let m = client.pair(code, || println!("Đang chờ người ở máy kia đồng ý...")).await?;
+    let mut password = String::new();
+    if invite.password {
+        println!("Mật khẩu do người chia sẻ đặt:");
+        std::io::stdin().read_line(&mut password).map_err(|e| e.to_string())?;
+    } else {
+        println!("Khoá của máy này: {}. Người ở máy kia cần thấy đúng khoá đó trước khi đồng ý.", client.key());
+    }
+    let m = client.pair(code, Some(&password), || println!("Đang chờ người ở máy kia đồng ý...")).await?;
     client.close().await;
     println!("Đã ghép nối. Dùng làm đầu nối:");
     for d in m.devices.keys() {

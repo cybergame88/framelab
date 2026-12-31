@@ -136,7 +136,14 @@ try {
   await until(() => runLines().length === before.length + 1, "có mục chạy cùng Windows");
   const line = runLines().find((l) => !before.includes(l));
   assert.ok(line.includes(`"${second}"`) && line.includes("--tray"), line);
+  // Bỏ project thì vẫn mở FrameLab; bỏ nốt ô kia thì mới hết.
   await auto.click();
+  const mine = () => runLines().find((l) => !before.includes(l));
+  await until(() => mine() && !mine().includes(second), "chỉ còn mở FrameLab");
+  assert.ok(mine().trimEnd().endsWith("--tray"), mine());
+  const open = p.locator(".prefs").getByLabel("Mở FrameLab khi đăng nhập Windows");
+  assert.ok(await open.isChecked());
+  await open.click();
   await until(() => runLines().length === before.length, "đã bỏ mục chạy cùng Windows");
   await a.shot("tray-prefs");
 

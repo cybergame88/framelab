@@ -67,7 +67,7 @@ async fn pending(a: &Agent) -> Pending {
 
 async fn pair(c: &Client, a: &Agent, access: Access) -> Machine {
     let code = a.invite(rights(access), Some(Duration::from_secs(60))).await.unwrap();
-    let (m, _) = tokio::join!(c.pair(&code, || {}), async { assert!(a.answer(pending(a).await.no, true)) });
+    let (m, _) = tokio::join!(c.pair(&code, None, || {}), async { assert!(a.answer(pending(a).await.no, true)) });
     m.unwrap()
 }
 
@@ -130,14 +130,14 @@ async fn invites_are_confirmed_single_use_and_revocable() {
     assert!(Invite::decode(head).is_err());
 
     // Không đồng ý: không vào được, và mã đã mất.
-    let (r, p) = tokio::join!(c.pair(&code, || {}), async {
+    let (r, p) = tokio::join!(c.pair(&code, None, || {}), async {
         let p = pending(&a).await;
         a.answer(p.no, false);
         p
     });
     assert_eq!(p.key, c.key());
     assert_eq!(r.unwrap_err(), Refusal::Denied.text());
-    assert_eq!(c.pair(&code, || {}).await.unwrap_err(), Refusal::BadInvite.text());
+    assert_eq!(c.pair(&code, None, || {}).await.unwrap_err(), Refusal::BadInvite.text());
     assert!(a.trusted().is_empty());
 
     // Mã không giới hạn thời gian vẫn chỉ dùng một lần và huỷ được, kể cả sau khi khởi động lại.
@@ -147,15 +147,15 @@ async fn invites_are_confirmed_single_use_and_revocable() {
     a.stop().await;
     let a = agent(&da, NO_RELAY, &device, 0).await;
     assert_eq!(a.status().invites, 1);
-    let (r, _) = tokio::join!(c.pair(&always, || {}), async { a.answer(pending(&a).await.no, false) });
+    let (r, _) = tokio::join!(c.pair(&always, None, || {}), async { a.answer(pending(&a).await.no, false) });
     assert_eq!(r.unwrap_err(), Refusal::Denied.text());
-    assert_eq!(c.pair(&always, || {}).await.unwrap_err(), Refusal::BadInvite.text());
+    assert_eq!(c.pair(&always, None, || {}).await.unwrap_err(), Refusal::BadInvite.text());
 
     let late = a.invite(rights(Access::Control), Some(Duration::ZERO)).await.unwrap();
-    assert_eq!(c.pair(&late, || {}).await.unwrap_err(), Refusal::BadInvite.text());
+    assert_eq!(c.pair(&late, None, || {}).await.unwrap_err(), Refusal::BadInvite.text());
     let cancelled = a.invite(rights(Access::Control), Some(Duration::from_secs(60))).await.unwrap();
     a.cancel_invites().unwrap();
-    assert_eq!(c.pair(&cancelled, || {}).await.unwrap_err(), Refusal::BadInvite.text());
+    assert_eq!(c.pair(&cancelled, None, || {}).await.unwrap_err(), Refusal::BadInvite.text());
 
     let m = pair(&c, &a, Access::Control).await;
     assert_eq!((m.name.as_str(), &m.devices), ("Bàn thử", &rights(Access::Control)));
@@ -190,6 +190,68 @@ async fn invites_are_confirmed_single_use_and_revocable() {
     a.stop().await;
 }
 
+/// Mã cố định: đúng mật khẩu thì vào ngay, dùng được nhiều lần, giới hạn số lần thử, thu hồi là tắt mã.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_fixed_code_admits_by_password() {
+    let (da, d1, d2, d3) = (Dir::new(), Dir::new(), Dir::new(), Dir::new());
+    let device = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let a = agent(&da, NO_RELAY, &device, 0).await;
+    let [c1, c2, c3] = [&d1, &d2, &d3].map(|d| Arc::new(Client::open(&d.0).unwrap()));
+    let good = "Kho so 5, tu ben trai";
+
+    assert!(a.fixed().await.is_none());
+    assert!(a.set_fixed(None, rights(Access::View)).is_err(), "chưa có mật khẩu");
+    assert!(a.set_fixed(Some("12345678901"), rights(Access::View)).is_err(), "mật khẩu yếu");
+    assert!(a.set_fixed(Some(good), [("khác".to_string(), Access::View)].into()).is_err());
+    a.set_fixed(Some(good), rights(Access::View)).unwrap();
+    let code = a.fixed().await.unwrap();
+    let shown = Invite::decode(&code).unwrap();
+    assert!(shown.password && shown.secret.is_empty() && shown.expires == NEVER);
+    let saved = std::fs::read_to_string(da.0.join("state.json")).unwrap();
+    assert!(!saved.contains(good), "không lưu mật khẩu");
+
+    // Mã này không đi được đường của mã mời thường, kể cả với bản FrameLab cũ.
+    let (conn, _tx, mut rx) = c1.request(shown.addr.clone(), NO_RELAY, &Request::Pair { secret: String::new(), name: "x".into() }).await.unwrap();
+    assert!(matches!(within(read_message(&mut rx)).await.unwrap(), Reply::Refused { why: Refusal::BadInvite }));
+    conn.close(0u32.into(), b"");
+
+    assert!(c1.pair(&code, None, || {}).await.is_err());
+    assert_eq!(c1.pair(&code, Some("Kho so 5, tu ben phai"), || {}).await.unwrap_err(), Refusal::BadPassword.text());
+    assert!(a.trusted().is_empty());
+
+    // Hai máy vào bằng cùng một mã, không ai phải đồng ý, kể cả sau khi mở lại.
+    let m1 = c1.pair(&code, Some(good), || panic!("không phải chờ")).await.unwrap();
+    assert_eq!(m1.devices, rights(Access::View));
+    a.stop().await;
+    let a = agent(&da, NO_RELAY, &device, 0).await;
+    let m2 = c2.pair(&code, Some(good), || panic!("không phải chờ")).await.unwrap();
+    assert!(a.status().pending.is_empty());
+    assert!(a.trusted().iter().all(|t| t.fixed) && a.trusted().len() == 2);
+
+    // Đổi mật khẩu: mật khẩu cũ hết dùng, máy đã vào vẫn dùng được.
+    a.set_fixed(Some("mot mat khau moi"), rights(Access::View)).unwrap();
+    assert_eq!(c3.pair(&code, Some(good), || {}).await.unwrap_err(), Refusal::BadPassword.text());
+    assert!(c1.refresh(&m1.id).await.is_ok());
+
+    // Dò mật khẩu: hết lượt thì mật khẩu đúng cũng bị từ chối, nhưng máy đã vào không bị ảnh hưởng.
+    let mut last = String::new();
+    for _ in 0..6 {
+        last = c3.pair(&code, Some("doan bua mot cau"), || {}).await.unwrap_err();
+    }
+    assert_eq!(last, Refusal::TooManyTries.text());
+    assert_eq!(c3.pair(&code, Some("mot mat khau moi"), || {}).await.unwrap_err(), Refusal::TooManyTries.text());
+    assert!(c2.refresh(&m2.id).await.is_ok());
+
+    // Thu hồi một máy thì mã tắt, để nó không vào lại; máy kia không bị ảnh hưởng.
+    let first = a.trusted()[0].id.clone();
+    assert!(a.revoke(&first).unwrap());
+    assert!(a.status().fixed.is_none() && a.fixed().await.is_none());
+    assert_eq!(c1.pair(&code, Some("mot mat khau moi"), || {}).await.unwrap_err(), Refusal::BadPassword.text());
+    assert_eq!(c1.refresh(&m1.id).await.unwrap_err(), Refusal::NotTrusted.text());
+    assert!(c2.refresh(&m2.id).await.is_ok());
+    a.stop().await;
+}
+
 /// Phần giả lập đi theo thiết bị được chia sẻ, chỉ tới máy được tin, và không mang theo thứ thuộc về máy này.
 #[tokio::test(flavor = "multi_thread")]
 async fn the_simulated_part_goes_along() {
@@ -211,7 +273,7 @@ async fn the_simulated_part_goes_along() {
     let a = start(vec![shared("em27", Some(device.clone())), shared("plc", None), shared("kho", Some(device.clone()))]).await.unwrap();
     let c = Arc::new(Client::open(&dc.0).unwrap());
     let code = a.invite([("em27".to_string(), Access::View), ("plc".to_string(), Access::View)].into(), None).await.unwrap();
-    let (m, _) = tokio::join!(c.pair(&code, || {}), async { assert!(a.answer(pending(&a).await.no, true)) });
+    let (m, _) = tokio::join!(c.pair(&code, None, || {}), async { assert!(a.answer(pending(&a).await.no, true)) });
     let m = m.unwrap();
     assert!(m.setups["em27"].simulated && !m.setups["plc"].simulated);
 
@@ -455,7 +517,7 @@ async fn usb_devices_are_lent_to_one_trusted_machine() {
     let mut m = None;
     for one in [&c, &x] {
         let code = a.invite(rights(Access::Control), None).await.unwrap();
-        let (paired, _) = tokio::join!(one.pair(&code, || {}), async { a.answer(pending(&a).await.no, true) });
+        let (paired, _) = tokio::join!(one.pair(&code, None, || {}), async { a.answer(pending(&a).await.no, true) });
         m = Some(paired.unwrap());
     }
     let m = m.unwrap();

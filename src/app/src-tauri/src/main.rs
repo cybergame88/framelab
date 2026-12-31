@@ -101,14 +101,14 @@ fn show_window(app: AppHandle) {
 }
 
 #[tauri::command]
-fn autostart() -> Option<String> {
+fn autostart() -> Option<shell::Autostart> {
     shell::autostart()
 }
 
-/// None là không chạy cùng Windows nữa.
+/// Mở FrameLab khi đăng nhập Windows, và chạy luôn `project` nếu có.
 #[tauri::command]
-fn set_autostart(project: Option<String>) -> Result<()> {
-    shell::set_autostart(project.as_deref())
+fn set_autostart(on: bool, project: Option<String>) -> Result<()> {
+    shell::set_autostart(on, project.as_deref())
 }
 
 /// Đang nghe các lần mở sau.
@@ -461,8 +461,8 @@ async fn fetch_definition(runtime: Rt<'_>, machine: String, device: String) -> R
 
 /// Chờ tới khi người ở máy kia trả lời.
 #[tauri::command]
-async fn pair(runtime: Rt<'_>, code: String) -> Result<Machine> {
-    runtime.remote.client().await?.pair(&code, || {}).await
+async fn pair(runtime: Rt<'_>, code: String, password: Option<String>) -> Result<Machine> {
+    runtime.remote.client().await?.pair(&code, password.as_deref(), || {}).await
 }
 
 #[tauri::command]
@@ -510,6 +510,36 @@ async fn create_invite(runtime: Rt<'_>, devices: Vec<String>, access: Access, mi
 #[tauri::command]
 async fn cancel_invites(runtime: Rt<'_>) -> Result<()> {
     runtime.remote.with_agent(async |a| a.cancel_invites().map_err(|e| e.to_string())).await
+}
+
+/// `password` là None thì giữ mật khẩu đang dùng.
+#[tauri::command]
+async fn set_fixed_code(runtime: Rt<'_>, password: Option<String>, devices: Vec<String>, access: Access) -> Result<()> {
+    let rights = devices.into_iter().map(|d| (d, access)).collect();
+    runtime.remote.with_agent(async |a| a.set_fixed(password.as_deref(), rights)).await
+}
+
+/// Chuỗi mã cố định, không có mật khẩu bên trong. None khi đang tắt.
+#[tauri::command]
+async fn fixed_code(runtime: Rt<'_>) -> Result<Option<String>> {
+    runtime.remote.with_agent(async |a| Ok(a.fixed().await)).await
+}
+
+#[tauri::command]
+async fn clear_fixed_code(runtime: Rt<'_>) -> Result<()> {
+    runtime.remote.with_agent(async |a| a.clear_fixed().map_err(|e| e.to_string())).await
+}
+
+/// Tự chia sẻ lại mỗi khi mở FrameLab.
+#[tauri::command]
+fn set_auto_share(on: bool) -> Result<()> {
+    remote::set_auto(on).map_err(|e| e.to_string())
+}
+
+/// Giao diện gọi khi mở xong, để log và thông báo ra đúng ngôn ngữ.
+#[tauri::command]
+async fn resume_share(runtime: Rt<'_>) -> Result<()> {
+    runtime.remote.resume_share(runtime.sink(ts!("Chia sẻ", "Sharing", "共享"))).await
 }
 
 #[tauri::command]
@@ -675,6 +705,11 @@ fn main() {
             stop_share,
             create_invite,
             cancel_invites,
+            set_fixed_code,
+            fixed_code,
+            clear_fixed_code,
+            set_auto_share,
+            resume_share,
             answer_request,
             revoke_machine,
             usb_devices,

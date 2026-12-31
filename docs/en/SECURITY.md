@@ -14,6 +14,7 @@ Only the latest version receives security fixes.
 |---|---|
 | TCP server, TCP client, RFC 2217 | **No encryption and no password.** Listens only on `127.0.0.1` by default. Open it only to networks you trust |
 | Devices on other machines | End-to-end encryption over QUIC. A machine is identified by its private key, needs a single-use invite code, and must be allowed by the person at the machine with the device |
+| Fixed code (off by default) | A machine with the code and the password gets in without anyone approving. The password has at least 10 characters, is sent only inside the encrypted connection to the key of that machine, and is stored as an Argon2id hash. After 5 wrong tries, only one try per minute is accepted. Revoking a machine also turns the code off |
 | Relay | Only passes on encrypted data. Sees the IP addresses and public keys of both machines |
 | Self-update | The update information has an ed25519 signature and the package is checked against its SHA-256. If either is wrong, nothing is installed |
 | Plugins | Configuration only, no code to run. Downloaded over HTTPS from this repository and checked against the SHA-256 in the list. Cannot choose a network address or write files |

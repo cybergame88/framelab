@@ -151,10 +151,16 @@ impl Client {
     }
 
     /// Dùng mã mời. `waiting` được gọi khi mã đúng và đang chờ người ở máy kia đồng ý.
-    pub async fn pair(&self, code: &str, waiting: impl FnOnce()) -> Result<Machine, String> {
+    /// `password` chỉ dùng cho mã cố định.
+    pub async fn pair(&self, code: &str, password: Option<&str>, waiting: impl FnOnce()) -> Result<Machine, String> {
         let invite = Invite::decode(code)?;
         let name = machine_name();
-        let request = Request::Pair { secret: invite.secret.clone(), name };
+        let request = match password.map(str::trim).filter(|p| !p.is_empty()) {
+            _ if !invite.password => Request::Pair { secret: invite.secret.clone(), name },
+            Some(p) if p.len() <= 1024 => Request::Password { password: p.into(), name },
+            Some(_) => return Err(Refusal::BadPassword.text().into()),
+            None => return Err(ts!("Mã này cần mật khẩu do người chia sẻ đặt", "This code needs the password set by the person sharing", "此码需要共享者设置的密码").into()),
+        };
         let (conn, _tx, mut rx) = self.request(invite.addr.clone(), &invite.relay, &request).await.map_err(|e| e.to_string())?;
         let mut waiting = Some(waiting);
         let answer = async {
@@ -259,6 +265,8 @@ pub struct RemoteStatus {
     /// Đang đi trực tiếp; false là qua relay. None khi chưa biết.
     pub direct: Option<bool>,
     pub latency_ms: Option<f64>,
+    /// Trễ quá mức trong nhiều giây.
+    pub slow: bool,
     /// Được phép điều khiển.
     pub allowed: bool,
     /// Đang điều khiển.
@@ -486,11 +494,11 @@ async fn session(client: &Client, cfg: &Remote, instance: u64, shared: &Shared, 
     };
 
     let measure = async {
+        let mut pace = pace::Pace::new(pace::SERIAL_MS);
         loop {
-            if let Some(p) = conn.paths().iter().find(|p| p.is_selected()) {
+            if let Some(m) = pace.measure(&conn, &place, &hub.log) {
                 let mut s = shared.status.lock().unwrap();
-                s.direct = Some(!p.is_relay());
-                s.latency_ms = Some(p.rtt().as_secs_f64() * 1000.0);
+                (s.direct, s.latency_ms, s.slow) = (Some(m.direct), Some(m.ms), m.slow);
             }
             sleep(Duration::from_millis(500)).await;
         }

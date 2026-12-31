@@ -221,7 +221,7 @@ async fn invited_side_follows_the_inviter() {
     let c = Arc::new(client::Client::open(&dir.join("a")).unwrap());
     client::install(c.clone());
     let code = agent.invite([("can".to_string(), Access::Control)].into(), None).await.unwrap();
-    let (m, _) = tokio::join!(c.pair(&code, || {}), async {
+    let (m, _) = tokio::join!(c.pair(&code, None, || {}), async {
         while agent.status().pending.is_empty() {
             sleep(Duration::from_millis(20)).await;
         }

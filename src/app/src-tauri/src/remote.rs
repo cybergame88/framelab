@@ -25,6 +25,7 @@ pub struct Info {
     machines: Vec<Machine>,
     relay_only: bool,
     share: String,
+    auto: bool,
 }
 
 #[derive(Serialize)]
@@ -34,10 +35,28 @@ pub struct InvitePreview {
     setups: Setups,
     /// None là không hết hạn.
     expires: Option<u64>,
+    /// Mã cố định, cần nhập thêm mật khẩu.
+    password: bool,
 }
 
 fn share_file() -> std::path::PathBuf {
     data_dir("share").join("share.json")
+}
+
+/// Có file này là tự chia sẻ lại khi mở FrameLab.
+fn auto_file() -> std::path::PathBuf {
+    data_dir("share").join("auto")
+}
+
+pub fn set_auto(on: bool) -> std::io::Result<()> {
+    if on {
+        std::fs::create_dir_all(data_dir("share"))?;
+        return std::fs::write(auto_file(), "");
+    }
+    match std::fs::remove_file(auto_file()) {
+        Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e),
+        _ => Ok(()),
+    }
 }
 
 impl Remote {
@@ -55,12 +74,12 @@ impl Remote {
     pub async fn info(&self) -> Result<Info> {
         let c = self.client().await?;
         let share = std::fs::read_to_string(share_file()).unwrap_or("{}".into());
-        Ok(Info { key: c.key(), machines: c.machines(), relay_only: c.relay_only(), share })
+        Ok(Info { key: c.key(), machines: c.machines(), relay_only: c.relay_only(), share, auto: auto_file().is_file() })
     }
 
     pub fn preview(code: &str) -> Result<InvitePreview> {
         let i = Invite::decode(code)?;
-        Ok(InvitePreview { name: i.name, devices: i.devices, setups: i.setups, expires: Some(i.expires).filter(|e| *e != NEVER) })
+        Ok(InvitePreview { name: i.name, devices: i.devices, setups: i.setups, expires: Some(i.expires).filter(|e| *e != NEVER), password: i.password })
     }
 
     pub async fn start_share(&self, config: &str, log: LogSink) -> Result<()> {
@@ -73,6 +92,20 @@ impl Remote {
         std::fs::write(share_file(), config).map_err(|e| e.to_string())?;
         *agent = Some(started);
         Ok(())
+    }
+
+    /// Chia sẻ lại với cấu hình lần trước, nếu người dùng đã chọn như vậy.
+    pub async fn resume_share(&self, log: LogSink) -> Result<()> {
+        if !auto_file().is_file() {
+            return Ok(());
+        }
+        let Ok(config) = std::fs::read_to_string(share_file()) else { return Ok(()) };
+        let done = self.start_share(&config, log.clone()).await;
+        if let Err(e) = &done {
+            // Cửa sổ có thể đang ẩn, nên phải để lại trong log.
+            log.send(framelab_core::LogEvent::Error(e.clone()));
+        }
+        done
     }
 
     /// Cắm lại những thiết bị USB đang dùng ở lần trước. Chưa ghép nối máy nào thì không tạo gì.
