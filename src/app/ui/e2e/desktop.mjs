@@ -172,9 +172,7 @@ try {
   await a.close();
 
   step = "máy chưa có driver";
-  // Windows chép ProgramW6432 đè lên ProgramFiles của tiến trình 64-bit.
-  const programs = Object.keys(process.env).filter((k) => /^(programfiles|programw6432)$/i.test(k));
-  a = await launch(second, { env: Object.fromEntries(programs.map((k) => [k, dir])) });
+  a = await launch(second, { env: { FRAMELAB_USBIP: join(dir, "usbip.exe") } });
   p = a.page;
   await nav("Máy hai");
   await p.getByRole("tab", { name: "Kết nối" }).click();

@@ -611,6 +611,7 @@ fn arguments() -> (Option<PathBuf>, bool) {
 }
 
 fn main() {
+    framelab_io::system::guard();
     let mut args = std::env::args_os().skip(1).map(|a| a.to_string_lossy().into_owned());
     if args.next().is_some_and(|a| a == admin::FLAG) {
         std::process::exit(admin::run(args));

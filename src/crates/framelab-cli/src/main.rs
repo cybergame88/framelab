@@ -1,7 +1,7 @@
 //! `framelab`: kiểm tra và chạy project không cần giao diện.
 
 use framelab_core::config::{Bridge, Parity, PortRef, Remote, Rfc2217, Serial, Transport};
-use framelab_core::{LogEvent, Project, load};
+use framelab_core::{LogEvent, Project, load, one_line};
 use framelab_io::remote::client::{Client, Machine, install};
 use framelab_io::remote::{Invite, data_dir, describe};
 use framelab_io::{Command, LogSink, Running, RunningBridge, learn, ports, read_capture, start, start_bridge};
@@ -46,6 +46,7 @@ Khi đang chạy:
 
 #[tokio::main]
 async fn main() -> ExitCode {
+    framelab_io::system::guard();
     let args: Vec<String> = std::env::args().skip(1).collect();
     let mut args: Vec<&str> = args.iter().map(String::as_str).collect();
     let relay_only = args.first() == Some(&"--relay-only");
@@ -402,10 +403,10 @@ async fn show_status(index: usize, name: &str, buttons: &[String], running: &Run
     let Ok(s) = rx.await else { return };
     println!("[{}] {}: {} kết nối", index + 1, name, s.connections);
     for (who, state) in s.states {
-        println!("    trạng thái ({who}): {state}");
+        println!("    trạng thái ({}): {}", one_line(&who), one_line(&state));
     }
     for (name, value) in s.variables {
-        println!("    {name} = {value}");
+        println!("    {name} = {}", one_line(&value.to_string()));
     }
     println!("    nút: {}", list(&buttons.iter().map(String::as_str).collect::<Vec<_>>()));
 }

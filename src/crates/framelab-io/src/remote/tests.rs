@@ -520,6 +520,33 @@ fn understands_older_versions() {
     assert!(Invite::decode(&code).unwrap().setups.is_empty());
 }
 
+/// Tên và lời nhắn của máy khác được in ra màn hình, nên không được mang ký tự điều khiển.
+#[test]
+fn names_from_other_machines_are_cleaned() {
+    let evil = "\u{1b}[2J\u{1b}[1;1Hgia";
+    let invite = |change: &dyn Fn(&mut serde_json::Value)| {
+        let addr = EndpointAddr::new(SecretKey::generate().public());
+        let mut v = serde_json::json!({ "a": addr, "r": "none", "s": "x", "n": evil, "d": { evil: "view", "em27": "view" }, "c": { evil: {}, "em27": {} }, "e": 5 });
+        change(&mut v);
+        Invite::decode(&format!("{INVITE_PREFIX}{}", BASE64URL_NOPAD.encode(v.to_string().as_bytes())))
+    };
+    let i = invite(&|_| {}).unwrap();
+    assert_eq!(i.devices.keys().chain(i.setups.keys()).collect::<Vec<_>>(), ["em27", "em27"]);
+    assert!(!i.name.contains(char::is_control));
+    let e = invite(&|v| v["r"] = format!("x{evil}").into()).unwrap_err();
+    assert!(!e.contains(char::is_control), "{e:?}");
+
+    let reply = serde_json::json!({ "type": "devices", "name": evil, "devices": { evil: "control", "em27": "control" }, "setups": { evil: {} } });
+    let (name, devices, setups) = client::devices(serde_json::from_value(reply).unwrap()).unwrap();
+    assert!(!name.contains(char::is_control) && setups.is_empty());
+    assert_eq!(devices.keys().collect::<Vec<_>>(), ["em27"]);
+
+    let e = parse::<Access>(serde_json::to_string(evil).unwrap().as_bytes()).unwrap_err().to_string();
+    assert!(!e.contains(char::is_control), "{e:?}");
+    let e = definition(serde_json::json!({ "framing": { "type": "raw" }, "variables": { evil: 1 }, "flow": { "initial": "a", "states": { "a": {} } } })).unwrap_err();
+    assert!(!e.contains('\u{1b}'), "{e:?}");
+}
+
 #[test]
 fn refuses_unsafe_shares() {
     let parse = |t: &str| Config::parse(&format!(r#"{{"devices":[{{"name":"d","transport":{t}}}]}}"#));

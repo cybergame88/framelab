@@ -602,8 +602,8 @@ impl Drop for Registered<'_> {
 
 async fn serve(inner: Arc<Inner>, incoming: Incoming) {
     let hello = async {
-        let conn = incoming.await.map_err(io::Error::other)?;
-        let (tx, mut rx) = conn.accept_bi().await.map_err(io::Error::other)?;
+        let conn = incoming.await.map_err(foreign)?;
+        let (tx, mut rx) = conn.accept_bi().await.map_err(foreign)?;
         let request: Request = read_message(&mut rx).await?;
         Ok::<_, io::Error>((conn, tx, rx, request))
     };

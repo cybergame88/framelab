@@ -82,3 +82,38 @@ fn serial_transport_is_checked() {
     let far = r#"{"name":"far","transport":{"type":"rfc2217","connect":"h:1"}}"#;
     assert!(shared(far).unwrap_err()[0].starts_with("x > extra[0]: "));
 }
+
+/// Cấu hình của người khác không được làm treo hay hết bộ nhớ: thời gian và độ dài đều có mức trần.
+#[test]
+fn huge_times_and_lengths_are_refused() {
+    let project = |transport: &str, framing: &str, fields: &str, on: &str| {
+        let json = format!(
+            r#"{{"schemaVersion":1,"devices":[{{"name":"x","transport":{{"type":"tcpClient","connect":"a:1"{transport}}},
+            "framing":{framing},"messages":{{"m":{{"fields":[{fields}]}}}},"flow":{{"initial":"a","states":{{"a":{{"on":[{on}]}}}}}}}}]}}"#
+        );
+        load(&json).map(drop).map_err(|e| e.join("\n"))
+    };
+    let (raw, one) = (r#"{"type":"raw"}"#, r#"{"const":"01"}"#);
+    assert_eq!(project("", raw, one, ""), Ok(()));
+    let max = u64::MAX;
+    let mib = r#"{"name":"NAME","type":"string","length":1048576,"value":"x"}"#;
+    assert_eq!(project("", raw, &mib.replace("NAME", "a"), ""), Ok(()));
+    for (got, want) in [
+        (project(&format!(r#","reconnectMs":{max}"#), raw, one, ""), "reconnectMs"),
+        (project("", &format!(r#"{{"type":"idle","gapMs":{max}}}"#), one, ""), "gapMs"),
+        (project("", &format!(r#"{{"type":"delimiter","end":"0A","timeoutMs":{max}}}"#), one, ""), "timeoutMs"),
+        (project("", &format!(r#"{{"type":"delimiter","end":"0A","maxLength":{max}}}"#), one, ""), "maxLength"),
+        (project("", &format!(r#"{{"type":"fixed","length":{max}}}"#), one, ""), "length"),
+        (project("", &format!(r#"{{"type":"startEnd","start":"02","end":"03","trailer":{max}}}"#), one, ""), "trailer"),
+        (project("", raw, &mib.replace("1048576", "1048577"), ""), "length"),
+        (project("", raw, &mib.replace("string", "bytes").replace("1048576", "1048577"), ""), "length"),
+        (project("", raw, &format!("{},{}", mib.replace("NAME", "a"), mib.replace("NAME", "b")), ""), "messages.m"),
+        (project("", raw, r#"{"name":"n","type":"asciiNumber","width":8,"decimals":70000,"value":1}"#, ""), "decimals"),
+        (project("", raw, one, &format!(r#"{{"event":{{"afterMs":{max}}},"goto":"a"}}"#)), "afterMs"),
+        (project("", raw, one, &format!(r#"{{"event":{{"everyMs":{max}}}}}"#)), "everyMs"),
+        (project("", raw, one, &format!(r#"{{"event":{{"start":true}},"do":[{{"delayMs":{max}}}]}}"#)), "delayMs"),
+    ] {
+        let got = got.expect_err(want);
+        assert!(got.contains(want), "{want}\n  có: {got}");
+    }
+}

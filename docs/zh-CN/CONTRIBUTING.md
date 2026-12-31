@@ -54,4 +54,4 @@ C:\temp_build\framelab\release\framelab-app.exe
 2. 在 `src/release/notes.json` 和[更新日志](CHANGELOG.md)中写明新内容。
 3. 推送标签 `v<版本>`。GitHub Actions 会进行测试、打包、签名和发布。
 
-更新包使用 secret `FRAMELAB_SIGNING_KEY` 中的密钥签名，见 [key.mjs](../../src/release/key.mjs)。
+更新包使用 secret `FRAMELAB_SIGNING_KEY` 中的密钥签名，见 [key.mjs](../../src/release/key.mjs)。构建过程看不到此密钥：[make.mjs](../../src/release/make.mjs) 打包，然后由 [sign.mjs](../../src/release/sign.mjs) 在单独的 job 中签名。在 GitHub 上手动运行 Release 工作流只会构建，不会发布。

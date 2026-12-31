@@ -71,5 +71,5 @@ pub async fn open_page(page: Page) -> Result<()> {
         Page::Plugins => format!("{repository}/tree/main/plugins"),
         Page::Usbipd => "https://github.com/dorssel/usbipd-win/releases/latest".into(),
     };
-    Command::new("explorer.exe").arg(url).spawn().map(drop).map_err(|e| e.to_string())
+    Command::new(framelab_io::system::windows().join("explorer.exe")).arg(url).spawn().map(drop).map_err(|e| e.to_string())
 }

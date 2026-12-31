@@ -109,6 +109,11 @@ impl Operand {
     }
 }
 
+/// Bỏ ký tự điều khiển khỏi chữ có thể tới từ máy khác, để nó không điều khiển được màn hình dòng lệnh.
+pub fn one_line(s: &str) -> String {
+    s.chars().map(|c| if c.is_control() { '.' } else { c }).collect()
+}
+
 pub fn hex(b: &[u8]) -> String {
     b.iter().map(|b| format!("{b:02X}")).collect::<Vec<_>>().join(" ")
 }

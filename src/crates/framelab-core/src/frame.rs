@@ -116,7 +116,7 @@ impl Decoder {
             Kind::Idle { gap_ms } => gap_ms,
             _ => self.framing.timeout_ms?,
         };
-        Some(self.last_rx + wait)
+        Some(self.last_rx.saturating_add(wait))
     }
 
     pub fn poll(&mut self, now: u64) -> Vec<Item> {

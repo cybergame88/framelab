@@ -14,6 +14,7 @@ pub mod ports;
 pub mod remote;
 mod rfc2217;
 mod serial;
+pub mod system;
 pub mod update;
 pub mod usbipd;
 mod vport;
@@ -162,7 +163,7 @@ impl Session {
     ) {
         let mut link = Ok(link); // Err: đang rút
         loop {
-            let deadline = self.engine.next_deadline().map(|ms| self.started + Duration::from_millis(ms));
+            let deadline = self.engine.next_deadline().and_then(|ms| self.started.checked_add(Duration::from_millis(ms)));
             tokio::select! {
                 Some(e) = events.recv() => self.event(e),
                 command = commands.recv() => match command {

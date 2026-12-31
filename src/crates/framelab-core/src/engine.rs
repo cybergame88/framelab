@@ -14,7 +14,7 @@ use crate::modbus::{Answer, Outcome};
 use crate::fault::Fault;
 use crate::frame::{Decoder, Item};
 use crate::model::{Action, Body, Device, Event, Transition};
-use crate::value::{Operand, Value, hex};
+use crate::value::{Operand, Value, hex, one_line};
 use std::collections::{BTreeMap, HashMap, VecDeque};
 use std::fmt;
 use std::sync::Arc;
@@ -376,7 +376,7 @@ impl Engine {
                     Event::Every(ms) => (ms, Some(ms)),
                     _ => return None,
                 };
-                Some(Timer { transition: t.clone(), due: now + wait, period })
+                Some(Timer { transition: t.clone(), due: now.saturating_add(wait), period })
             })
             .collect();
     }
@@ -532,7 +532,7 @@ impl Engine {
             match action {
                 Action::Delay(ms) => {
                     r.next = i + 1;
-                    r.resume_at = now + ms;
+                    r.resume_at = now.saturating_add(*ms);
                     m.running = Some(r);
                     return;
                 }
@@ -637,7 +637,7 @@ impl Engine {
             let mut due = waiting.unwrap_or(now).max(now);
             let mut queued = waiting.is_some();
             for (wait, part) in &pieces {
-                due += wait;
+                due = due.saturating_add(*wait);
                 queued |= *wait > 0;
                 if queued {
                     self.later.push_back((due, id, part.clone(), message.map(Into::into)));
@@ -741,6 +741,11 @@ fn printable(b: &[u8]) -> String {
     b.iter().map(|&b| if (32..127).contains(&b) { b as char } else { '.' }).collect()
 }
 
+/// Như `one_line` nhưng giữ chỗ xuống dòng, cho câu do FrameLab viết.
+fn lines(s: &str) -> String {
+    s.split('\n').map(one_line).collect::<Vec<_>>().join("\n")
+}
+
 impl fmt::Display for LogEvent {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         let dump = |b: &[u8]| {
@@ -749,29 +754,29 @@ impl fmt::Display for LogEvent {
             format!("{}{more}  |{}|", hex(cut), printable(cut))
         };
         match self {
-            LogEvent::Connected(c) => write!(f, "Đã kết nối: {c}"),
-            LogEvent::Disconnected(c) => write!(f, "Đã ngắt: {c}"),
-            LogEvent::Received { from, bytes } => write!(f, "RX {from}  {}", dump(bytes)),
+            LogEvent::Connected(c) => write!(f, "Đã kết nối: {}", one_line(c)),
+            LogEvent::Disconnected(c) => write!(f, "Đã ngắt: {}", one_line(c)),
+            LogEvent::Received { from, bytes } => write!(f, "RX {}  {}", one_line(from), dump(bytes)),
             LogEvent::Sent { to, message, bytes } => {
-                write!(f, "TX {to}  {}", dump(bytes))?;
-                message.as_ref().map_or(Ok(()), |m| write!(f, "  {m}"))
+                write!(f, "TX {}  {}", one_line(to), dump(bytes))?;
+                message.as_ref().map_or(Ok(()), |m| write!(f, "  {}", one_line(m)))
             }
             LogEvent::Decoded { message, fields } => {
-                write!(f, "   {message}")?;
-                fields.iter().try_for_each(|(k, v)| write!(f, "  {k}={v}"))
+                write!(f, "   {}", one_line(message))?;
+                fields.iter().try_for_each(|(k, v)| write!(f, "  {}={}", one_line(k), one_line(&v.to_string())))
             }
             LogEvent::Unmatched { bytes, reasons } => {
                 write!(f, "   Khung không khớp bản tin nào: {}", dump(bytes))?;
-                reasons.iter().try_for_each(|r| write!(f, "\n      {r}"))
+                reasons.iter().try_for_each(|r| write!(f, "\n      {}", one_line(r)))
             }
             LogEvent::Junk { bytes, reason } => write!(f, "   Bỏ qua ({reason}): {}", dump(bytes)),
-            LogEvent::State { from, to } => write!(f, "   {from} -> {to}"),
+            LogEvent::State { from, to } => write!(f, "   {} -> {}", one_line(from), one_line(to)),
             LogEvent::Fired { state, index } => {
-                write!(f, "   mũi tên {} của {}", index + 1, state.as_deref().unwrap_or("mọi trạng thái"))
+                write!(f, "   mũi tên {} của {}", index + 1, one_line(state.as_deref().unwrap_or("mọi trạng thái")))
             }
             LogEvent::Fault(s) => write!(f, "TẠO LỖI {s}"),
-            LogEvent::Note(s) => write!(f, "   {s}"),
-            LogEvent::Error(s) => write!(f, "LỖI {s}"),
+            LogEvent::Note(s) => write!(f, "   {}", lines(s)),
+            LogEvent::Error(s) => write!(f, "LỖI {}", lines(s)),
         }
     }
 }

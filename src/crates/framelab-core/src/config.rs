@@ -6,6 +6,24 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value as Json;
 
 pub const SCHEMA_VERSION: u32 = 1;
+/// Mức trần cho mọi thời gian và độ dài trong project. Project có thể do người khác gửi, nên số quá lớn
+/// không được làm tràn phép tính hay hết bộ nhớ.
+pub const MAX_MS: u64 = 30 * 24 * 60 * 60 * 1000;
+pub const MAX_LENGTH: usize = 1024 * 1024;
+
+pub(crate) fn check_time(name: &str, ms: Option<u64>) -> Result<(), String> {
+    match ms {
+        Some(ms) if ms > MAX_MS => Err(tr!("{name} tối đa là {MAX_MS} (30 ngày)", "{name} can be at most {MAX_MS} (30 days)", "{name} 最大为 {MAX_MS}（30 天）")),
+        _ => Ok(()),
+    }
+}
+
+pub(crate) fn check_length(name: &str, n: Option<usize>) -> Result<(), String> {
+    match n {
+        Some(n) if n > MAX_LENGTH => Err(tr!("{name} tối đa là {MAX_LENGTH} byte", "{name} can be at most {MAX_LENGTH} bytes", "{name} 最大为 {MAX_LENGTH} 字节")),
+        _ => Ok(()),
+    }
+}
 
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -238,6 +256,13 @@ impl Transport {
     }
 
     pub fn validate(&self) -> Result<(), String> {
+        check_time("reconnectMs", match self {
+            Transport::TcpServer { .. } => None,
+            Transport::TcpClient { reconnect_ms, .. } => Some(*reconnect_ms),
+            Transport::Serial(s) => Some(s.reconnect_ms),
+            Transport::Remote(r) => Some(r.reconnect_ms),
+            Transport::Rfc2217(r) => Some(r.reconnect_ms),
+        })?;
         let distant;
         let s = match self {
             Transport::Serial(s) => s,

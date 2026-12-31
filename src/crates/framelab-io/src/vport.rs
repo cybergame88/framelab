@@ -135,9 +135,9 @@ pub fn exe() -> PathBuf {
     if new.is_file() { new } else { old_exe().unwrap_or(new) }
 }
 
+/// Biến môi trường chỉ để bài test giả làm máy chưa có driver. Chương trình này không bao giờ chạy với quyền quản trị.
 pub fn usbip_win2() -> PathBuf {
-    let programs = std::env::var_os("ProgramFiles").unwrap_or(r"C:\Program Files".into());
-    PathBuf::from(programs).join(r"USBip\usbip.exe")
+    std::env::var_os("FRAMELAB_USBIP").map_or_else(|| crate::system::programs().join(r"USBip\usbip.exe"), PathBuf::from)
 }
 
 /// usbip-win 0.3.6, nằm cạnh ứng dụng, dành cho Windows quá cũ cho usbip-win2.

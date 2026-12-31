@@ -138,14 +138,14 @@ impl Client {
             }
         };
         match timeout(CONNECT_TIME, endpoint.connect(addr, ALPN)).await {
-            Ok(r) => r.map_err(io::Error::other),
+            Ok(r) => r.map_err(foreign),
             Err(_) => Err(io::Error::other(ts!("máy đó không trả lời, có thể đang tắt hoặc mất mạng", "that machine does not answer, it may be off or offline", "对方机器无响应，可能已关机或断网"))),
         }
     }
 
     pub(super) async fn request(&self, addr: EndpointAddr, relay: &str, r: &Request) -> io::Result<(Connection, SendStream, RecvStream)> {
         let conn = self.connect(addr, relay).await?;
-        let (mut tx, rx) = conn.open_bi().await.map_err(io::Error::other)?;
+        let (mut tx, rx) = conn.open_bi().await.map_err(foreign)?;
         write_frame(&mut tx, &Frame::message(r)).await?;
         Ok((conn, tx, rx))
     }
@@ -244,9 +244,9 @@ impl Client {
     }
 }
 
-fn devices(r: Reply) -> Result<(String, Rights, Setups), String> {
+pub(super) fn devices(r: Reply) -> Result<(String, Rights, Setups), String> {
     match r {
-        Reply::Devices { name, devices, setups } => Ok((clean_name(&name), devices, checked(setups))),
+        Reply::Devices { name, devices, setups } => Ok((clean_name(&name), known(devices), checked(setups))),
         Reply::Refused { why } => Err(why.text().into()),
         _ => Err(Refusal::Other.text().into()),
     }
@@ -340,7 +340,7 @@ async fn session(client: &Client, cfg: &Remote, instance: u64, shared: &Shared, 
     let request = Request::Open { device: cfg.device.clone(), instance, view: cfg.view };
     let (conn, mut tx, mut rx) = client.request(m.addr.clone(), &m.relay, &request).await?;
     let (access, gap) = match timeout(CONNECT_TIME, read_message(&mut rx)).await.map_err(io::Error::other)?? {
-        Reply::Opened { access, gap_ms } => (access, Duration::from_millis(gap_ms)),
+        Reply::Opened { access, gap_ms } => (access, Duration::from_millis(gap_ms.min(1000))),
         Reply::Refused { why } => return Err(io::Error::other(why.text())),
         _ => return Err(io::Error::other(Refusal::Other.text())),
     };
@@ -386,6 +386,8 @@ async fn session(client: &Client, cfg: &Remote, instance: u64, shared: &Shared, 
                     }
                     ToClient::Role { control: mine, controller, asking } => {
                         control.store(mine, Relaxed);
+                        let controller = controller.map(|c| clean_name(&c));
+                        let asking = asking.iter().take(20).map(|a| clean_name(a)).collect();
                         {
                             let mut s = shared.status.lock().unwrap();
                             (s.control, s.controller, s.asking) = (mine, controller.clone(), asking);
@@ -514,7 +516,7 @@ async fn session(client: &Client, cfg: &Remote, instance: u64, shared: &Shared, 
     conn.close(0u32.into(), b"");
     if let Err(e) = end {
         // Máy kia thu hồi quyền thì lần nối sau sẽ nói rõ.
-        let why = reason.map_or(e.to_string(), |r| r.to_string());
+        let why = reason.map_or(e.to_string(), |r| one_line(&r.to_string()));
         hub.log.send(LogEvent::Error(tr!("Mất {place}: {why}", "Lost {place}: {why}", "{place} 已断开：{why}")));
     }
     Ok(())

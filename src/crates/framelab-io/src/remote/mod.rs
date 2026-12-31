@@ -13,7 +13,7 @@ pub mod usb;
 #[cfg(test)]
 mod tests;
 
-use framelab_core::{tr, ts};
+use framelab_core::{one_line, tr, ts};
 use data_encoding::BASE64URL_NOPAD;
 use iroh::endpoint::{QuicTransportConfig, RecvStream, SendStream, presets};
 use iroh::{Endpoint, EndpointAddr, EndpointId, RelayMode, RelayUrl, SecretKey};
@@ -185,20 +185,20 @@ async fn write_frame(tx: &mut SendStream, f: &Frame) -> io::Result<()> {
         out.push(tag);
         out.extend((part.len() as u32).to_be_bytes());
         out.extend(part);
-        tx.write_all(&out).await.map_err(io::Error::other)?;
+        tx.write_all(&out).await.map_err(foreign)?;
     }
     Ok(())
 }
 
 async fn read_frame(rx: &mut RecvStream, max: usize) -> io::Result<Frame> {
     let mut head = [0; 5];
-    rx.read_exact(&mut head).await.map_err(io::Error::other)?;
+    rx.read_exact(&mut head).await.map_err(foreign)?;
     let n = u32::from_be_bytes([head[1], head[2], head[3], head[4]]) as usize;
     if n > max {
         return Err(io::Error::other(ts!("bản tin quá dài", "message too long", "消息过长")));
     }
     let mut body = vec![0; n];
-    rx.read_exact(&mut body).await.map_err(io::Error::other)?;
+    rx.read_exact(&mut body).await.map_err(foreign)?;
     match head[0] {
         0 => Ok(Frame::Data(body)),
         1 => Ok(Frame::Seen(body)),
@@ -215,7 +215,12 @@ async fn read_message<T: DeserializeOwned>(rx: &mut RecvStream) -> io::Result<T>
 }
 
 fn parse<T: DeserializeOwned>(b: &[u8]) -> io::Result<T> {
-    serde_json::from_slice(b).map_err(io::Error::other)
+    serde_json::from_slice(b).map_err(foreign)
+}
+
+/// Lỗi có thể chứa chữ của máy khác, như lý do đóng kết nối.
+fn foreign(e: impl std::fmt::Display) -> io::Error {
+    io::Error::other(one_line(&e.to_string()))
 }
 
 /// Nội dung mã mời: địa chỉ, chuỗi bí mật dùng một lần, và phần để người nhận đọc trước.
@@ -255,8 +260,9 @@ impl Invite {
         let raw = BASE64URL_NOPAD.decode(code.strip_prefix(INVITE_PREFIX).ok_or_else(bad)?.as_bytes()).map_err(|_| bad())?;
         let mut invite: Self = serde_json::from_slice(&raw).map_err(|_| bad())?;
         invite.name = clean_name(&invite.name);
+        invite.devices = known(invite.devices);
         invite.setups = checked(invite.setups);
-        check_relay(&invite.relay)?;
+        check_relay(&invite.relay).map_err(|_| bad())?;
         Ok(invite)
     }
 
@@ -265,8 +271,13 @@ impl Invite {
     }
 }
 
+/// Bỏ thiết bị có tên mà máy chia sẻ không bao giờ đặt được, xem `Config::check`.
+fn known<T>(devices: BTreeMap<String, T>) -> BTreeMap<String, T> {
+    devices.into_iter().filter(|(d, _)| clean_name(d) == *d).collect()
+}
+
 fn checked(s: Setups) -> Setups {
-    s.into_iter().map(|(d, s)| (d, s.checked())).collect()
+    known(s).into_iter().map(|(d, s)| (d, s.checked())).collect()
 }
 
 /// Tên do máy khác gửi tới: bỏ ký tự điều khiển, để không giả được dòng trên màn hình.
@@ -408,7 +419,7 @@ fn definition(mut device: serde_json::Value) -> Result<serde_json::Value, String
     whole["name"] = "x".into();
     whole["transport"] = serde_json::json!({ "type": "tcpServer", "listen": "127.0.0.1:0" });
     let project = serde_json::json!({ "schemaVersion": 1, "devices": [whole] });
-    framelab_core::load(&project.to_string()).map_err(|e| bad(e.join("\n")))?;
+    framelab_core::load(&project.to_string()).map_err(|e| bad(e.iter().map(|e| one_line(e)).collect::<Vec<_>>().join("\n")))?;
     Ok(device)
 }
 

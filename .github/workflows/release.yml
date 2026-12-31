@@ -1,12 +1,17 @@
 # Đẩy tag v<phiên bản> thì kiểm tra, đóng gói, ký và phát hành. Cần secret FRAMELAB_SIGNING_KEY (xem src/release/key.mjs).
+#
+# Job build chạy mã của hàng trăm thư viện, nên không có khoá ký và không có quyền ghi. Job release có cả hai,
+# nên chỉ chạy mã trong repo này trên file zip nhận được. Action được gọi theo mã commit, vì nhãn đổi được.
+# Chạy tay thì chỉ build, để thử quy trình mà không phát hành.
 name: Release
 on:
   push:
     tags: ["v*"]
+  workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
 jobs:
-  release:
+  build:
     runs-on: windows-latest
     timeout-minutes: 90
     defaults:
@@ -14,15 +19,15 @@ jobs:
         shell: bash
         working-directory: src
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
         with:
           node-version: 22
-      - name: Check the version and the signing key
-        env:
-          KEY: ${{ secrets.FRAMELAB_SIGNING_KEY }}
+      - name: Check the version
+        if: github.ref_type == 'tag'
         run: |
-          [ -n "$KEY" ] || { echo "::error::Add the repository secret FRAMELAB_SIGNING_KEY"; exit 1; }
           grep -qx "version = \"${GITHUB_REF_NAME#v}\"" Cargo.toml || { echo "::error::The tag does not match the version in src/Cargo.toml"; exit 1; }
       - run: rustup toolchain install 1.99.1 --profile minimal --component clippy && rustup default 1.99.1
       - run: node app/ui/build.mjs
@@ -34,16 +39,43 @@ jobs:
             grep -A2 "panicked at" test.log | sed 's/^/::error::/'
             exit 1
           fi
-      - name: Package and sign
+      - name: Package
+        run: node release/make.mjs
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: packages
+          path: C:\temp_build\framelab-release\FrameLab-*.zip
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 3
+  release:
+    needs: build
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@634f93cb2916e3fdff6788551b99b062d0335ce0 # v5.0.0
+        with:
+          name: packages
+          path: packages
+      - name: Sign
         env:
           FRAMELAB_SIGNING_KEY: ${{ secrets.FRAMELAB_SIGNING_KEY }}
-        run: node release/make.mjs
+        run: node src/release/sign.mjs packages
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          node -e 'const n=require("./release/notes.json");console.log([n.en,n.vi,n.zh].map(l=>l.map(x=>"- "+x).join("\n")).join("\n\n"))' > notes.md
-          cd /c/temp_build/framelab-release
+          node -e 'const n=require("./src/release/notes.json");console.log([n.en,n.vi,n.zh].map(l=>l.map(x=>"- "+x).join("\n")).join("\n\n"))' > notes.md
           V="${GITHUB_REF_NAME#v}"
-          gh release create "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --title "FrameLab $V" --notes-file "$GITHUB_WORKSPACE/src/notes.md" \
+          cd packages
+          gh release create "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --title "FrameLab $V" --notes-file ../notes.md \
             "FrameLab-$V-x64.zip" "FrameLab-$V-x64-full.zip" update.json update.json.sig

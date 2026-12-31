@@ -3,7 +3,7 @@
 use crate::{tr, ts};
 use crate::codec::{BitPart, Checksum, Condition, Field, Kind as FieldKind, Num};
 use crate::command::{self, CommandSet, parse_range};
-use crate::config::{self as raw, FieldKind as RawKind, Scope, Transport};
+use crate::config::{self as raw, FieldKind as RawKind, Scope, Transport, check_length, check_time};
 use crate::modbus::{Modbus, Register};
 use crate::frame::{Framing, Kind as FrameKind};
 use crate::value::{Operand, Value, parse_hex};
@@ -177,7 +177,7 @@ impl Compiler {
 
     fn device(&mut self, d: raw::Device) -> Option<Device> {
         self.check("transport", d.transport.validate());
-        let framing = framing(d.framing);
+        let framing = framing(d.framing).and_then(limited);
         let framing = self.check("framing", framing);
         let variables = self.variables("variables", &d.variables);
         let session_variables = self.variables("sessionVariables", &d.session_variables);
@@ -303,6 +303,8 @@ impl Compiler {
                     let f = field(f, i, &index);
                     out.extend(self.check(&path, f));
                 }
+                let total = out.iter().filter_map(|f| f.kind.width()).fold(0, usize::saturating_add);
+                self.check(path, check_length(ts!("tổng độ dài các trường", "the total length of the fields", "字段总长度"), Some(total)))?;
                 (out.len() == count).then_some(Body::Fields(out))
             }
             raw::MessageKind::CommandList => {
@@ -316,10 +318,10 @@ impl Compiler {
                 let mut parameters = IndexMap::new();
                 for (name, p) in params {
                     let path = format!("{path}.parameters.{name}");
-                    if name.chars().count() != syntax.tag_length + syntax.name_length {
+                    if name.chars().count() != syntax.tag_length.saturating_add(syntax.name_length) {
                         self.errors.push(tr!(
                             "{path}: tên phải dài {} ký tự (tagLength + nameLength)", "{path}: the name must be {} characters long (tagLength + nameLength)", "{path}: 名称长度必须为 {} 个字符（tagLength + nameLength）",
-                            syntax.tag_length + syntax.name_length
+                            syntax.tag_length.saturating_add(syntax.name_length)
                         ));
                     }
                     match self.check(&path, parameter(p)) {
@@ -435,6 +437,18 @@ fn framing(f: raw::Framing) -> Result<Framing, String> {
     })
 }
 
+fn limited(f: Framing) -> Result<Framing, String> {
+    match f.kind {
+        FrameKind::Fixed { length } => check_length("length", Some(length))?,
+        FrameKind::StartEnd { trailer, .. } => check_length("trailer", Some(trailer))?,
+        FrameKind::Idle { gap_ms } => check_time("gapMs", Some(gap_ms))?,
+        _ => {}
+    }
+    check_length("maxLength", Some(f.max_length))?;
+    check_time("timeoutMs", f.timeout_ms)?;
+    Ok(f)
+}
+
 fn field(f: raw::Field, i: usize, names: &[Option<String>]) -> Result<Field, String> {
     use RawKind::*;
     let allowed: &[&str] = match (&f.constant, f.kind) {
@@ -478,6 +492,7 @@ fn field(f: raw::Field, i: usize, names: &[Option<String>]) -> Result<Field, Str
         return Err(tr!("loại trường này không dùng '{name}'", "this field type does not use '{name}'", "此字段类型不使用 '{name}'"));
     }
 
+    check_length("length", f.length)?;
     let endian = f.endian.unwrap_or_default();
     let ascii_hex = f.ascii_hex.unwrap_or(false);
     let size = |sizes: &[usize]| {
@@ -509,7 +524,10 @@ fn field(f: raw::Field, i: usize, names: &[Option<String>]) -> Result<Field, Str
         Some(Bcd) => FieldKind::Bcd { size: size(&[1, 2, 3, 4, 5, 6, 7, 8])? },
         Some(AsciiNumber) => FieldKind::AsciiNumber {
             width: f.width.filter(|w| (1..=64).contains(w)).ok_or(ts!("width phải từ 1 đến 64", "width must be from 1 to 64", "width 必须为 1 到 64"))?,
-            decimals: f.decimals.unwrap_or(0),
+            decimals: match f.decimals.unwrap_or(0) {
+                d @ 0..=64 => d,
+                _ => return Err(ts!("decimals tối đa là 64", "decimals can be at most 64", "decimals 最大为 64").into()),
+            },
             pad: pad(b' ')?,
         },
         Some(String) => FieldKind::Text { length: f.length, pad: pad(b' ')? },
@@ -751,6 +769,8 @@ fn transition(
     if e.after_ms == Some(0) || e.every_ms == Some(0) {
         return Err(ts!("afterMs và everyMs phải lớn hơn 0", "afterMs and everyMs must be greater than 0", "afterMs 和 everyMs 必须大于 0").into());
     }
+    check_time("event.afterMs", e.after_ms)?;
+    check_time("event.everyMs", e.every_ms)?;
     events.extend(e.after_ms.map(Event::After));
     events.extend(e.every_ms.map(Event::Every));
     events.extend(e.button.map(Event::Button));
@@ -797,6 +817,7 @@ fn action(a: raw::Action, scoped: &Scoped) -> Result<Action, String> {
     if let Some(h) = a.send_raw {
         out.push(Action::SendRaw { bytes: parse_hex(&h)?, to_all: a.to_all });
     }
+    check_time("delayMs", a.delay_ms)?;
     out.extend(a.delay_ms.map(Action::Delay));
     if let Some(m) = a.assign {
         out.push(Action::Assign(scoped.assignments(&m)?));

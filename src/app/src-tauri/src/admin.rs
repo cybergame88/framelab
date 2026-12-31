@@ -5,7 +5,7 @@
 
 use framelab_core::{tr, ts};
 use framelab_io::manage::{self, Refusal};
-use framelab_io::usbipd;
+use framelab_io::{system, usbipd};
 use sha2::{Digest, Sha256};
 use std::ffi::OsString;
 use std::fs::File;
@@ -17,6 +17,7 @@ use std::process::Command;
 use windows_sys::Win32::Foundation::{CloseHandle, ERROR_CANCELLED, GetLastError};
 use windows_sys::Win32::Storage::FileSystem::FILE_SHARE_READ;
 use windows_sys::Win32::System::Com::{COINIT_APARTMENTTHREADED, COINIT_DISABLE_OLE1DDE, CoInitializeEx, CoUninitialize};
+use windows_sys::Win32::System::LibraryLoader::{LOAD_LIBRARY_SEARCH_SYSTEM32, SetDefaultDllDirectories};
 use windows_sys::Win32::System::Threading::{GetExitCodeProcess, INFINITE, WaitForSingleObject};
 use windows_sys::Win32::UI::Shell::{SEE_MASK_NOASYNC, SEE_MASK_NOCLOSEPROCESS, SHELLEXECUTEINFOW, ShellExecuteExW};
 
@@ -79,6 +80,10 @@ fn original(path: &Path, sha256: &str) -> Result<File, i32> {
 
 /// Phần chạy với quyền quản trị.
 pub fn run(args: impl Iterator<Item = String>) -> i32 {
+    // Thư mục của ứng dụng thường ai cũng ghi được, nên không nạp thêm DLL nào từ đó. DLL nạp lúc khởi động
+    // thì do cờ liên kết trong build.rs lo.
+    // SAFETY: không có tham số con trỏ.
+    unsafe { SetDefaultDllDirectories(LOAD_LIBRARY_SEARCH_SYSTEM32) };
     let args: Vec<String> = args.collect();
     match args.first().map(String::as_str) {
         Some("install") => install(),
@@ -118,8 +123,7 @@ fn hidden(exe: &Path) -> Command {
 
 /// Tắt quy tắc `usbipd` của tường lửa, thứ cho cả mạng nội bộ nối vào cổng 3240. Không có quy tắc thì cũng là đã đóng.
 fn close_port() -> bool {
-    let system = std::env::var_os("SystemRoot").map_or_else(|| PathBuf::from(r"C:\Windows"), PathBuf::from);
-    let netsh = |args: &[&str]| hidden(&system.join(r"System32\netsh.exe")).args(["advfirewall", "firewall"]).args(args).stdout(std::process::Stdio::null()).status().is_ok_and(|s| s.success());
+    let netsh = |args: &[&str]| hidden(&system::system32().join("netsh.exe")).args(["advfirewall", "firewall"]).args(args).stdout(std::process::Stdio::null()).status().is_ok_and(|s| s.success());
     !netsh(&["show", "rule", "name=usbipd"]) || netsh(&["set", "rule", "name=usbipd", "new", "enable=no"])
 }
 
@@ -149,9 +153,8 @@ fn old_driver(install: bool) -> i32 {
             Err(code) => return code,
         }
     }
-    let system = std::env::var_os("SystemRoot").map_or_else(|| PathBuf::from(r"C:\Windows"), PathBuf::from);
     // Loại UDE là loại được tác giả ưu tiên, nhưng cần phần này của Windows.
-    let kind = if system.join(r"System32\drivers\udecx.sys").is_file() { "-u" } else { "-w" };
+    let kind = if system::system32().join(r"drivers\udecx.sys").is_file() { "-u" } else { "-w" };
     let args: &[&str] = if install { &["install", kind] } else { &["uninstall"] };
     match hidden(&tool).args(args).status().ok().and_then(|s| s.code()) {
         Some(0) => 0,

@@ -23,7 +23,7 @@ fn use_bundled(dir: &Path) -> bool {
     // Windows 10 cần quyền đọc này để tiến trình trong sandbox của WebView2 chạy được:
     // https://learn.microsoft.com/microsoft-edge/webview2/concepts/distribution
     let grants = ["/grant", "*S-1-15-2-1:(OI)(CI)(RX)", "/grant", "*S-1-15-2-2:(OI)(CI)(RX)"];
-    let _ = Command::new("icacls").arg(dir).args(grants).creation_flags(CREATE_NO_WINDOW).output();
+    let _ = Command::new(framelab_io::system::system32().join("icacls.exe")).arg(dir).args(grants).creation_flags(CREATE_NO_WINDOW).output();
     // SAFETY: gọi ở đầu `main`, chưa có luồng nào khác.
     unsafe { std::env::set_var("WEBVIEW2_BROWSER_EXECUTABLE_FOLDER", dir) };
     present()

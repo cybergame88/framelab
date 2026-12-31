@@ -16,4 +16,4 @@ pub mod value;
 pub use engine::{ConnId, Engine, Input, LogEvent, Output};
 pub use fault::Fault;
 pub use model::{Device, Project, load};
-pub use value::Value;
+pub use value::{Value, one_line};

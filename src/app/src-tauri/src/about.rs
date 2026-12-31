@@ -77,5 +77,5 @@ pub async fn open_folder(data: bool) -> Result<()> {
     if !dir.is_dir() {
         return Err(tr!("Chưa có thư mục {}", "The folder {} does not exist yet", "文件夹 {} 尚不存在", dir.display()));
     }
-    Command::new("explorer.exe").arg(&dir).spawn().map(drop).map_err(|e| e.to_string())
+    Command::new(framelab_io::system::windows().join("explorer.exe")).arg(&dir).spawn().map(drop).map_err(|e| e.to_string())
 }

@@ -54,4 +54,4 @@ Contributions are released under the Apache-2.0 license of the project.
 2. Describe what is new in `src/release/notes.json` and in the [changelog](CHANGELOG.md).
 3. Push the tag `v<version>`. GitHub Actions tests, packages, signs and publishes it.
 
-Updates are signed with the key in the secret `FRAMELAB_SIGNING_KEY`, see [key.mjs](../../src/release/key.mjs).
+Updates are signed with the key in the secret `FRAMELAB_SIGNING_KEY`, see [key.mjs](../../src/release/key.mjs). The build never sees this key: [make.mjs](../../src/release/make.mjs) packages, then [sign.mjs](../../src/release/sign.mjs) signs in a separate job. Running the Release workflow by hand on GitHub only builds and publishes nothing.

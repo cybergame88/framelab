@@ -2,14 +2,13 @@
 // Kết quả trong C:\temp_build\framelab-release:
 //   FrameLab-<phiên bản>-x64-full.zip   kèm WebView2, chạy ngay trên mọi máy Windows 10/11
 //   FrameLab-<phiên bản>-x64.zip        gói nhẹ, cho máy đã có WebView2, cũng là gói mà ứng dụng tự tải khi cập nhật
-//   update.json, update.json.sig        thông tin bản cập nhật và chữ ký, chỉ có khi máy này có khoá ký (xem key.mjs)
+// Muốn ứng dụng tự cập nhật được từ gói này thì ký nó bằng sign.mjs. File này không đụng tới khoá ký.
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { signer } from "./key.mjs";
 import { com0com } from "./com0com.mjs";
 import { oldDriver } from "./usbip-win/build.mjs";
 
@@ -29,6 +28,7 @@ const run = (cmd, args, env = {}) => execFileSync(cmd, args, { cwd: src, stdio: 
 // Hai biến này chỉ dành cho bài kiểm tra cập nhật, không được lọt vào bản phát hành.
 delete process.env.FRAMELAB_TEST_UPDATE_BASE;
 delete process.env.FRAMELAB_TEST_UPDATE_KEY;
+if (process.env.FRAMELAB_SIGNING_KEY) throw new Error("không đặt khoá ký lúc build: mọi thư viện được biên dịch đều đọc được nó. Bỏ FRAMELAB_SIGNING_KEY, ký sau bằng sign.mjs");
 
 // Không để tên người dùng và đường dẫn của máy build nằm trong file exe.
 const home = process.env.CARGO_HOME ?? join(homedir(), ".cargo");
@@ -40,7 +40,7 @@ const meta = JSON.parse(execFileSync("cargo", ["metadata", "--format-version=1",
 const packages = new Map(meta.packages.map((p) => [p.id, p]));
 const nodes = new Map(meta.resolve.nodes.map((n) => [n.id, n]));
 const version = meta.packages.find((p) => p.name === "framelab-app").version;
-const { version: described, ...news } = JSON.parse(readFileSync(join(here, "notes.json"), "utf8"));
+const { version: described } = JSON.parse(readFileSync(join(here, "notes.json"), "utf8"));
 if (described !== version) throw new Error(`notes.json đang viết cho bản ${described}, cần sửa cho bản ${version}`);
 
 /** Thư viện có trong sản phẩm, kèm nguyên văn giấy phép. */
@@ -157,15 +157,3 @@ renameSync(join(unpacked, readdirSync(unpacked)[0]), join(dir, "webview2", "runt
 rmSync(unpacked, { recursive: true, force: true });
 pack("-full");
 rmSync(dir, { recursive: true, force: true }); // đã nằm trong hai file zip
-
-const key = signer();
-if (key) {
-  if (!readFileSync(join(src, "crates/framelab-io/src/update.rs"), "utf8").includes(`"${key.publicKey}"`)) throw new Error("khoá ký không khớp với khoá công khai trong update.rs");
-  const file = `${name}.zip`;
-  const zip = readFileSync(join(out, file));
-  const manifest = Buffer.from(JSON.stringify({ version, file, size: zip.length, sha256: sha256(zip), notes: news }, null, 2));
-  writeFileSync(join(out, "update.json"), manifest);
-  writeFileSync(join(out, "update.json.sig"), key.sign(manifest));
-  console.log(`đã ký thông tin cập nhật cho ${version}`);
-} else if (process.env.CI) throw new Error("thiếu khoá ký: thêm secret FRAMELAB_SIGNING_KEY");
-else console.warn("không có khoá ký nên không tạo update.json");

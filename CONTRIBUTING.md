@@ -53,4 +53,4 @@ Bài kiểm tra tự cập nhật chạy riêng: `node e2e/update.mjs` trong `C:
 2. Viết điểm mới vào `src/release/notes.json` và [Thay đổi](CHANGELOG.md).
 3. Đẩy tag `v<phiên bản>`. GitHub Actions kiểm tra, đóng gói, ký và phát hành.
 
-Bản cập nhật được ký bằng khoá trong secret `FRAMELAB_SIGNING_KEY`, xem [key.mjs](src/release/key.mjs).
+Bản cập nhật được ký bằng khoá trong secret `FRAMELAB_SIGNING_KEY`, xem [key.mjs](src/release/key.mjs). Phần build không được thấy khoá này: [make.mjs](src/release/make.mjs) đóng gói, rồi [sign.mjs](src/release/sign.mjs) mới ký, ở một job riêng. Chạy tay quy trình Release trên GitHub thì chỉ build thử, không phát hành.

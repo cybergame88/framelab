@@ -2,7 +2,7 @@
 //!
 //! usbipd-win là chương trình riêng (GPL-3.0) do người dùng tự cài; ở đây chỉ gọi nó.
 
-use crate::names;
+use crate::{names, system};
 use framelab_core::{tr, ts};
 use serde::{Deserialize, Serialize};
 use std::io;
@@ -27,8 +27,7 @@ impl Default for Usbipd {
 }
 
 pub fn installed_exe() -> PathBuf {
-    let programs = std::env::var_os("ProgramFiles").unwrap_or(r"C:\Program Files".into());
-    PathBuf::from(programs).join(r"usbipd-win\usbipd.exe")
+    system::programs().join(r"usbipd-win\usbipd.exe")
 }
 
 /// Loại thiết bị mà tách nhầm thì máy khó dùng tiếp hoặc mất dữ liệu.

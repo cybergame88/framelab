@@ -350,3 +350,29 @@ fn preview_decodes_pasted_bytes() {
     let got = decode(&device(EM27), &cmd("#SCNENA0"));
     assert!(matches!(&got[0], Decoded::Message { reply: Some(r), .. } if *r == ok("#SCNENA0")));
 }
+
+/// Lỗi tạo từ giao diện hay dòng lệnh không đi qua bước kiểm tra project.
+#[test]
+fn endless_delays_do_not_overflow() {
+    let json = r#"{"schemaVersion":1,"devices":[{"name":"x","transport":{"type":"tcpServer","listen":"127.0.0.1:0"},"framing":{"type":"raw"},
+        "flow":{"initial":"a","states":{"a":{}}}}]}"#;
+    let mut e = Engine::new(std::sync::Arc::new(load(json).unwrap().devices.remove(0)));
+    e.handle(5, Input::Connected(1, "pm".into()));
+    for fault in [Fault::Delay { ms: u64::MAX }, Fault::Fragment { gap_ms: u64::MAX }] {
+        e.handle(5, Input::Fault(Some(fault), None));
+        e.handle(5, Input::SendRaw(b"abc"));
+    }
+    assert!(e.next_deadline().is_none_or(|d| d > 5));
+    assert!(e.handle(1000, Input::Tick).is_empty());
+}
+
+/// Chữ do máy khác gửi không điều khiển được màn hình dòng lệnh, và không giả được dòng log khác.
+#[test]
+fn log_lines_carry_no_control_characters() {
+    let fields = vec![("a".into(), framelab_core::Value::Text("\u{1b}[2J\r\nLỖI giả\u{9b}".into()))];
+    let line = LogEvent::Decoded { message: "m".into(), fields }.to_string();
+    assert!(!line.contains(char::is_control), "{line:?}");
+    assert!(line.contains("LỖI giả"));
+    let note = LogEvent::Note("một\nhai\u{1b}[2J".into()).to_string();
+    assert!(note.contains("một\nhai") && !note.contains('\u{1b}'));
+}
