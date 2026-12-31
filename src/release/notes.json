@@ -1,21 +1,27 @@
 {
-  "version": "0.8.1",
+  "version": "0.9.0",
   "vi": [
-    "Bảo mật: project, plugin hoặc cấu hình nhận từ máy khác có thời gian hay độ dài quá lớn bị từ chối, kèm chỗ sai, thay vì làm FrameLab treo hoặc tắt. Mức tối đa là 30 ngày và 1 MiB.",
-    "Bảo mật: các chương trình của FrameLab chỉ nạp thư viện của Windows từ thư mục hệ thống, và phần chạy với quyền quản trị không còn dựa vào biến môi trường để tìm chương trình.",
-    "Bảo mật: tên và lời nhắn nhận từ máy khác được lọc ký tự điều khiển trước khi hiện ra hoặc ghi vào nhật ký.",
-    "Bảo mật: bản phát hành được ký ở một bước riêng, tách khỏi bước build."
+    "Bảo mật: bàn phím, chuột, ổ đĩa, card mạng và Bluetooth ở máy khác bị chặn trước khi Windows dùng được, tới khi bạn đồng ý. Mỗi thiết bị chỉ hỏi một lần; máy quét mã vạch kiểu bàn phím cũng được hỏi. Lần đầu cắm một thiết bị USB ở máy khác thì FrameLab nhắc trước.",
+    "Bảo mật: khi chia sẻ thiết bị USB, FrameLab chặn cổng 3240 của usbipd-win bằng quy tắc tường lửa riêng và kiểm tra lại mỗi lần. Windows có thể hỏi quyền quản trị thêm một lần sau khi cập nhật. Trong lúc bị chặn, WSL không dùng được usbipd-win; trả hết thiết bị về Windows thì bỏ chặn.",
+    "FrameLab báo khi tường lửa của Windows đang tắt, và nhắc khi đã dừng chia sẻ mà thiết bị USB chưa được trả về Windows.",
+    "Bảo mật: máy chưa ghép nối chỉ giữ được rất ít kết nối và bộ nhớ. Mỗi thiết bị TCP nhận tối đa 64 kết nối cùng lúc, và khung dài tới từng byte không còn làm chậm máy.",
+    "Bảo mật: project không ghi được vào đường dẫn mạng, và tên cổng COM không được là đường dẫn. File ghi lưu lượng nằm ngoài thư mục project thì ứng dụng hỏi một lần trước khi ghi.",
+    "Nhắc tải lại gói đầy đủ khi WebView2 kèm trong gói đã quá sáu tháng tuổi."
   ],
   "en": [
-    "Security: projects, plugins and settings received from another machine are refused when a time or length is too large, with the place of the mistake, instead of freezing or closing FrameLab. The limits are 30 days and 1 MiB.",
-    "Security: FrameLab programs load Windows libraries only from the system folder, and the part that runs as administrator no longer relies on environment variables to find programs.",
-    "Security: control characters are removed from names and messages received from other machines before they are shown or logged.",
-    "Security: releases are signed in a separate step, apart from the build."
+    "Security: keyboards, mice, disks, network and Bluetooth adapters on another machine are blocked before Windows can use them, until you agree. Each device is asked about only once; barcode scanners that act as keyboards are asked about too. FrameLab also warns before you plug in a USB device from another machine for the first time.",
+    "Security: when USB devices are shared, FrameLab blocks usbipd-win's port 3240 with its own firewall rule and checks it every time. Windows may ask for administrator rights once more after this update. While it is blocked, WSL cannot use usbipd-win; the block is removed when every device has been returned to Windows.",
+    "FrameLab tells you when the Windows firewall is off, and reminds you when sharing has stopped but a USB device has not been returned to Windows.",
+    "Security: machines that are not paired can hold only a few connections and little memory. Each TCP device accepts at most 64 connections at a time, and long frames arriving byte by byte no longer slow the computer down.",
+    "Security: projects cannot record to network paths, and a COM port name cannot be a path. When a recording file is outside the project folder, the application asks once before writing.",
+    "A reminder to download the full package again when its bundled WebView2 is more than six months old."
   ],
   "zh": [
-    "安全：来自其他机器的项目、插件或配置中，如果时间或长度过大，FrameLab 会拒绝并指出错误位置，而不再卡死或退出。上限为 30 天和 1 MiB。",
-    "安全：FrameLab 的程序只从系统文件夹加载 Windows 库，以管理员身份运行的部分不再依赖环境变量来查找程序。",
-    "安全：来自其他机器的名称和消息在显示或写入日志之前会去除控制字符。",
-    "安全：发布包在独立步骤中签名，与构建分开。"
+    "安全：其他机器上的键盘、鼠标、磁盘、网卡和蓝牙适配器在 Windows 能够使用之前会被阻止，直到您同意。每个设备只询问一次；以键盘方式工作的条码扫描器也会询问。首次插入其他机器上的 USB 设备时，FrameLab 会先提醒。",
+    "安全：共享 USB 设备时，FrameLab 使用自己的防火墙规则阻止 usbipd-win 的 3240 端口，并在每次共享时重新检查。更新后 Windows 可能会再请求一次管理员权限。阻止期间 WSL 无法使用 usbipd-win；所有设备归还给 Windows 后解除阻止。",
+    "当 Windows 防火墙关闭时，FrameLab 会提示；停止共享但 USB 设备尚未归还给 Windows 时，也会提醒。",
+    "安全：未配对的机器只能占用很少的连接和内存。每个 TCP 设备最多同时接受 64 个连接，逐字节到达的长帧不再拖慢电脑。",
+    "安全：项目不能录制到网络路径，串口名也不能是路径。录制文件位于项目文件夹之外时，应用程序会在写入前询问一次。",
+    "当完整包自带的 WebView2 超过六个月时，提醒重新下载完整包。"
   ]
 }

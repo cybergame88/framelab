@@ -2,6 +2,15 @@
 
 **Tiếng Việt** | [English](docs/en/CHANGELOG.md) | [简体中文](docs/zh-CN/CHANGELOG.md)
 
+## 0.9.0 (2026-12-31)
+
+- Bảo mật: bàn phím, chuột, ổ đĩa, card mạng và Bluetooth ở máy khác bị chặn trước khi Windows dùng được, tới khi bạn đồng ý. Mỗi thiết bị chỉ hỏi một lần; máy quét mã vạch kiểu bàn phím cũng được hỏi. Lần đầu cắm một thiết bị USB ở máy khác thì FrameLab nhắc trước.
+- Bảo mật: khi chia sẻ thiết bị USB, FrameLab chặn cổng 3240 của usbipd-win bằng quy tắc tường lửa riêng và kiểm tra lại mỗi lần. Windows có thể hỏi quyền quản trị thêm một lần sau khi cập nhật. Trong lúc bị chặn, WSL không dùng được usbipd-win; trả hết thiết bị về Windows thì bỏ chặn.
+- FrameLab báo khi tường lửa của Windows đang tắt, và nhắc khi đã dừng chia sẻ mà thiết bị USB chưa được trả về Windows.
+- Bảo mật: máy chưa ghép nối chỉ giữ được rất ít kết nối và bộ nhớ. Mỗi thiết bị TCP nhận tối đa 64 kết nối cùng lúc, và khung dài tới từng byte không còn làm chậm máy.
+- Bảo mật: project không ghi được vào đường dẫn mạng, và tên cổng COM không được là đường dẫn. File ghi lưu lượng nằm ngoài thư mục project thì ứng dụng hỏi một lần trước khi ghi.
+- Nhắc tải lại gói đầy đủ khi WebView2 kèm trong gói đã quá sáu tháng tuổi.
+
 ## 0.8.1 (2026-12-31)
 
 - Bảo mật: project, plugin hoặc cấu hình nhận từ máy khác có thời gian hay độ dài quá lớn bị từ chối, kèm chỗ sai, thay vì làm FrameLab treo hoặc tắt. Mức tối đa là 30 ngày và 1 MiB.

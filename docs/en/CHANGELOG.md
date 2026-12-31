@@ -2,6 +2,15 @@
 
 [Tiếng Việt](../../CHANGELOG.md) | **English** | [简体中文](../zh-CN/CHANGELOG.md)
 
+## 0.9.0 (2026-12-31)
+
+- Security: keyboards, mice, disks, network and Bluetooth adapters on another machine are blocked before Windows can use them, until you agree. Each device is asked about only once; barcode scanners that act as keyboards are asked about too. FrameLab also warns before you plug in a USB device from another machine for the first time.
+- Security: when USB devices are shared, FrameLab blocks usbipd-win's port 3240 with its own firewall rule and checks it every time. Windows may ask for administrator rights once more after this update. While it is blocked, WSL cannot use usbipd-win; the block is removed when every device has been returned to Windows.
+- FrameLab tells you when the Windows firewall is off, and reminds you when sharing has stopped but a USB device has not been returned to Windows.
+- Security: machines that are not paired can hold only a few connections and little memory. Each TCP device accepts at most 64 connections at a time, and long frames arriving byte by byte no longer slow the computer down.
+- Security: projects cannot record to network paths, and a COM port name cannot be a path. When a recording file is outside the project folder, the application asks once before writing.
+- A reminder to download the full package again when its bundled WebView2 is more than six months old.
+
 ## 0.8.1 (2026-12-31)
 
 - Security: projects, plugins and settings received from another machine are refused when a time or length is too large, with the place of the mistake, instead of freezing or closing FrameLab. The limits are 30 days and 1 MiB.
