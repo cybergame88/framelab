@@ -69,6 +69,10 @@ pub enum Item {
 pub struct Decoder {
     framing: Framing,
     buf: Vec<u8>,
+    /// Phần đầu của `buf` đã dò mà chưa thấy hết khung, để byte tới sau không phải dò lại từ đầu.
+    seen: usize,
+    /// Nội dung khung đã bỏ ký tự thoát, ứng với `seen`. Chỉ dùng cho StartEnd.
+    body: Vec<u8>,
     last_rx: u64,
 }
 
@@ -80,7 +84,7 @@ enum Step {
 
 impl Decoder {
     pub fn new(framing: Framing) -> Self {
-        Self { framing, buf: Vec::new(), last_rx: 0 }
+        Self { framing, buf: Vec::new(), seen: 0, body: Vec::new(), last_rx: 0 }
     }
 
     pub fn feed(&mut self, now: u64, data: &[u8]) -> Vec<Item> {
@@ -94,17 +98,24 @@ impl Decoder {
         while !self.buf.is_empty() {
             match self.step() {
                 Step::Frame { consumed, payload } => {
-                    self.buf.drain(..consumed);
+                    self.take(consumed);
                     out.push(Item::Frame(payload));
                 }
-                Step::Junk(n, why) => out.push(Item::Junk(self.buf.drain(..n).collect(), why)),
+                Step::Junk(n, why) => out.push(Item::Junk(self.take(n), why)),
                 Step::NeedMore if self.buf.len() > self.framing.max_length => {
-                    out.push(Item::Junk(std::mem::take(&mut self.buf), ts!("khung dài quá giới hạn", "the frame exceeds the length limit", "帧超过长度限制")))
+                    out.push(Item::Junk(self.take(self.buf.len()), ts!("khung dài quá giới hạn", "the frame exceeds the length limit", "帧超过长度限制")))
                 }
                 Step::NeedMore => break,
             }
         }
         out
+    }
+
+    /// Lấy `n` byte đầu ra, và dò lại từ đầu với phần còn lại.
+    fn take(&mut self, n: usize) -> Vec<u8> {
+        self.seen = 0;
+        self.body.clear();
+        self.buf.drain(..n).collect()
     }
 
     /// Thời điểm cần gọi `poll` dù không có dữ liệu mới.
@@ -123,20 +134,27 @@ impl Decoder {
         if self.deadline().is_none_or(|d| now < d) {
             return Vec::new();
         }
-        let data = std::mem::take(&mut self.buf);
+        let data = self.take(self.buf.len());
         vec![match self.framing.kind {
             Kind::Idle { .. } => Item::Frame(data),
             _ => Item::Junk(data, ts!("khung dở dang, quá thời gian chờ", "incomplete frame, timed out", "帧不完整，等待超时")),
         }]
     }
 
-    fn step(&self) -> Step {
+    fn step(&mut self) -> Step {
         let buf = &self.buf[..];
         match &self.framing.kind {
             Kind::Raw | Kind::Idle { .. } => Step::NeedMore,
-            Kind::Delimiter { end } => match find(buf, end) {
-                Some(i) => Step::Frame { consumed: i + end.len(), payload: buf[..i].to_vec() },
-                None => Step::NeedMore,
+            Kind::Delimiter { end } => match find(&buf[self.seen..], end) {
+                Some(i) => {
+                    let i = self.seen + i;
+                    Step::Frame { consumed: i + end.len(), payload: buf[..i].to_vec() }
+                }
+                None => {
+                    // Phần cuối có thể là phần đầu của ký tự kết thúc.
+                    self.seen = self.seen.max((buf.len() + 1).saturating_sub(end.len()));
+                    Step::NeedMore
+                }
             },
             Kind::Fixed { length } => match buf.get(..*length) {
                 Some(f) => Step::Frame { consumed: *length, payload: f.to_vec() },
@@ -160,25 +178,28 @@ impl Decoder {
                 if let Some(junk) = sync(buf, start) {
                     return junk;
                 }
-                let mut payload = Vec::new();
-                let mut i = start.len();
+                let mut i = self.seen.max(start.len());
                 while i < buf.len() {
+                    self.seen = i;
                     if let Some((esc, xor)) = escape
                         && buf[i] == *esc
                     {
                         let Some(b) = buf.get(i + 1) else { return Step::NeedMore };
-                        payload.push(b ^ xor);
+                        self.body.push(b ^ xor);
                         i += 2;
                     } else if buf[i..].starts_with(end) {
                         i += end.len();
                         let Some(tail) = buf.get(i..i + trailer) else { return Step::NeedMore };
-                        payload.extend(tail);
+                        let payload = [&self.body, tail].concat();
                         return Step::Frame { consumed: i + trailer, payload };
+                    } else if end.starts_with(&buf[i..]) {
+                        return Step::NeedMore; // có thể là phần đầu của `end`
                     } else {
-                        payload.push(buf[i]);
+                        self.body.push(buf[i]);
                         i += 1;
                     }
                 }
+                self.seen = i;
                 Step::NeedMore
             }
         }
@@ -277,6 +298,44 @@ pub(crate) mod tests {
                 assert_eq!(got, want);
             }
         }
+    }
+
+    /// Một khung dài tới từng byte một không được dò lại từ đầu mỗi lần.
+    #[test]
+    fn long_frames_arriving_byte_by_byte_stay_cheap() {
+        let delimiter = Framing::new(Kind::Delimiter { end: b"\r\n".into() }, None, None);
+        let mut both = start_end(Some((0x10, 0x20)), 2);
+        both.max_length = DEFAULT_MAX;
+        for (framing, end) in [(delimiter, &b"\r\n"[..]), (both, &b"\x03zz"[..])] {
+            let started = std::time::Instant::now();
+            let mut d = Decoder::new(framing);
+            d.feed(0, &[2]);
+            for _ in 0..60_000 {
+                assert_eq!(d.feed(0, b"a"), []);
+            }
+            let got = end.iter().flat_map(|b| d.feed(0, &[*b])).collect::<Vec<_>>();
+            assert!(matches!(&got[..], [Item::Frame(f)] if f.len() > 60_000));
+            assert!(started.elapsed() < std::time::Duration::from_secs(2), "mất {:?}", started.elapsed());
+        }
+    }
+
+    /// Phần cuối khung nhiều byte, bị cắt ở mọi chỗ, có cả ký tự thoát ngay trước nó.
+    #[test]
+    fn resumes_inside_a_long_end_mark() {
+        let (start, end) = (vec![0x10, 2], vec![0x7E, 0x7E, 3]);
+        let kind = Kind::StartEnd { send_start: start.clone(), send_end: end.clone(), start, end, escape: Some((0x1B, 0x20)), trailer: 2 };
+        let framing = Framing::new(kind, Some(200), None);
+        let stream = b"xx\x10\x02a\x7E\x7E\x7E\x03cc\x10\x02\x1B\x5E\x7E\x7Eb\x7E\x7E\x03dd";
+        let want = [b"a\x7Ecc".to_vec(), b"\x7E\x7E\x7Ebdd".to_vec()];
+        for a in 0..stream.len() {
+            for b in a..stream.len() {
+                let mut d = Decoder::new(framing.clone());
+                let parts = [&stream[..a], &stream[a..b], &stream[b..]];
+                assert_eq!(frames(parts.iter().flat_map(|p| d.feed(0, p)).collect()), want, "cắt ở {a} và {b}");
+            }
+        }
+        let mut d = Decoder::new(framing);
+        assert_eq!(frames(stream.iter().flat_map(|b| d.feed(0, &[*b])).collect()), want);
     }
 
     #[test]

@@ -547,6 +547,46 @@ fn names_from_other_machines_are_cleaned() {
     assert!(!e.contains('\u{1b}'), "{e:?}");
 }
 
+/// Máy chưa ghép nối chỉ được gửi lời chào, không bắt máy này giữ dữ liệu hay nhiều kết nối.
+#[tokio::test(flavor = "multi_thread")]
+async fn strangers_get_little_room() {
+    let da = Dir::new();
+    let device = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let a = agent(&da, NO_RELAY, &device, 0).await;
+    let addr = Invite::decode(&a.invite(rights(Access::View), None).await.unwrap()).unwrap().addr;
+    let stranger = Endpoint::builder(presets::Minimal).relay_mode(RelayMode::Disabled).bind().await.unwrap();
+
+    let conn = within(stranger.connect(addr.clone(), ALPN)).await.unwrap();
+    let mut hello = within(conn.open_bi()).await.unwrap().0;
+    assert!(timeout(Duration::from_secs(1), conn.open_bi()).await.is_err(), "chỉ một luồng hai chiều");
+    assert!(timeout(Duration::from_secs(1), conn.open_uni()).await.is_err(), "không có luồng một chiều");
+    let mut sent = 0;
+    let push = async {
+        // Khai một bản tin 4 KB rồi không gửi hết, để máy kia vẫn đang chờ đọc.
+        hello.write_all(&[2, 0, 0, 0x10, 0]).await.unwrap();
+        while let Ok(n) = hello.write(&[b' '; 65536]).await {
+            sent += n;
+        }
+    };
+    let _ = timeout(Duration::from_secs(2), push).await;
+    assert!(sent < 3 << 20, "nhận tới {sent} byte");
+
+    // Giữ nhiều kết nối mà không nói gì.
+    let mut held = Vec::new();
+    for _ in 0..20 {
+        held.extend(within(stranger.connect(addr.clone(), ALPN)).await);
+    }
+    sleep(Duration::from_millis(500)).await;
+    let open = held.iter().filter(|c| c.close_reason().is_none()).count();
+    assert!(open <= 4, "giữ được {open} kết nối");
+
+    // Người khác vẫn vào được.
+    let dc = Dir::new();
+    let c = Client::open(&dc.0).unwrap();
+    pair(&c, &a, Access::View).await;
+    a.stop().await;
+}
+
 #[test]
 fn refuses_unsafe_shares() {
     let parse = |t: &str| Config::parse(&format!(r#"{{"devices":[{{"name":"d","transport":{t}}}]}}"#));

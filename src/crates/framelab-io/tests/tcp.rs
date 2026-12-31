@@ -128,3 +128,37 @@ async fn burst_of_commands_is_answered() {
     expect(&mut c, &ok("@SCNENA1").repeat(5000)).await;
     r.stop().await;
 }
+
+/// Một phần mềm hỏng hoặc phá không chiếm hết được thiết bị.
+#[tokio::test(flavor = "multi_thread")]
+async fn too_many_connections_are_refused() {
+    let (r, addr) = serve(EM27).await;
+    let mut all = Vec::new();
+    for _ in 0..80 {
+        all.push(TcpStream::connect(&addr).await.unwrap());
+    }
+    let status = async || {
+        let (tx, rx) = tokio::sync::oneshot::channel();
+        r.commands.send(Command::Status(tx)).await.unwrap();
+        rx.await.unwrap().connections
+    };
+    for _ in 0..200 {
+        if status().await == 64 {
+            break;
+        }
+        sleep(Duration::from_millis(10)).await;
+    }
+    sleep(Duration::from_millis(200)).await;
+    assert_eq!(status().await, 64);
+    // Có chỗ trống thì nhận tiếp.
+    drop(all);
+    for _ in 0..200 {
+        if status().await == 0 {
+            break;
+        }
+        sleep(Duration::from_millis(10)).await;
+    }
+    let mut c = TcpStream::connect(&addr).await.unwrap();
+    c.write_all(&cmd("#SCNENA0")).await.unwrap();
+    expect(&mut c, &ok("#SCNENA0")).await;
+}

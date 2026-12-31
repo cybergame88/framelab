@@ -26,6 +26,9 @@ const HELLO_TIME: Duration = Duration::from_secs(10);
 /// Số bản tin chờ gửi cho một máy. Mạng chậm hơn mức này thì phiên bị cắt.
 const QUEUE: usize = 256;
 const MAX_CONNECTIONS: usize = 128;
+/// Số kết nối của các máy chưa được tin, để chúng không chiếm hết chỗ của máy đã ghép nối.
+const MAX_STRANGERS: usize = 32;
+const MAX_PER_STRANGER: usize = 4;
 
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -228,6 +231,8 @@ struct Inner {
     usbipd: Usbipd,
     pending: Mutex<BTreeMap<u64, (Pending, Answer)>>,
     connections: Mutex<HashMap<u64, (EndpointId, Connection)>>,
+    /// Khoá của máy chưa được tin, mỗi kết nối một mục.
+    strangers: Mutex<Vec<EndpointId>>,
     next: std::sync::atomic::AtomicU64,
     tries: Mutex<Tries>,
     log: LogSink,
@@ -267,7 +272,7 @@ impl Agent {
         config.check().map_err(io::Error::other)?;
         let identity = Identity::open(dir)?;
         let mut state: State = read_json(&dir.join("state.json"))?;
-        let endpoint = endpoint(&identity.key, &config.relay, false, state.port).await?;
+        let endpoint = endpoint(&identity.key, &config.relay, false, state.port, true).await?;
         if let Some(a) = endpoint.bound_sockets().iter().find(|a| a.is_ipv4()) {
             state.port = a.port();
         }
@@ -289,6 +294,7 @@ impl Agent {
             usbipd: config.usbipd,
             pending: Mutex::default(),
             connections: Mutex::default(),
+            strangers: Mutex::default(),
             next: Default::default(),
             tries: Mutex::new(Tries::new(std::time::Instant::now())),
             log,
@@ -600,9 +606,40 @@ impl Drop for Registered<'_> {
     }
 }
 
+/// Chỗ của một kết nối từ máy chưa được tin, trả lại khi xong.
+struct Stranger<'a>(&'a Inner, EndpointId);
+
+impl<'a> Stranger<'a> {
+    /// Err: hết chỗ.
+    fn admit(inner: &'a Inner, id: EndpointId) -> Result<Option<Self>, ()> {
+        let key = id.to_string();
+        if inner.state.lock().unwrap().trusted.iter().any(|t| t.id == key) {
+            return Ok(None);
+        }
+        let mut all = inner.strangers.lock().unwrap();
+        if all.len() >= MAX_STRANGERS || all.iter().filter(|s| **s == id).count() >= MAX_PER_STRANGER {
+            return Err(());
+        }
+        all.push(id);
+        Ok(Some(Self(inner, id)))
+    }
+}
+
+impl Drop for Stranger<'_> {
+    fn drop(&mut self) {
+        let mut all = self.0.strangers.lock().unwrap();
+        if let Some(i) = all.iter().position(|s| *s == self.1) {
+            all.swap_remove(i);
+        }
+    }
+}
+
 async fn serve(inner: Arc<Inner>, incoming: Incoming) {
+    let Ok(Ok(conn)) = timeout(HELLO_TIME, incoming).await else { return };
+    let Ok(_stranger) = Stranger::admit(&inner, conn.remote_id()) else {
+        return conn.close(1u32.into(), b"busy");
+    };
     let hello = async {
-        let conn = incoming.await.map_err(foreign)?;
         let (tx, mut rx) = conn.accept_bi().await.map_err(foreign)?;
         let request: Request = read_message(&mut rx).await?;
         Ok::<_, io::Error>((conn, tx, rx, request))

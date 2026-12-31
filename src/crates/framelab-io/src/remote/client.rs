@@ -131,7 +131,7 @@ impl Client {
             match all.get(relay) {
                 Some(e) => e.clone(),
                 None => {
-                    let e = endpoint(&self.identity.key, relay, self.relay_only(), 0).await?;
+                    let e = endpoint(&self.identity.key, relay, self.relay_only(), 0, false).await?;
                     all.insert(relay.into(), e.clone());
                     e
                 }

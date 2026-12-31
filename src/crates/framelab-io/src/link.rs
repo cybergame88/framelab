@@ -229,18 +229,28 @@ impl Unplugged {
     }
 }
 
+/// Số kết nối cùng lúc tới một thiết bị. Thiết bị thật chỉ nhận vài kết nối.
+const MAX_PEERS: usize = 64;
+
 async fn accept(listener: TcpListener, hub: Hub) {
     let mut peers = JoinSet::new(); // bị huỷ cùng tác vụ này
+    let mut full = false; // đã báo, chưa có chỗ trống lại
     loop {
         tokio::select! {
             r = listener.accept() => match r {
+                Ok((s, addr)) if peers.len() >= MAX_PEERS => {
+                    drop(s);
+                    if !std::mem::replace(&mut full, true) {
+                        hub.log.send(LogEvent::Error(tr!("Đã có {MAX_PEERS} kết nối, không nhận thêm {addr}", "There are already {MAX_PEERS} connections, {addr} was refused", "已有 {MAX_PEERS} 个连接，已拒绝 {addr}")));
+                    }
+                }
                 Ok((s, addr)) => _ = peers.spawn(tcp(s, addr.to_string(), hub.clone())),
                 Err(e) => {
                     hub.log.send(LogEvent::Error(tr!("Không nhận được kết nối: {e}", "Could not accept a connection: {e}", "无法接受连接：{e}")));
                     sleep(Duration::from_millis(100)).await;
                 }
             },
-            Some(_) = peers.join_next() => {}
+            Some(_) = peers.join_next() => full = false,
         }
     }
 }

@@ -377,8 +377,21 @@ pub fn data_dir(part: &str) -> PathBuf {
     base.join(part)
 }
 
-async fn endpoint(key: &SecretKey, relay: &str, relay_only: bool, port: u16) -> io::Result<Endpoint> {
-    let quic = QuicTransportConfig::builder()
+/// Số byte một máy gửi trước được khi bên chia sẻ chưa đọc. Đủ cho thiết bị USB qua mạng trễ 100 ms.
+const UNREAD: u32 = 1280 * 1024;
+
+/// `sharing`: bên chia sẻ, nơi máy lạ cũng nối vào được. Mỗi phiên chỉ cần đúng một luồng hai chiều.
+async fn endpoint(key: &SecretKey, relay: &str, relay_only: bool, port: u16, sharing: bool) -> io::Result<Endpoint> {
+    let mut quic = QuicTransportConfig::builder();
+    if sharing {
+        quic = quic
+            .max_concurrent_bidi_streams(1u32.into())
+            .max_concurrent_uni_streams(0u32.into())
+            .stream_receive_window(UNREAD.into())
+            .receive_window(UNREAD.into())
+            .datagram_receive_buffer_size(None);
+    }
+    let quic = quic
         .max_idle_timeout(Some(LOST_AFTER.try_into().expect("nằm trong giới hạn")))
         .keep_alive_interval(Duration::from_secs(1))
         .default_path_max_idle_timeout(LOST_AFTER)
